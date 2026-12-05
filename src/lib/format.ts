@@ -43,3 +43,41 @@ export function whatsappLink(
 export function plainWhatsappLink(settings: Settings, message: string) {
   return `https://wa.me/${cleanPhone(settings.whatsapp_number)}?text=${encodeURIComponent(message)}`;
 }
+
+export function isNew(p: Product) {
+  return p.is_new;
+}
+
+export function orderWhatsappText(
+  settings: Settings,
+  order: { order_no: string; name: string; phone: string; address: string; city: string; notes: string },
+  lines: { name: string; qty: number; price: number; size?: string; color?: string }[],
+  subtotal: number,
+  deliveryFee: number,
+) {
+  const cur = settings.currency ?? "Rs.";
+  const out = [
+    `Hi ${settings.store_name}! 🌼 I'd like to place an order.`,
+    ``,
+    `*Order ${order.order_no}*`,
+    ...lines.map((l) => {
+      const opts = [l.size && `Size ${l.size}`, l.color && l.color].filter(Boolean).join(", ");
+      return `• ${l.qty} × ${l.name}${opts ? ` (${opts})` : ""} — ${money(l.price * l.qty, cur)}`;
+    }),
+    ``,
+    `Subtotal: ${money(subtotal, cur)}`,
+    `Delivery: ${deliveryFee ? money(deliveryFee, cur) : "Free"}`,
+    `*Total: ${money(subtotal + deliveryFee, cur)}*`,
+    ``,
+    `Name: ${order.name}`,
+    `Phone: ${order.phone}`,
+    `Address: ${[order.address, order.city].filter(Boolean).join(", ")}`,
+  ];
+  if (order.notes) out.push(`Note: ${order.notes}`);
+  return out.join("\n");
+}
+
+export function deliveryFor(settings: Settings, subtotal: number) {
+  if (settings.free_delivery_over != null && subtotal >= settings.free_delivery_over) return 0;
+  return settings.delivery_fee ?? 0;
+}

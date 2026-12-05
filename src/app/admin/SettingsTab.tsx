@@ -6,7 +6,7 @@ import { defaultSettings } from "@/lib/demo";
 import { cleanPhone } from "@/lib/format";
 import type { Settings } from "@/lib/types";
 import type { AdminData } from "./page";
-import { Btn, Card, Field, compressImage, inputCls } from "./ui";
+import { Btn, Card, Field, Toggle, compressImage, inputCls } from "./ui";
 
 export function SettingsTab({ data, reload }: { data: AdminData; reload: () => Promise<void> }) {
   const [s, setS] = useState<Settings>({ ...defaultSettings, ...(data.settings ?? {}) });
@@ -43,13 +43,29 @@ export function SettingsTab({ data, reload }: { data: AdminData; reload: () => P
           <input className={inputCls} value={s.whatsapp_number ?? ""} onChange={set("whatsapp_number")} />
         </Field>
         <Field label="Currency label"><input className={inputCls} value={s.currency ?? ""} onChange={set("currency")} placeholder="Rs." /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Delivery fee"><input className={inputCls} inputMode="decimal" value={s.delivery_fee ?? ""} onChange={(e) => setS({ ...s, delivery_fee: e.target.value === "" ? null : Number(e.target.value) })} /></Field>
+          <Field label="Free delivery over" hint="empty = never"><input className={inputCls} inputMode="decimal" value={s.free_delivery_over ?? ""} onChange={(e) => setS({ ...s, free_delivery_over: e.target.value === "" ? null : Number(e.target.value) })} /></Field>
+        </div>
         <Field label="Top announcement bar" hint="leave empty to hide"><input className={inputCls} value={s.announcement ?? ""} onChange={set("announcement")} /></Field>
+        <h3 className="pt-2 font-serif text-2xl text-bark">Signup popup</h3>
+        <Toggle checked={!!s.popup_enabled} onChange={(v) => setS({ ...s, popup_enabled: v })} label="Show the popup to new visitors" />
+        <Field label="Popup title"><input className={inputCls} value={s.popup_title ?? ""} onChange={set("popup_title")} /></Field>
+        <Field label="Popup text"><input className={inputCls} value={s.popup_text ?? ""} onChange={set("popup_text")} /></Field>
+        <Field label="Discount code they get" hint="empty = just a thank you"><input className={inputCls} value={s.discount_code ?? ""} onChange={set("discount_code")} /></Field>
+        <h3 className="pt-2 font-serif text-2xl text-bark">Contact details</h3>
+        <Field label="Phone"><input className={inputCls} value={s.contact_phone ?? ""} onChange={set("contact_phone")} /></Field>
+        <Field label="Email"><input className={inputCls} value={s.contact_email ?? ""} onChange={set("contact_email")} /></Field>
+        <Field label="Address" hint="optional"><textarea className={`${inputCls} min-h-16`} value={s.address ?? ""} onChange={set("address")} /></Field>
+        <Field label="Opening hours"><input className={inputCls} value={s.opening_hours ?? ""} onChange={set("opening_hours")} /></Field>
         <h3 className="pt-2 font-serif text-2xl text-bark">Social links</h3>
         <Field label="TikTok link"><input className={inputCls} value={s.tiktok_url ?? ""} onChange={set("tiktok_url")} /></Field>
         <Field label="Instagram link" hint="optional"><input className={inputCls} value={s.instagram_url ?? ""} onChange={set("instagram_url")} /></Field>
+        <Field label="Facebook Messenger link" hint="optional, e.g. https://m.me/yourpage"><input className={inputCls} value={s.messenger_url ?? ""} onChange={set("messenger_url")} /></Field>
       </Card>
       <Card className="space-y-4">
         <h3 className="font-serif text-2xl text-bark">Home page</h3>
+        <p className="text-xs text-moss/60">The headline and photo below show when you have no banners. Add banners in the Banners tab for a sliding hero.</p>
         <Field label="Shop name"><input className={inputCls} value={s.store_name} onChange={set("store_name")} /></Field>
         <Field label="Tagline"><input className={inputCls} value={s.tagline ?? ""} onChange={set("tagline")} /></Field>
         <Field label="Big headline"><input className={inputCls} value={s.hero_title ?? ""} onChange={set("hero_title")} /></Field>

@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { money } from "@/lib/format";
 import { useFavourites, useStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
 import { ProductImage } from "./ProductImage";
+import { BagIcon } from "./Icons";
+import { QuickAdd } from "./QuickAdd";
 
 export function Heart({ filled, className = "h-5 w-5" }: { filled?: boolean; className?: string }) {
   return (
@@ -14,60 +17,87 @@ export function Heart({ filled, className = "h-5 w-5" }: { filled?: boolean; cla
   );
 }
 
+export function Badges({ product }: { product: Product }) {
+  const onSale = product.compare_at_price && product.compare_at_price > product.price;
+  const off = onSale ? Math.round((1 - product.price / product.compare_at_price!) * 100) : 0;
+  return (
+    <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5">
+      {!product.in_stock && <span className="rounded-full bg-bark/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-cream">Sold out</span>}
+      {product.in_stock && product.is_new && <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-olive">New</span>}
+      {onSale && <span className="rounded-full bg-gold px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">−{off}%</span>}
+      {product.collab_brand && <span className="rounded-full bg-moss/85 px-2.5 py-1 text-[10px] font-semibold text-cream">× {product.collab_brand}</span>}
+    </div>
+  );
+}
+
 export function ProductCard({ product }: { product: Product }) {
-  const { settings, categories } = useStore();
+  const { settings, categories, addToCart } = useStore();
   const { has, toggle } = useFavourites();
+  const [quick, setQuick] = useState(false);
   const cat = categories.find((c) => c.id === product.category_id);
   const fav = has(product.id);
   const onSale = product.compare_at_price && product.compare_at_price > product.price;
+  const needsOptions = product.sizes.length > 0 || product.colors.length > 0;
+
+  const quickAdd = () => {
+    if (!product.in_stock) return;
+    if (needsOptions) setQuick(true);
+    else addToCart({ product_id: product.id, qty: 1 });
+  };
+
+  const price = (
+    <p className="mt-1 text-sm font-bold text-moss">
+      {money(product.price, settings.currency ?? "Rs.")}
+      {onSale && <span className="ml-2 text-xs font-normal text-moss/45 line-through">{money(product.compare_at_price, settings.currency ?? "Rs.")}</span>}
+    </p>
+  );
 
   return (
-    <div className="group relative fade-up">
-      <Link href={`/product/${product.slug}`} className="block">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-paper shadow-[0_8px_30px_-12px_rgba(61,61,34,0.35)]">
-          <div className="h-full w-full transition duration-700 group-hover:scale-105">
-            <ProductImage src={product.images[0]} alt={product.name} seed={product.id} />
-          </div>
-          {product.images[1] && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={product.images[1]}
-              alt=""
-              className="absolute inset-0 h-full w-full object-cover opacity-0 transition duration-500 group-hover:opacity-100"
-            />
-          )}
-          <div className="absolute left-3 top-3 flex flex-col gap-1.5">
-            {!product.in_stock && (
-              <span className="rounded-full bg-bark/80 px-2.5 py-1 text-[11px] font-semibold text-cream">Sold out</span>
+    <div className="group">
+      <div className="relative">
+        <Link href={`/product/${product.slug}`} className="block" tabIndex={-1} aria-hidden="true">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[1.6rem] bg-paper shadow-[0_10px_30px_-16px_rgba(61,61,34,0.45)]">
+            <div className="h-full w-full transition duration-700 ease-out group-hover:scale-[1.04]">
+              <ProductImage src={product.images[0]} alt={product.name} seed={product.id} />
+            </div>
+            {product.images[1] && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={product.images[1]} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-0 transition duration-500 group-hover:opacity-100" />
             )}
-            {onSale && (
-              <span className="rounded-full bg-gold px-2.5 py-1 text-[11px] font-semibold text-white">Sale</span>
-            )}
-            {product.collab_brand && (
-              <span className="rounded-full bg-white/85 px-2.5 py-1 text-[11px] font-semibold text-olive">× {product.collab_brand}</span>
+            <Badges product={product} />
+            {product.sizes.length > 0 && (
+              <div className="pointer-events-none absolute bottom-3 left-3 right-14 hidden translate-y-2 flex-wrap gap-1 opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100 md:flex">
+                {product.sizes.slice(0, 6).map((s) => (
+                  <span key={s} className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-moss">{s}</span>
+                ))}
+              </div>
             )}
           </div>
-        </div>
-        <div className="mt-3 px-1">
-          {cat && <p className="text-[11px] uppercase tracking-[0.18em] text-olive/80">{cat.name}</p>}
-          <h3 className="mt-0.5 font-serif text-lg leading-snug text-bark">{product.name}</h3>
-          <p className="mt-1 text-sm font-semibold text-moss">
-            {money(product.price, settings.currency ?? "Rs.")}
-            {onSale && (
-              <span className="ml-2 font-normal text-moss/50 line-through">
-                {money(product.compare_at_price, settings.currency ?? "Rs.")}
-              </span>
-            )}
-          </p>
-        </div>
+        </Link>
+        <button
+          onClick={() => toggle(product.id)}
+          aria-label={fav ? "Remove from favourites" : "Save to favourites"}
+          className={`absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/85 shadow-sm backdrop-blur transition hover:scale-110 active:scale-95 ${fav ? "text-[#c0605a]" : "text-moss"}`}
+        >
+          <Heart filled={fav} className="h-[18px] w-[18px]" />
+        </button>
+        {product.in_stock && (
+          <button
+            onClick={quickAdd}
+            aria-label={`Add ${product.name} to bag`}
+            className="absolute bottom-3 right-3 grid h-10 w-10 place-items-center rounded-full bg-moss text-cream shadow-lg transition hover:scale-110 hover:bg-bark active:scale-95"
+          >
+            <BagIcon className="h-[18px] w-[18px]" />
+            <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-gold text-[11px] font-bold leading-none">+</span>
+          </button>
+        )}
+      </div>
+      <Link href={`/product/${product.slug}`} className="mt-3 block px-1">
+        {cat && <p className="truncate text-[10px] uppercase tracking-[0.18em] text-olive/80">{cat.name}</p>}
+        <h3 className="mt-0.5 line-clamp-2 font-serif text-[1.1rem] leading-snug text-bark group-hover:text-olive">{product.name}</h3>
+        {price}
       </Link>
-      <button
-        onClick={() => toggle(product.id)}
-        aria-label={fav ? "Remove from favourites" : "Save to favourites"}
-        className={`absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/85 shadow backdrop-blur transition hover:scale-110 ${fav ? "text-[#c0605a]" : "text-moss"}`}
-      >
-        <Heart filled={fav} />
-      </button>
+      {needsOptions && quick && <QuickAdd product={product} open onClose={() => setQuick(false)} />}
     </div>
   );
 }
@@ -77,11 +107,19 @@ export function ProductGridSkeleton({ count = 4 }: { count?: number }) {
     <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="animate-pulse">
-          <div className="aspect-[4/5] rounded-3xl bg-linen" />
+          <div className="aspect-[4/5] rounded-[1.6rem] bg-linen" />
           <div className="mt-3 h-3 w-1/3 rounded bg-linen" />
           <div className="mt-2 h-4 w-2/3 rounded bg-linen" />
         </div>
       ))}
+    </div>
+  );
+}
+
+export function ProductGrid({ products }: { products: Product[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
+      {products.map((p) => <ProductCard key={p.id} product={p} />)}
     </div>
   );
 }

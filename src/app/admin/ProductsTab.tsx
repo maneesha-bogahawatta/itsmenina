@@ -8,10 +8,11 @@ import type { Product } from "@/lib/types";
 import type { AdminData } from "./page";
 import { Btn, Field, Modal, Toggle, compressImage, inputCls } from "./ui";
 
-type Draft = Omit<Product, "id" | "price" | "compare_at_price"> & {
+type Draft = Omit<Product, "id" | "price" | "compare_at_price" | "stock_qty"> & {
   id?: string;
   price: string;
   compare_at_price: string;
+  stock_qty: string;
   sizesText: string;
   colorsText: string;
 };
@@ -32,6 +33,11 @@ const empty = (categoryId: string | null): Draft => ({
   featured: false,
   is_published: true,
   collab_brand: "",
+  sku: "",
+  stock_qty: "",
+  details: "",
+  is_new: true,
+  best_seller: false,
   sort_order: 0,
 });
 
@@ -56,6 +62,9 @@ export function ProductsTab({ data, reload }: { data: AdminData; reload: () => P
             colorsText: p.colors.join(", "),
             collab_brand: p.collab_brand ?? "",
             description: p.description ?? "",
+            sku: p.sku ?? "",
+            details: p.details ?? "",
+            stock_qty: p.stock_qty == null ? "" : String(p.stock_qty),
           }
         : empty(filter || data.categories[0]?.id || null),
     );
@@ -94,7 +103,9 @@ export function ProductsTab({ data, reload }: { data: AdminData; reload: () => P
               <div className="mt-1 flex flex-wrap gap-1.5 text-[11px]">
                 {!p.is_published && <span className="rounded-full bg-linen px-2 py-0.5">Hidden</span>}
                 {!p.in_stock && <span className="rounded-full bg-[#f3dcd8] px-2 py-0.5">Sold out</span>}
-                {p.featured && <span className="rounded-full bg-[#f1e3bd] px-2 py-0.5">★ Featured</span>}
+                {p.is_new && <span className="rounded-full bg-[#eef0dc] px-2 py-0.5">New</span>}
+                {p.best_seller && <span className="rounded-full bg-[#f1e3bd] px-2 py-0.5">★ Best seller</span>}
+                {p.stock_qty != null && <span className="rounded-full bg-paper px-2 py-0.5">{p.stock_qty} left</span>}
                 {p.collab_brand && <span className="rounded-full bg-[#e4e4cf] px-2 py-0.5">× {p.collab_brand}</span>}
               </div>
             </button>
@@ -175,6 +186,11 @@ function ProductForm({ draft, data, onClose, onSaved }: { draft: Draft; data: Ad
       featured: d.featured,
       is_published: d.is_published,
       collab_brand: d.collab_brand?.trim() || null,
+      sku: d.sku?.trim() || null,
+      stock_qty: d.stock_qty === "" ? null : Math.max(0, Math.floor(Number(d.stock_qty) || 0)),
+      details: d.details?.trim() || null,
+      is_new: d.is_new,
+      best_seller: d.best_seller,
       sort_order: Number(d.sort_order) || 0,
       updated_at: new Date().toISOString(),
     };
@@ -231,7 +247,10 @@ function ProductForm({ draft, data, onClose, onSaved }: { draft: Draft; data: Ad
         <Field label="Category">
           <select className={inputCls} value={d.category_id ?? ""} onChange={(e) => set("category_id", e.target.value || null)}>
             <option value="">— none —</option>
-            {data.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {data.categories.filter((c) => !c.parent_id).map((c) => [
+              <option key={c.id} value={c.id}>{c.name}</option>,
+              ...data.categories.filter((s) => s.parent_id === c.id).map((s) => <option key={s.id} value={s.id}>{"\u00a0\u00a0\u00a0↳ "}{s.name}</option>),
+            ])}
           </select>
         </Field>
 
@@ -242,11 +261,21 @@ function ProductForm({ draft, data, onClose, onSaved }: { draft: Draft; data: Ad
           <Field label="Colours" hint="comma separated"><input className={inputCls} value={d.colorsText} onChange={(e) => set("colorsText", e.target.value)} placeholder="Gold, Silver" /></Field>
         </div>
 
+        <Field label="Details" hint="one per line, e.g. Fabric: Cotton">
+          <textarea className={`${inputCls} min-h-24 font-mono text-[13px]`} value={d.details ?? ""} onChange={(e) => set("details", e.target.value)} placeholder={"Fabric: Linen\nFit: Relaxed\nOccasion: Everyday\nModel: 5'5\", wearing S"} />
+        </Field>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Product code" hint="optional"><input className={inputCls} value={d.sku ?? ""} onChange={(e) => set("sku", e.target.value)} placeholder="NN-0001" /></Field>
+          <Field label="Stock left" hint="optional"><input className={inputCls} inputMode="numeric" value={d.stock_qty} onChange={(e) => set("stock_qty", e.target.value)} placeholder="e.g. 5" /></Field>
+        </div>
+
         <Field label="Collab brand" hint="only for brand collaborations"><input className={inputCls} value={d.collab_brand ?? ""} onChange={(e) => set("collab_brand", e.target.value)} /></Field>
 
         <div className="flex flex-wrap gap-x-6 gap-y-3 rounded-2xl bg-white p-4 ring-1 ring-linen">
           <Toggle checked={d.in_stock} onChange={(v) => set("in_stock", v)} label="In stock" />
-          <Toggle checked={d.featured} onChange={(v) => set("featured", v)} label="Featured on home page" />
+          <Toggle checked={d.is_new} onChange={(v) => set("is_new", v)} label="New arrival" />
+          <Toggle checked={d.best_seller} onChange={(v) => set("best_seller", v)} label="Best seller" />
           <Toggle checked={d.is_published} onChange={(v) => set("is_published", v)} label="Visible in shop" />
         </div>
 

@@ -67,3 +67,12 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .seed, .sway, .fade-up { animation: none !important; }
 }
+
+@keyframes grow { from { width: 0; } to { width: 100%; } }
+
+/* Dual price slider */
+.range-thumb { -webkit-appearance: none; appearance: none; background: transparent; pointer-events: none; height: 24px; }
+.range-thumb::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; height: 20px; width: 20px; border-radius: 9999px; background: white; border: 2px solid var(--color-gold); box-shadow: 0 2px 6px rgba(0,0,0,.15); cursor: pointer; }
+.range-thumb::-moz-range-thumb { pointer-events: auto; height: 18px; width: 18px; border-radius: 9999px; background: white; border: 2px solid var(--color-gold); cursor: pointer; }
+.range-thumb::-webkit-slider-runnable-track { background: transparent; }
+.range-thumb::-moz-range-track { background: transparent; }

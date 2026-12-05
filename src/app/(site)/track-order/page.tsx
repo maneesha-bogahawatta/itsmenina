@@ -1,0 +1,98 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { trackOrder, useStore } from "@/lib/store";
+import { money, plainWhatsappLink } from "@/lib/format";
+import type { OrderLine, OrderStatus } from "@/lib/types";
+import { DandelionMark } from "@/components/Dandelion";
+import { WhatsAppIcon } from "@/components/Icons";
+
+const STEPS: { key: OrderStatus; label: string }[] = [
+  { key: "new", label: "Received" },
+  { key: "confirmed", label: "Confirmed" },
+  { key: "packed", label: "Packed" },
+  { key: "shipped", label: "On the way" },
+  { key: "delivered", label: "Delivered" },
+];
+
+type Result = { order_no: string; status: OrderStatus; items: OrderLine[]; total: number; created_at: string; updated_at: string };
+
+export default function TrackOrderPage() {
+  const { settings } = useStore();
+  const [no, setNo] = useState("");
+  const [phone, setPhone] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [res, setRes] = useState<Result | null>(null);
+
+  useEffect(() => {
+    try {
+      const last = JSON.parse(localStorage.getItem("itsmenina:last-order") ?? "null");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (last) { setNo(last.order_no); setPhone(last.phone); }
+    } catch { /* ignore */ }
+  }, []);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr("");
+    setRes(null);
+    const { data, error } = await trackOrder(no, phone);
+    setBusy(false);
+    if (error) setErr(error);
+    else setRes(data as Result);
+  };
+
+  const stepIdx = res ? STEPS.findIndex((s) => s.key === res.status) : -1;
+  const input = "w-full rounded-2xl bg-white px-4 py-3.5 text-[15px] ring-1 ring-linen outline-none focus:ring-2 focus:ring-gold";
+
+  return (
+    <div className="mx-auto max-w-xl px-5 pt-14">
+      <div className="text-center">
+        <DandelionMark className="mx-auto h-14 w-14 text-olive sway" />
+        <h1 className="mt-2 font-serif text-5xl text-bark">Track your order</h1>
+        <p className="mt-2 text-moss/70">Enter the order number from your WhatsApp message (like NN-1024) and your phone number.</p>
+      </div>
+      <form onSubmit={submit} className="mt-8 grid gap-3">
+        <input className={`${input} uppercase`} required placeholder="Order number" value={no} onChange={(e) => setNo(e.target.value)} />
+        <input className={input} required type="tel" placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <button disabled={busy} className="h-13 rounded-full bg-moss py-3.5 text-sm font-bold text-cream transition hover:bg-bark disabled:opacity-60">{busy ? "Looking…" : "Track order"}</button>
+      </form>
+      {err && <p className="mt-5 rounded-2xl bg-paper p-4 text-center text-sm text-moss">{err}</p>}
+
+      {res && (
+        <div className="mt-8 rounded-[1.75rem] bg-white p-6 ring-1 ring-linen fade-up">
+          <div className="flex items-baseline justify-between">
+            <p className="font-serif text-2xl text-bark">{res.order_no}</p>
+            <p className="text-xs text-moss/60">{new Date(res.created_at).toLocaleDateString()}</p>
+          </div>
+          {res.status === "cancelled" ? (
+            <p className="mt-4 rounded-xl bg-[#fbeeec] p-3 text-sm text-[#a6483f]">This order was cancelled. Message us if you have questions.</p>
+          ) : (
+            <ol className="mt-6 grid grid-cols-5 gap-1">
+              {STEPS.map((s, i) => (
+                <li key={s.key} className="text-center">
+                  <div className={`mx-auto h-2 rounded-full ${i <= stepIdx ? "bg-gold" : "bg-linen"}`} />
+                  <p className={`mt-2 text-[11px] leading-tight ${i === stepIdx ? "font-bold text-bark" : "text-moss/50"}`}>{s.label}</p>
+                </li>
+              ))}
+            </ol>
+          )}
+          <ul className="mt-6 divide-y divide-linen text-sm">
+            {res.items.map((it, i) => (
+              <li key={i} className="flex justify-between gap-3 py-2">
+                <span className="text-moss">{it.qty} × {it.name}{it.size ? ` (${it.size})` : ""}</span>
+                <span className="font-semibold">{money(it.price * it.qty, settings.currency ?? "Rs.")}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-right font-serif text-xl text-bark">Total {money(res.total, settings.currency ?? "Rs.")}</p>
+          <a href={plainWhatsappLink(settings, `Hi! A question about my order ${res.order_no} 🌼`)} target="_blank" rel="noreferrer" className="mt-5 flex items-center justify-center gap-2 rounded-full bg-[#25D366] py-3 text-sm font-bold text-white">
+            <WhatsAppIcon /> Ask about this order
+          </a>
+        </div>
+      )}
+    </div>
+  );
+}

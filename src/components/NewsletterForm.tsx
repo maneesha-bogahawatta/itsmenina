@@ -30,7 +30,7 @@ export function NewsletterForm({ dark = false }: { dark?: boolean }) {
       />
       <button
         disabled={state === "sending"}
-        className="rounded-full bg-gold px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#b48d3f] disabled:opacity-60"
+        className="whitespace-nowrap rounded-full bg-gold px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#b48d3f] disabled:opacity-60"
       >
         {state === "sending" ? "Sending…" : "Join the meadow"}
       </button>

@@ -3,158 +3,299 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { useStore } from "@/lib/store";
-import { ProductCard, ProductGridSkeleton } from "@/components/ProductCard";
+import { DEPARTMENTS, categoryFamily, inDepartment, useStore } from "@/lib/store";
+import { money } from "@/lib/format";
+import type { Product } from "@/lib/types";
+import { ProductGrid, ProductGridSkeleton } from "@/components/ProductCard";
 import { DandelionMark } from "@/components/Dandelion";
-import { SearchIcon } from "@/components/Icons";
+import { Sheet } from "@/components/Sheet";
+import { searchProducts } from "@/components/SearchBox";
 
 const SORTS = [
-  { v: "new", label: "Newest" },
+  { v: "new", label: "Newest first" },
+  { v: "old", label: "Oldest first" },
+  { v: "best", label: "Best sellers" },
   { v: "low", label: "Price: low to high" },
   { v: "high", label: "Price: high to low" },
 ];
 
-export function ShopView() {
-  const { categories, products, loading } = useStore();
+export function ShopView({ preset }: { preset?: "new" | "sale" }) {
+  const { categories, products, loading, settings } = useStore();
   const params = useSearchParams();
   const router = useRouter();
-  const audience = params.get("for") ?? "";
-  const categorySlug = params.get("category") ?? "";
-  const q = params.get("q") ?? "";
-  const sort = params.get("sort") ?? "new";
-  const [search, setSearch] = useState(q);
-  const [inStockOnly, setInStockOnly] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const cur = settings.currency ?? "Rs.";
 
-  const setParam = (key: string, value: string) => {
+  const get = (k: string) => params.get(k) ?? "";
+  const dept = get("for");
+  const catSlug = get("category");
+  const q = get("q");
+  const sort = get("sort") || "new";
+  const sale = preset === "sale" || get("sale") === "1";
+  const stock = get("stock") === "1";
+  const sizes = get("size").split(",").filter(Boolean);
+  const colors = get("color").split(",").filter(Boolean);
+  const min = Number(get("min")) || 0;
+  const max = Number(get("max")) || 0;
+
+  const base = preset === "sale" ? "/offers" : preset === "new" ? "/new-arrivals" : "/shop";
+  const setParams = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params.toString());
-    if (value) next.set(key, value);
-    else next.delete(key);
-    if (key === "for") next.delete("category");
-    router.replace(`/shop?${next.toString()}`, { scroll: false });
+    for (const [k, v] of Object.entries(patch)) {
+      if (v) next.set(k, v);
+      else next.delete(k);
+    }
+    const s = next.toString();
+    router.replace(s ? `${base}?${s}` : base, { scroll: false });
   };
+  const toggleIn = (key: string, list: string[], v: string) =>
+    setParams({ [key]: (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]).join(",") || null });
 
-  const visibleCats = categories.filter(
-    (c) => !audience || c.audience === audience || c.audience === "everyone",
-  );
-  const activeCat = categories.find((c) => c.slug === categorySlug);
+  const activeCat = categories.find((c) => c.slug === catSlug);
+  const effectiveDept = dept || (activeCat && activeCat.audience !== "everyone" ? activeCat.audience : "");
+
+  // Products before option filters (scope = page context)
+  const scoped = useMemo(() => {
+    let l = products.slice();
+    if (preset === "new") l = l.filter((p) => p.is_new);
+    if (sale) l = l.filter((p) => p.compare_at_price && p.compare_at_price > p.price);
+    if (activeCat) {
+      const fam = new Set(categoryFamily(categories, activeCat.id));
+      l = l.filter((p) => p.category_id && fam.has(p.category_id));
+    } else if (dept) l = l.filter((p) => inDepartment(categories, p, dept));
+    if (q) l = searchProducts(l, q);
+    return l;
+  }, [products, preset, sale, activeCat, dept, categories, q]);
+
+  const allSizes = useMemo(() => uniq(scoped.flatMap((p) => p.sizes)), [scoped]);
+  const allColors = useMemo(() => uniq(scoped.flatMap((p) => p.colors)), [scoped]);
+  const priceCap = Math.max(0, ...scoped.map((p) => p.price));
 
   const list = useMemo(() => {
-    let l = products.slice();
-    if (activeCat) l = l.filter((p) => p.category_id === activeCat.id);
-    else if (audience) {
-      const ids = new Set(visibleCats.map((c) => c.id));
-      l = l.filter((p) => p.category_id && ids.has(p.category_id));
-    }
-    if (q) {
-      const s = q.toLowerCase();
-      l = l.filter((p) =>
-        [p.name, p.description, p.collab_brand, ...p.colors].some((t) => t?.toLowerCase().includes(s)),
-      );
-    }
-    if (inStockOnly) l = l.filter((p) => p.in_stock);
+    let l = scoped.slice();
+    if (stock) l = l.filter((p) => p.in_stock);
+    if (sizes.length) l = l.filter((p) => p.sizes.some((s) => sizes.includes(s)));
+    if (colors.length) l = l.filter((p) => p.colors.some((c) => colors.includes(c)));
+    if (min) l = l.filter((p) => p.price >= min);
+    if (max) l = l.filter((p) => p.price <= max);
+    const t = (p: Product) => (p.created_at ? Date.parse(p.created_at) : 0);
     if (sort === "low") l.sort((a, b) => a.price - b.price);
-    if (sort === "high") l.sort((a, b) => b.price - a.price);
+    else if (sort === "high") l.sort((a, b) => b.price - a.price);
+    else if (sort === "old") l.sort((a, b) => t(a) - t(b));
+    else if (sort === "best") l.sort((a, b) => Number(b.best_seller) - Number(a.best_seller));
     return l;
-  }, [products, activeCat, audience, visibleCats, q, inStockOnly, sort]);
+  }, [scoped, stock, sizes, colors, min, max, sort]);
 
-  const title = activeCat?.name ?? (audience === "girls" ? "For her" : audience === "boys" ? "For him" : "The whole meadow");
+  const activeCount = sizes.length + colors.length + (min || max ? 1 : 0) + (stock ? 1 : 0) + (sale && preset !== "sale" ? 1 : 0);
+  const clearAll = () => setParams({ size: null, color: null, min: null, max: null, stock: null, sale: null });
+
+  const deptLabel = DEPARTMENTS.find((d) => d.key === effectiveDept)?.label;
+  const title = preset === "new" ? "New arrivals" : preset === "sale" ? "Offers" : activeCat?.name ?? deptLabel ?? (q ? `“${q}”` : "The whole meadow");
+  const subCats = activeCat
+    ? categories.filter((c) => c.parent_id === activeCat.id)
+    : categories.filter((c) => !c.parent_id && (!dept || c.audience === dept || c.audience === "everyone"));
+  const parent = activeCat?.parent_id ? categories.find((c) => c.id === activeCat.parent_id) : null;
+
+  const filters = (
+    <div className="space-y-7">
+      {!preset && (
+        <FilterBlock title="Department">
+          <div className="flex flex-wrap gap-2">
+            {[{ key: "", label: "Everyone" }, ...DEPARTMENTS].map((d) => (
+              <Pill key={d.key} active={dept === d.key && !catSlug} onClick={() => setParams({ for: d.key || null, category: null })}>{d.label}</Pill>
+            ))}
+          </div>
+        </FilterBlock>
+      )}
+      <FilterBlock title="Category">
+        <ul className="space-y-1">
+          <li><CatLink active={!catSlug} onClick={() => setParams({ category: null })}>All</CatLink></li>
+          {categories.filter((c) => !c.parent_id && (!dept || c.audience === dept || c.audience === "everyone")).map((c) => (
+            <li key={c.id}>
+              <CatLink active={catSlug === c.slug} onClick={() => setParams({ category: c.slug })}>{c.name}</CatLink>
+              {categories.filter((s) => s.parent_id === c.id).length > 0 && (
+                <ul className="ml-3 border-l border-linen pl-2">
+                  {categories.filter((s) => s.parent_id === c.id).map((s) => (
+                    <li key={s.id}><CatLink small active={catSlug === s.slug} onClick={() => setParams({ category: s.slug })}>{s.name}</CatLink></li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+      </FilterBlock>
+      {priceCap > 0 && (
+        <FilterBlock title="Price">
+          <PriceRange key={`${min}-${max}-${priceCap}`} cap={priceCap} min={min} max={max} cur={cur} onChange={(a, b) => setParams({ min: a ? String(a) : null, max: b && b < priceCap ? String(b) : null })} />
+        </FilterBlock>
+      )}
+      {allSizes.length > 0 && (
+        <FilterBlock title="Size">
+          <div className="flex flex-wrap gap-2">
+            {allSizes.map((s) => <Pill key={s} active={sizes.includes(s)} onClick={() => toggleIn("size", sizes, s)}>{s}</Pill>)}
+          </div>
+        </FilterBlock>
+      )}
+      {allColors.length > 0 && (
+        <FilterBlock title="Colour">
+          <div className="flex flex-wrap gap-2">
+            {allColors.map((c) => <Pill key={c} active={colors.includes(c)} onClick={() => toggleIn("color", colors, c)}>{c}</Pill>)}
+          </div>
+        </FilterBlock>
+      )}
+      <FilterBlock title="Show">
+        <label className="flex cursor-pointer items-center gap-2.5 py-1 text-sm text-moss">
+          <input type="checkbox" checked={stock} onChange={(e) => setParams({ stock: e.target.checked ? "1" : null })} className="h-4 w-4 accent-[#6f6d3a]" /> In stock only
+        </label>
+        {preset !== "sale" && (
+          <label className="flex cursor-pointer items-center gap-2.5 py-1 text-sm text-moss">
+            <input type="checkbox" checked={sale} onChange={(e) => setParams({ sale: e.target.checked ? "1" : null })} className="h-4 w-4 accent-[#6f6d3a]" /> On offer
+          </label>
+        )}
+      </FilterBlock>
+    </div>
+  );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-10 pt-10 sm:px-6">
-      <div className="text-center">
-        <p className="text-xs uppercase tracking-[0.3em] text-gold">Shop</p>
-        <h1 className="mt-2 font-serif text-5xl text-bark">{title}</h1>
-        {activeCat?.description && <p className="mt-2 text-moss/70">{activeCat.description}</p>}
-      </div>
+    <div className="mx-auto max-w-6xl px-4 pb-10 pt-6 sm:px-6">
+      <nav className="text-xs text-moss/60">
+        <Link href="/" className="hover:text-gold">Home</Link>
+        <span className="mx-1.5">/</span>
+        <Link href={base} className="hover:text-gold">{preset === "new" ? "New arrivals" : preset === "sale" ? "Offers" : "Shop"}</Link>
+        {deptLabel && !preset && <><span className="mx-1.5">/</span><Link href={`/shop?for=${effectiveDept}`} className="hover:text-gold">{deptLabel}</Link></>}
+        {parent && <><span className="mx-1.5">/</span><Link href={`/shop?category=${parent.slug}`} className="hover:text-gold">{parent.name}</Link></>}
+        {activeCat && <><span className="mx-1.5">/</span><span className="text-moss">{activeCat.name}</span></>}
+      </nav>
 
-      {/* Audience toggle */}
-      <div className="mt-8 flex justify-center">
-        <div className="inline-flex rounded-full bg-paper p-1 text-sm">
-          {[
-            ["", "Everyone"],
-            ["girls", "For her"],
-            ["boys", "For him"],
-          ].map(([v, label]) => (
-            <button
-              key={v}
-              onClick={() => setParam("for", v)}
-              className={`rounded-full px-5 py-2 transition ${audience === v ? "bg-moss text-cream shadow" : "text-moss/70 hover:text-moss"}`}
-            >
-              {label}
-            </button>
+      <header className="mt-4 text-center">
+        <h1 className="font-serif text-5xl text-bark sm:text-6xl">{title}</h1>
+        {activeCat?.description && <p className="mt-2 text-moss/70">{activeCat.description}</p>}
+        {preset === "sale" && <p className="mt-2 text-moss/70">Gentle prices on a few favourites, while they last.</p>}
+      </header>
+
+      {subCats.length > 0 && (
+        <div className="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 sm:justify-center">
+          {subCats.map((c) => (
+            <Link key={c.id} href={`/shop?category=${c.slug}`} className="shrink-0 rounded-full bg-white px-4 py-2 text-sm text-moss ring-1 ring-linen transition hover:ring-gold">{c.name}</Link>
           ))}
         </div>
-      </div>
+      )}
 
-      {/* Category chips */}
-      <div className="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 sm:justify-center">
-        <Chip active={!categorySlug} onClick={() => setParam("category", "")}>All</Chip>
-        {visibleCats.map((c) => (
-          <Chip key={c.id} active={categorySlug === c.slug} onClick={() => setParam("category", c.slug)}>
-            {c.name}
-          </Chip>
-        ))}
-      </div>
+      <div className="mt-8 grid gap-10 lg:grid-cols-[230px_1fr]">
+        <aside className="hidden lg:block">
+          <div className="sticky top-24">
+            <div className="mb-5 flex items-center justify-between">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-moss">Filters</p>
+              {activeCount > 0 && <button onClick={clearAll} className="text-xs font-semibold text-gold">Clear all</button>}
+            </div>
+            {filters}
+          </div>
+        </aside>
 
-      {/* Search + sort */}
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <form
-          onSubmit={(e) => { e.preventDefault(); setParam("q", search.trim()); }}
-          className="relative w-full sm:max-w-xs"
-        >
-          <SearchIcon className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-moss/50" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onBlur={() => setParam("q", search.trim())}
-            placeholder="Search the shop"
-            className="w-full rounded-full bg-white py-2.5 pl-10 pr-4 text-sm ring-1 ring-linen outline-none focus:ring-gold"
-          />
-        </form>
-        <div className="flex items-center gap-3 text-sm">
-          <label className="flex cursor-pointer items-center gap-2 text-moss/80">
-            <input type="checkbox" checked={inStockOnly} onChange={(e) => setInStockOnly(e.target.checked)} className="accent-[#6f6d3a]" />
-            In stock
-          </label>
-          <select
-            value={sort}
-            onChange={(e) => setParam("sort", e.target.value === "new" ? "" : e.target.value)}
-            className="rounded-full bg-white px-4 py-2.5 ring-1 ring-linen outline-none"
-          >
-            {SORTS.map((s) => <option key={s.v} value={s.v}>{s.label}</option>)}
-          </select>
+        <div>
+          <div className="sticky top-16 z-20 -mx-4 mb-6 flex items-center justify-between gap-3 bg-cream/90 px-4 py-2 backdrop-blur lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:py-0">
+            <button onClick={() => setFiltersOpen(true)} className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-moss ring-1 ring-linen lg:hidden">
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+              Filters{activeCount > 0 && <span className="grid h-5 w-5 place-items-center rounded-full bg-gold text-[10px] text-white">{activeCount}</span>}
+            </button>
+            <p className="hidden text-sm text-moss/60 lg:block">{loading ? "…" : `${list.length} ${list.length === 1 ? "treasure" : "treasures"}`}</p>
+            <label className="flex items-center gap-2 text-sm text-moss/70">
+              <span className="hidden sm:inline">Sort by</span>
+              <select value={sort} onChange={(e) => setParams({ sort: e.target.value === "new" ? null : e.target.value })} className="rounded-full bg-white px-4 py-2.5 font-semibold text-moss ring-1 ring-linen outline-none">
+                {SORTS.map((s) => <option key={s.v} value={s.v}>{s.label}</option>)}
+              </select>
+            </label>
+          </div>
+
+          {(sizes.length > 0 || colors.length > 0) && (
+            <div className="-mt-2 mb-5 flex flex-wrap gap-2">
+              {[...sizes.map((s) => ["size", s] as const), ...colors.map((c) => ["color", c] as const)].map(([k, v]) => (
+                <button key={k + v} onClick={() => toggleIn(k, k === "size" ? sizes : colors, v)} className="rounded-full bg-moss px-3 py-1 text-xs text-cream">{v} ✕</button>
+              ))}
+            </div>
+          )}
+
+          {loading ? (
+            <ProductGridSkeleton count={8} />
+          ) : list.length ? (
+            <ProductGrid products={list} />
+          ) : (
+            <div className="py-20 text-center">
+              <DandelionMark className="mx-auto h-20 w-20 text-olive/60 sway" />
+              <p className="mt-4 font-serif text-2xl text-moss">Nothing here yet, the seeds are still floating in.</p>
+              {activeCount > 0 ? (
+                <button onClick={clearAll} className="mt-4 text-sm font-semibold text-gold">Clear filters →</button>
+              ) : (
+                <Link href="/shop" className="mt-4 inline-block text-sm font-semibold text-gold">See everything →</Link>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="mt-10">
-        {loading ? (
-          <ProductGridSkeleton count={8} />
-        ) : list.length ? (
-          <>
-            <p className="mb-4 text-xs text-moss/60">{list.length} {list.length === 1 ? "treasure" : "treasures"}</p>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
-              {list.map((p) => <ProductCard key={p.id} product={p} />)}
-            </div>
-          </>
-        ) : (
-          <div className="py-20 text-center">
-            <DandelionMark className="mx-auto h-20 w-20 text-olive/60 sway" />
-            <p className="mt-4 font-serif text-2xl text-moss">Nothing here yet, the seeds are still floating in.</p>
-            <Link href="/shop" className="mt-4 inline-block text-sm font-semibold text-gold">See everything →</Link>
+      <Sheet
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        title="Filters"
+        footer={
+          <div className="flex gap-3">
+            <button onClick={clearAll} className="h-12 flex-1 rounded-full bg-white text-sm font-semibold text-moss ring-1 ring-linen">Clear all</button>
+            <button onClick={() => setFiltersOpen(false)} className="h-12 flex-[2] rounded-full bg-moss text-sm font-bold text-cream">Show {list.length} {list.length === 1 ? "item" : "items"}</button>
           </div>
-        )}
-      </div>
+        }
+      >
+        <div className="p-5">{filters}</div>
+      </Sheet>
     </div>
   );
 }
 
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function uniq(a: string[]) {
+  return [...new Set(a)];
+}
+
+function FilterBlock({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <button
-      onClick={onClick}
-      className={`shrink-0 rounded-full px-4 py-2 text-sm transition ${active ? "bg-gold text-white shadow" : "bg-white text-moss ring-1 ring-linen hover:ring-gold"}`}
-    >
+    <div>
+      <p className="mb-3 font-serif text-lg text-bark">{title}</p>
+      {children}
+    </div>
+  );
+}
+
+function Pill({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} aria-pressed={active} className={`rounded-full px-3.5 py-1.5 text-sm transition active:scale-95 ${active ? "bg-moss text-cream" : "bg-white text-moss ring-1 ring-linen hover:ring-gold"}`}>
       {children}
     </button>
+  );
+}
+
+function CatLink({ active, onClick, children, small }: { active: boolean; onClick: () => void; children: React.ReactNode; small?: boolean }) {
+  return (
+    <button onClick={onClick} className={`w-full rounded-lg px-2 py-1 text-left transition ${small ? "text-[13px]" : "text-sm"} ${active ? "bg-paper font-bold text-bark" : "text-moss/80 hover:text-gold"}`}>
+      {children}
+    </button>
+  );
+}
+
+function PriceRange({ cap, min, max, cur, onChange }: { cap: number; min: number; max: number; cur: string; onChange: (a: number, b: number) => void }) {
+  const step = cap > 5000 ? 250 : 50;
+  const top = Math.ceil(cap / step) * step;
+  const [a, setA] = useState(min || 0);
+  const [b, setB] = useState(max || top);
+  const commit = () => onChange(a, b);
+  const pa = (a / top) * 100;
+  const pb = (b / top) * 100;
+  return (
+    <div>
+      <div className="relative h-6">
+        <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-linen" />
+        <div className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-gold" style={{ left: `${pa}%`, right: `${100 - pb}%` }} />
+        <input type="range" min={0} max={top} step={step} value={a} onChange={(e) => setA(Math.min(Number(e.target.value), b - step))} onMouseUp={commit} onTouchEnd={commit} onKeyUp={commit} className="range-thumb absolute inset-0 w-full" aria-label="Minimum price" />
+        <input type="range" min={0} max={top} step={step} value={b} onChange={(e) => setB(Math.max(Number(e.target.value), a + step))} onMouseUp={commit} onTouchEnd={commit} onKeyUp={commit} className="range-thumb absolute inset-0 w-full" aria-label="Maximum price" />
+      </div>
+      <p className="mt-2 text-sm text-moss">{money(a, cur)} – {money(b, cur)}</p>
+    </div>
   );
 }

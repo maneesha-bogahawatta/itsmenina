@@ -5,7 +5,10 @@ import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { DandelionMark } from "@/components/Dandelion";
-import type { Category, Lead, OrderClick, Product, Settings } from "@/lib/types";
+import type { Banner, Category, InfoPage, Lead, Order, OrderClick, Product, Settings } from "@/lib/types";
+import { normaliseProduct } from "@/lib/store";
+import { BannersTab } from "./BannersTab";
+import { PagesTab } from "./PagesTab";
 import { Btn, Card, Field, inputCls } from "./ui";
 import { ProductsTab } from "./ProductsTab";
 import { CategoriesTab } from "./CategoriesTab";
@@ -16,10 +19,12 @@ import { DashboardTab } from "./DashboardTab";
 
 const TABS = [
   ["home", "Overview"],
+  ["orders", "Orders"],
   ["products", "Products"],
   ["categories", "Categories"],
+  ["banners", "Banners"],
   ["leads", "Leads"],
-  ["orders", "WhatsApp orders"],
+  ["pages", "Info pages"],
   ["settings", "Settings"],
 ] as const;
 export type TabKey = (typeof TABS)[number][0];
@@ -29,6 +34,9 @@ export type AdminData = {
   categories: Category[];
   leads: Lead[];
   clicks: OrderClick[];
+  orders: Order[];
+  banners: Banner[];
+  pages: InfoPage[];
   settings: Settings | null;
 };
 
@@ -73,24 +81,30 @@ export default function AdminPage() {
 
 function Dashboard({ email }: { email: string }) {
   const [tab, setTab] = useState<TabKey>("home");
-  const [data, setData] = useState<AdminData>({ products: [], categories: [], leads: [], clicks: [], settings: null });
+  const [data, setData] = useState<AdminData>({ products: [], categories: [], leads: [], clicks: [], orders: [], banners: [], pages: [], settings: null });
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     const sb = supabase!;
-    const [p, c, l, o, s] = await Promise.all([
+    const [p, c, l, o, s, ord, b, pg] = await Promise.all([
       sb.from("products").select("*").order("sort_order").order("created_at", { ascending: false }),
       sb.from("categories").select("*").order("sort_order"),
       sb.from("leads").select("*").order("created_at", { ascending: false }).limit(1000),
       sb.from("order_clicks").select("*").order("created_at", { ascending: false }).limit(1000),
       sb.from("settings").select("*").eq("id", 1).maybeSingle(),
+      sb.from("orders").select("*").order("created_at", { ascending: false }).limit(1000),
+      sb.from("banners").select("*").order("sort_order"),
+      sb.from("pages").select("slug,title,body").order("title"),
     ]);
     setData({
-      products: ((p.data ?? []) as Product[]).map((x) => ({ ...x, price: Number(x.price), compare_at_price: x.compare_at_price == null ? null : Number(x.compare_at_price) })),
+      products: ((p.data ?? []) as Product[]).map(normaliseProduct),
       categories: (c.data ?? []) as Category[],
       leads: (l.data ?? []) as Lead[],
       clicks: (o.data ?? []) as OrderClick[],
       settings: (s.data ?? null) as Settings | null,
+      orders: ((ord.data ?? []) as Order[]).map((x) => ({ ...x, subtotal: Number(x.subtotal), delivery_fee: Number(x.delivery_fee), total: Number(x.total) })),
+      banners: (b.data ?? []) as Banner[],
+      pages: (pg.data ?? []) as InfoPage[],
     });
     setLoading(false);
   }, []);
@@ -101,6 +115,7 @@ function Dashboard({ email }: { email: string }) {
   }, [load]);
 
   const newLeads = data.leads.filter((l) => l.status === "new").length;
+  const newOrders = data.orders.filter((o) => o.status === "new").length;
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-20 pt-4 sm:px-6">
@@ -127,6 +142,9 @@ function Dashboard({ email }: { email: string }) {
             {k === "leads" && newLeads > 0 && (
               <span className="ml-1.5 rounded-full bg-gold px-1.5 py-0.5 text-[10px] text-white">{newLeads}</span>
             )}
+            {k === "orders" && newOrders > 0 && (
+              <span className="ml-1.5 rounded-full bg-[#25D366] px-1.5 py-0.5 text-[10px] text-white">{newOrders}</span>
+            )}
           </button>
         ))}
       </nav>
@@ -141,6 +159,8 @@ function Dashboard({ email }: { email: string }) {
           {tab === "leads" && <LeadsTab data={data} reload={load} />}
           {tab === "orders" && <OrdersTab data={data} reload={load} />}
           {tab === "settings" && <SettingsTab data={data} reload={load} />}
+          {tab === "banners" && <BannersTab data={data} reload={load} />}
+          {tab === "pages" && <PagesTab data={data} reload={load} />}
         </>
       )}
     </div>

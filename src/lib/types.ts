@@ -1,4 +1,4 @@
-export type Audience = "girls" | "boys" | "everyone";
+export type Audience = "girls" | "boys" | "kids" | "everyone";
 
 export type Settings = {
   store_name: string;
@@ -12,6 +12,60 @@ export type Settings = {
   tiktok_url: string | null;
   instagram_url: string | null;
   about_text: string | null;
+  messenger_url: string | null;
+  contact_phone: string | null;
+  contact_email: string | null;
+  address: string | null;
+  opening_hours: string | null;
+  delivery_fee: number | null;
+  free_delivery_over: number | null;
+  popup_enabled: boolean | null;
+  popup_title: string | null;
+  popup_text: string | null;
+  discount_code: string | null;
+};
+
+export type Banner = {
+  id: string;
+  title: string | null;
+  subtitle: string | null;
+  image_url: string | null;
+  link_url: string | null;
+  button_text: string | null;
+  sort_order: number;
+  active: boolean;
+};
+
+export type InfoPage = { slug: string; title: string; body: string };
+
+export type CartItem = {
+  key: string;
+  product_id: string;
+  qty: number;
+  size?: string;
+  color?: string;
+};
+
+export type OrderStatus = "new" | "confirmed" | "packed" | "shipped" | "delivered" | "cancelled";
+
+export type OrderLine = { product_id: string; name: string; sku: string | null; price: number; qty: number; size?: string | null; color?: string | null };
+
+export type Order = {
+  id: string;
+  order_no: string;
+  customer_name: string;
+  phone: string;
+  address: string | null;
+  city: string | null;
+  notes: string | null;
+  items: OrderLine[];
+  subtotal: number;
+  delivery_fee: number;
+  total: number;
+  status: OrderStatus;
+  admin_note: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 export type Category = {
@@ -19,6 +73,7 @@ export type Category = {
   name: string;
   slug: string;
   audience: Audience;
+  parent_id: string | null;
   description: string | null;
   image_url: string | null;
   sort_order: number;
@@ -39,6 +94,11 @@ export type Product = {
   featured: boolean;
   is_published: boolean;
   collab_brand: string | null;
+  sku: string | null;
+  stock_qty: number | null;
+  details: string | null;
+  is_new: boolean;
+  best_seller: boolean;
   sort_order: number;
   created_at?: string;
 };

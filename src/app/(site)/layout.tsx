@@ -1,16 +1,23 @@
 import { Suspense } from "react";
 import { Header } from "@/components/Header";
 import { Footer, WhatsAppFloat } from "@/components/Footer";
+import { AddedToast, CartDrawer } from "@/components/CartDrawer";
+import { SignupPopup } from "@/components/SignupPopup";
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <Suspense fallback={<div className="h-[96px] bg-cream" />}>
+      <Suspense fallback={<div className="h-[104px] bg-cream" />}>
         <Header />
+        <SignupPopup />
       </Suspense>
       <main className="flex-1">{children}</main>
       <Footer />
-      <WhatsAppFloat />
+      <Suspense fallback={null}>
+        <WhatsAppFloat />
+      </Suspense>
+      <CartDrawer />
+      <AddedToast />
     </>
   );
 }

@@ -8,14 +8,18 @@ export function DashboardTab({ data, go }: { data: AdminData; go: (t: TabKey) =>
   const [weekAgo] = useState(() => Date.now() - 7 * 86400 * 1000);
   const clicksWeek = data.clicks.filter((c) => new Date(c.created_at).getTime() > weekAgo).length;
   const leadsWeek = data.leads.filter((c) => new Date(c.created_at).getTime() > weekAgo).length;
+  const ordersWeek = data.orders.filter((o) => new Date(o.created_at).getTime() > weekAgo && o.status !== "cancelled");
+  const salesWeek = ordersWeek.reduce((s, o) => s + o.total, 0);
+  const cur = data.settings?.currency ?? "Rs.";
   const stats: [string, number | string, string, TabKey][] = [
-    ["Products", data.products.length, `${data.products.filter((p) => !p.in_stock).length} sold out`, "products"],
-    ["WhatsApp order taps", clicksWeek, "last 7 days", "orders"],
+    ["Orders", ordersWeek.length, `${data.orders.filter((o) => o.status === "new").length} waiting · last 7 days`, "orders"],
+    ["Order value", `${cur} ${Math.round(salesWeek).toLocaleString()}`, "last 7 days", "orders"],
+    ["Single-item taps", clicksWeek, "last 7 days", "orders"],
     ["New leads", leadsWeek, "last 7 days", "leads"],
-    ["Newsletter list", data.leads.filter((l) => l.kind === "newsletter").length, "people in total", "leads"],
   ];
   const recent = [
     ...data.leads.slice(0, 6).map((l) => ({ t: l.created_at, text: `${l.kind === "newsletter" ? "📬 Newsletter signup" : l.kind === "collab" ? "🤝 Collab request" : "💌 Message"}: ${l.name || l.email || l.phone || ""}` })),
+    ...data.orders.slice(0, 6).map((o) => ({ t: o.created_at, text: `🧺 Order ${o.order_no} from ${o.customer_name} · ${cur} ${o.total.toLocaleString()}` })),
     ...data.clicks.slice(0, 6).map((c) => ({ t: c.created_at, text: `🛍️ WhatsApp order tap: ${c.product_name}${c.options ? ` (${c.options})` : ""}` })),
   ].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 8);
 
@@ -49,7 +53,8 @@ export function DashboardTab({ data, go }: { data: AdminData; go: (t: TabKey) =>
         <Card className="bg-paper">
           <h3 className="font-serif text-2xl text-bark">Quick start</h3>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-moss/80">
-            <li><button className="underline" onClick={() => go("settings")}>Set your WhatsApp number</button> so orders reach you.</li>
+            <li><button className="underline" onClick={() => go("settings")}>Set your WhatsApp number</button>, delivery fee and contact details.</li>
+            <li><button className="underline" onClick={() => go("banners")}>Add home page banners</button> with your best photos.</li>
             <li><button className="underline" onClick={() => go("categories")}>Check your categories</button>.</li>
             <li><button className="underline" onClick={() => go("products")}>Add your first products</button> with photos.</li>
             <li>Put your shop link in your TikTok bio 🌼</li>

@@ -1,61 +1,126 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { supabase } from "./supabase";
-import { defaultSettings, demoCategories, demoProducts } from "./demo";
-import type { Category, Product, Settings } from "./types";
+import { defaultSettings, demoBanners, demoCategories, demoPages, demoProducts } from "./demo";
+import type { Banner, CartItem, Category, InfoPage, Product, Settings } from "./types";
+
+export const DEPARTMENTS = [
+  { key: "girls", label: "For her" },
+  { key: "boys", label: "For him" },
+  { key: "kids", label: "Kids" },
+] as const;
 
 type Store = {
   settings: Settings;
   categories: Category[];
   products: Product[];
+  banners: Banner[];
+  pages: InfoPage[];
   loading: boolean;
   reload: () => Promise<void>;
+  // bag
+  cart: CartItem[];
+  addToCart: (item: Omit<CartItem, "key">) => void;
+  updateQty: (key: string, qty: number) => void;
+  removeFromCart: (key: string) => void;
+  clearCart: () => void;
+  cartOpen: boolean;
+  setCartOpen: (v: boolean) => void;
+  lastAdded: { product: Product; at: number } | null;
 };
 
 const StoreContext = createContext<Store | null>(null);
+const CART_KEY = "itsmenina:bag";
+
+const num = (v: unknown) => (v == null ? null : Number(v));
+export function normaliseProduct(x: Product): Product {
+  return {
+    ...x,
+    price: Number(x.price),
+    compare_at_price: num(x.compare_at_price),
+    images: x.images ?? [],
+    sizes: x.sizes ?? [],
+    colors: x.colors ?? [],
+  };
+}
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<Settings>(defaultSettings);
   const [categories, setCategories] = useState<Category[]>(supabase ? [] : demoCategories);
   const [products, setProducts] = useState<Product[]>(supabase ? [] : demoProducts);
+  const [banners, setBanners] = useState<Banner[]>(supabase ? [] : demoBanners);
+  const [pages, setPages] = useState<InfoPage[]>(demoPages);
   const [loading, setLoading] = useState<boolean>(!!supabase);
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [lastAdded, setLastAdded] = useState<Store["lastAdded"]>(null);
 
   const reload = useCallback(async () => {
     if (!supabase) return;
-    const [s, c, p] = await Promise.all([
+    const [s, c, p, b, pg] = await Promise.all([
       supabase.from("settings").select("*").eq("id", 1).maybeSingle(),
       supabase.from("categories").select("*").order("sort_order"),
-      supabase
-        .from("products")
-        .select("*")
-        .eq("is_published", true)
-        .order("sort_order")
-        .order("created_at", { ascending: false }),
+      supabase.from("products").select("*").eq("is_published", true).order("sort_order").order("created_at", { ascending: false }),
+      supabase.from("banners").select("*").eq("active", true).order("sort_order"),
+      supabase.from("pages").select("slug,title,body"),
     ]);
-    if (s.data) setSettings({ ...defaultSettings, ...s.data });
+    if (s.data) setSettings({ ...defaultSettings, ...s.data, delivery_fee: num(s.data.delivery_fee), free_delivery_over: num(s.data.free_delivery_over) });
     if (c.data) setCategories(c.data as Category[]);
-    if (p.data)
-      setProducts(
-        (p.data as Product[]).map((x) => ({
-          ...x,
-          price: Number(x.price),
-          compare_at_price: x.compare_at_price == null ? null : Number(x.compare_at_price),
-        })),
-      );
+    if (p.data) setProducts((p.data as Product[]).map(normaliseProduct));
+    if (b.data) setBanners(b.data as Banner[]);
+    if (pg.data?.length) setPages(pg.data as InfoPage[]);
     setLoading(false);
   }, []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     reload();
+    try {
+      setCart(JSON.parse(localStorage.getItem(CART_KEY) ?? "[]"));
+    } catch {
+      /* ignore */
+    }
   }, [reload]);
 
-  return (
-    <StoreContext.Provider value={{ settings, categories, products, loading, reload }}>
-      {children}
-    </StoreContext.Provider>
+  const persist = (next: CartItem[]) => {
+    setCart(next);
+    localStorage.setItem(CART_KEY, JSON.stringify(next));
+  };
+
+  const value = useMemo<Store>(
+    () => ({
+      settings,
+      categories,
+      products,
+      banners,
+      pages,
+      loading,
+      reload,
+      cart,
+      cartOpen,
+      setCartOpen,
+      lastAdded,
+      addToCart: (item) => {
+        const key = [item.product_id, item.size ?? "", item.color ?? ""].join("|");
+        const existing = cart.find((c) => c.key === key);
+        persist(
+          existing
+            ? cart.map((c) => (c.key === key ? { ...c, qty: Math.min(50, c.qty + item.qty) } : c))
+            : [...cart, { ...item, key }],
+        );
+        const product = products.find((p) => p.id === item.product_id);
+        if (product) setLastAdded({ product, at: Date.now() });
+      },
+      updateQty: (key, qty) => persist(cart.map((c) => (c.key === key ? { ...c, qty: Math.max(1, Math.min(50, qty)) } : c))),
+      removeFromCart: (key) => persist(cart.filter((c) => c.key !== key)),
+      clearCart: () => persist([]),
+    }),
+     
+    [settings, categories, products, banners, pages, loading, reload, cart, cartOpen, lastAdded],
   );
+
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
 
 export function useStore() {
@@ -64,41 +129,75 @@ export function useStore() {
   return ctx;
 }
 
-/* ---------- Favourites (saved in the visitor's browser) ---------- */
-const FAV_KEY = "itsmenina:favourites";
+/** Category plus all of its sub-categories. */
+export function categoryFamily(categories: Category[], id: string): string[] {
+  const out = [id];
+  for (const c of categories) if (c.parent_id === id) out.push(...categoryFamily(categories, c.id));
+  return out;
+}
 
-export function useFavourites() {
-  const [favs, setFavs] = useState<string[]>([]);
+/** Products for a department (girls / boys / kids). "everyone" categories show in every department. */
+export function inDepartment(categories: Category[], product: Product, dept: string) {
+  const cat = categories.find((c) => c.id === product.category_id);
+  return !!cat && (cat.audience === dept || cat.audience === "everyone");
+}
+
+/* ---------- Favourites & recently viewed (saved in the visitor's browser) ---------- */
+function useLocalList(key: string, event: string) {
+  const [list, setList] = useState<string[]>([]);
   useEffect(() => {
     const read = () => {
       try {
-        setFavs(JSON.parse(localStorage.getItem(FAV_KEY) ?? "[]"));
+        setList(JSON.parse(localStorage.getItem(key) ?? "[]"));
       } catch {
-        setFavs([]);
+        setList([]);
       }
     };
     read();
-    window.addEventListener("favs-changed", read);
+    window.addEventListener(event, read);
     window.addEventListener("storage", read);
     return () => {
-      window.removeEventListener("favs-changed", read);
+      window.removeEventListener(event, read);
       window.removeEventListener("storage", read);
     };
-  }, []);
-  const toggle = (id: string) => {
-    const next = favs.includes(id) ? favs.filter((f) => f !== id) : [...favs, id];
-    localStorage.setItem(FAV_KEY, JSON.stringify(next));
-    window.dispatchEvent(new Event("favs-changed"));
+  }, [key, event]);
+  const write = (next: string[]) => {
+    localStorage.setItem(key, JSON.stringify(next));
+    window.dispatchEvent(new Event(event));
   };
+  return [list, write] as const;
+}
+
+export function useFavourites() {
+  const [favs, write] = useLocalList("itsmenina:favourites", "favs-changed");
+  const toggle = (id: string) => write(favs.includes(id) ? favs.filter((f) => f !== id) : [...favs, id]);
   return { favs, toggle, has: (id: string) => favs.includes(id) };
 }
 
-/* ---------- Tracking ---------- */
-export async function logOrderClick(product: Product, options: string) {
+export function useRecentlyViewed() {
+  const [ids, write] = useLocalList("itsmenina:recent", "recent-changed");
+  const push = useCallback(
+    (id: string) => {
+      try {
+        const cur: string[] = JSON.parse(localStorage.getItem("itsmenina:recent") ?? "[]");
+        if (cur[0] === id) return;
+        write([id, ...cur.filter((x) => x !== id)].slice(0, 12));
+      } catch {
+        /* ignore */
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  return { ids, push };
+}
+
+/* ---------- Server calls ---------- */
+export async function logOrderClick(product: Pick<Product, "id" | "name" | "price">, options: string) {
   if (!supabase) return;
   try {
     await supabase.from("order_clicks").insert({
-      product_id: product.id,
+      product_id: product.id.length === 36 ? product.id : null,
       product_name: product.name,
       price: product.price,
       options,
@@ -109,13 +208,7 @@ export async function logOrderClick(product: Product, options: string) {
   }
 }
 
-export async function saveLead(lead: {
-  kind: "newsletter" | "contact" | "collab";
-  name?: string;
-  email?: string;
-  phone?: string;
-  message?: string;
-}) {
+export async function saveLead(lead: { kind: "newsletter" | "contact" | "collab"; name?: string; email?: string; phone?: string; message?: string }) {
   if (!supabase) {
     await new Promise((r) => setTimeout(r, 500));
     return { error: null };
@@ -125,4 +218,39 @@ export async function saveLead(lead: {
     page: typeof window !== "undefined" ? window.location.pathname : null,
   });
   return { error };
+}
+
+export type PlacedOrder = { order_no: string; total: number; delivery_fee: number };
+
+export async function placeOrder(input: {
+  name: string;
+  phone: string;
+  address: string;
+  city: string;
+  notes: string;
+  items: CartItem[];
+}): Promise<{ data: PlacedOrder | null; error: string | null }> {
+  if (!supabase) {
+    await new Promise((r) => setTimeout(r, 600));
+    return { data: { order_no: `NN-DEMO${Math.floor(Math.random() * 900 + 100)}`, total: 0, delivery_fee: 0 }, error: null };
+  }
+  const { data, error } = await supabase.rpc("place_order", {
+    p_name: input.name,
+    p_phone: input.phone,
+    p_address: input.address,
+    p_city: input.city,
+    p_notes: input.notes,
+    p_items: input.items.map((i) => ({ product_id: i.product_id, qty: i.qty, size: i.size ?? null, color: i.color ?? null })),
+  });
+  if (error) return { data: null, error: error.message };
+  const row = Array.isArray(data) ? data[0] : data;
+  return { data: { order_no: row.order_no, total: Number(row.total), delivery_fee: Number(row.delivery_fee) }, error: null };
+}
+
+export async function trackOrder(orderNo: string, phone: string) {
+  if (!supabase) return { data: null, error: "Order tracking works once the shop's database is connected." };
+  const { data, error } = await supabase.rpc("track_order", { p_order_no: orderNo, p_phone: phone });
+  if (error) return { data: null, error: error.message };
+  const row = Array.isArray(data) ? data[0] : data;
+  return { data: row ?? null, error: row ? null : "We couldn't find that order. Please check the number and phone." };
 }

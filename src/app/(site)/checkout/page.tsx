@@ -1,0 +1,144 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { placeOrder, useStore } from "@/lib/store";
+import { cleanPhone, deliveryFor, money, orderWhatsappText } from "@/lib/format";
+import { FreeDeliveryBar, QtyStepper, useCartLines } from "@/components/CartDrawer";
+import { ProductImage } from "@/components/ProductImage";
+import { DandelionMark, FloatingSeeds } from "@/components/Dandelion";
+import { WhatsAppIcon } from "@/components/Icons";
+
+const SAVED = "itsmenina:customer";
+
+export default function CheckoutPage() {
+  const { settings, updateQty, removeFromCart, clearCart, loading } = useStore();
+  const { lines, subtotal } = useCartLines();
+  const [form, setForm] = useState({ name: "", phone: "", address: "", city: "", notes: "" });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [done, setDone] = useState<{ order_no: string; link: string } | null>(null);
+  const cur = settings.currency ?? "Rs.";
+  const fee = deliveryFor(settings, subtotal);
+
+  useEffect(() => {
+    try {
+      const s = JSON.parse(localStorage.getItem(SAVED) ?? "null");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (s) setForm((f) => ({ ...f, ...s, notes: "" }));
+    } catch { /* ignore */ }
+  }, []);
+
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr("");
+    if (cleanPhone(form.phone).length < 9) return setErr("Please enter a phone number we can reach you on.");
+    setBusy(true);
+    const { data, error } = await placeOrder({ ...form, items: lines });
+    setBusy(false);
+    if (error || !data) return setErr(error ?? "Something went wrong, please try again.");
+    const text = orderWhatsappText(
+      settings,
+      { order_no: data.order_no, ...form },
+      lines.map((l) => ({ name: l.product.name, qty: l.qty, price: l.product.price, size: l.size, color: l.color })),
+      subtotal,
+      fee,
+    );
+    const link = `https://wa.me/${cleanPhone(settings.whatsapp_number)}?text=${encodeURIComponent(text)}`;
+    localStorage.setItem(SAVED, JSON.stringify({ name: form.name, phone: form.phone, address: form.address, city: form.city }));
+    localStorage.setItem("itsmenina:last-order", JSON.stringify({ order_no: data.order_no, phone: form.phone }));
+    clearCart();
+    setDone({ order_no: data.order_no, link });
+    window.scrollTo({ top: 0 });
+    setTimeout(() => { window.location.href = link; }, 1400);
+  };
+
+  if (done)
+    return (
+      <div className="relative mx-auto max-w-xl overflow-hidden px-6 pt-16 text-center">
+        <FloatingSeeds className="text-olive/30" />
+        <DandelionMark className="mx-auto h-20 w-20 text-olive sway" />
+        <p className="mt-3 text-xs uppercase tracking-[0.3em] text-gold">Order {done.order_no}</p>
+        <h1 className="mt-2 font-serif text-5xl text-bark">Your wish is on its way</h1>
+        <p className="mt-3 text-moss/75">We&apos;re opening WhatsApp with your order written for you. Just press <b>send</b> and we&apos;ll confirm everything in the chat.</p>
+        <a href={done.link} className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-7 py-4 text-sm font-bold text-white shadow-lg shadow-[#25D366]/30">
+          <WhatsAppIcon /> Open WhatsApp
+        </a>
+        <p className="mt-6 text-sm text-moss/60">
+          Keep your order number <b>{done.order_no}</b>. You can check it anytime on <Link href="/track-order" className="font-semibold text-gold underline">Track order</Link>.
+        </p>
+      </div>
+    );
+
+  if (!loading && lines.length === 0)
+    return (
+      <div className="py-24 text-center">
+        <DandelionMark className="mx-auto h-20 w-20 text-olive/60 sway" />
+        <p className="mt-4 font-serif text-3xl text-moss">Your bag is light as a seed</p>
+        <Link href="/shop" className="mt-6 inline-block rounded-full bg-moss px-6 py-3 text-sm font-semibold text-cream">Start shopping</Link>
+      </div>
+    );
+
+  const input = "w-full rounded-2xl bg-white px-4 py-3.5 text-[15px] ring-1 ring-linen outline-none transition focus:ring-2 focus:ring-gold";
+  return (
+    <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
+      <h1 className="font-serif text-5xl text-bark">Checkout</h1>
+      <p className="mt-1 text-moss/70">No payment here. We confirm your order and payment with you on WhatsApp.</p>
+
+      <form onSubmit={submit} className="mt-8 grid gap-8 lg:grid-cols-[1.2fr_1fr]">
+        <div className="space-y-6">
+          <section className="rounded-[1.75rem] bg-white/70 p-5 ring-1 ring-linen sm:p-7">
+            <h2 className="font-serif text-2xl text-bark">Your details</h2>
+            <div className="mt-4 grid gap-3">
+              <input className={input} required autoComplete="name" placeholder="Full name" value={form.name} onChange={set("name")} />
+              <input className={input} required type="tel" autoComplete="tel" inputMode="tel" placeholder="Phone / WhatsApp number" value={form.phone} onChange={set("phone")} />
+            </div>
+          </section>
+          <section className="rounded-[1.75rem] bg-white/70 p-5 ring-1 ring-linen sm:p-7">
+            <h2 className="font-serif text-2xl text-bark">Delivery address</h2>
+            <div className="mt-4 grid gap-3">
+              <textarea className={`${input} min-h-24`} required autoComplete="street-address" placeholder="House number, street, area" value={form.address} onChange={set("address")} />
+              <input className={input} required autoComplete="address-level2" placeholder="City / town" value={form.city} onChange={set("city")} />
+              <textarea className={`${input} min-h-20`} placeholder="Anything we should know? (optional, e.g. gift note, discount code)" value={form.notes} onChange={set("notes")} />
+            </div>
+          </section>
+        </div>
+
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <div className="rounded-[1.75rem] bg-paper p-5 sm:p-7">
+            <h2 className="font-serif text-2xl text-bark">Your bag</h2>
+            <div className="mt-4 space-y-4">
+              {lines.map((l) => (
+                <div key={l.key} className="flex gap-3">
+                  <div className="h-20 w-16 shrink-0 overflow-hidden rounded-xl"><ProductImage src={l.product.images[0]} alt="" seed={l.product.id} /></div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold leading-tight text-bark">{l.product.name}</p>
+                    <p className="text-xs text-moss/60">{[l.size && `Size ${l.size}`, l.color].filter(Boolean).join(" · ")}</p>
+                    <div className="mt-1.5 flex items-center justify-between">
+                      <QtyStepper small value={l.qty} onChange={(q) => updateQty(l.key, q)} />
+                      <span className="text-sm font-bold text-moss">{money(l.product.price * l.qty, cur)}</span>
+                    </div>
+                    <button type="button" onClick={() => removeFromCart(l.key)} className="mt-1 text-[11px] text-moss/50 hover:text-[#a6483f]">Remove</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-5"><FreeDeliveryBar subtotal={subtotal} /></div>
+            <div className="mt-5 space-y-2 border-t border-linen pt-4 text-sm text-moss">
+              <div className="flex justify-between"><span>Subtotal</span><span>{money(subtotal, cur)}</span></div>
+              <div className="flex justify-between"><span>Delivery</span><span>{fee ? money(fee, cur) : "Free"}</span></div>
+              <div className="flex justify-between pt-1 font-serif text-2xl text-bark"><span>Total</span><span>{money(subtotal + fee, cur)}</span></div>
+            </div>
+            {err && <p className="mt-4 rounded-xl bg-[#fbeeec] p-3 text-sm text-[#a6483f]">{err}</p>}
+            <button disabled={busy} className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] text-[15px] font-bold text-white shadow-lg shadow-[#25D366]/30 transition hover:brightness-95 active:scale-[0.98] disabled:opacity-60">
+              <WhatsAppIcon /> {busy ? "Preparing your order…" : "Send order on WhatsApp"}
+            </button>
+            <p className="mt-3 text-center text-xs text-moss/60">Cash on delivery or bank transfer · confirmed in chat</p>
+          </div>
+        </aside>
+      </form>
+    </div>
+  );
+}

@@ -1,8 +1,10 @@
 # itsmenina 🌼
 
 A calm, dandelion-themed online shop for the fans of the Nina stories.
-Customers browse jewellery, clothes and treasures, then tap **Order on WhatsApp**,
-which opens a chat with the product, size, colour and price already written.
+Customers browse jewellery, clothes and treasures, fill a **shopping bag**, and check out
+on **WhatsApp**: the whole order, their delivery details and an order number (like `NN-1024`)
+are written for them. The order is also saved in your admin page, and customers can follow it
+on the **Track order** page.
 
 **Everything runs on free plans:**
 
@@ -48,21 +50,34 @@ In Supabase click **Connect** (top of the page) or **Project Settings → API Ke
 
 ### 5. Fill in your shop
 In `/admin`:
-- **Settings** → set your WhatsApp number (country code, no `+`, e.g. `94771234567`), TikTok link, texts.
+- **Settings** → set your WhatsApp number (country code, no `+`, e.g. `94771234567`), delivery fee, contact details, TikTok link.
 - **Categories** → rename, reorder, add cover photos.
-- **Products** → **+ Add product**, add photos, price, sizes, colours. Tick *Featured* to show it on the home page.
+- **Products** → **+ Add product**, add photos, price, sizes, colours. Tick *New arrival* / *Best seller* to show it on the home page rows.
+- **Banners** → add 2–3 wide photos for the sliding home banner.
 
 Put your shop link in your TikTok bio and you're live 🌼
 
 ---
 
+## What customers get
+- Sliding home banners, New arrivals / Best sellers with For her · For him · Kids tabs, a row per department, brand collabs, promise strip
+- Mega menu with categories and sub-categories, live search suggestions
+- Shop filters: department, category tree, price slider, size, colour, in stock, on offer, sorting (phones get a slide-up filter drawer)
+- Product page: photo gallery with zoom, stock ("Only 3 left"), product code, size guide popup, details table, "You may also like", "Recently viewed"
+- Quick add to bag from any product card, favourites, share
+- Bag drawer with free-delivery progress bar → checkout → WhatsApp, plus "Order just this on WhatsApp"
+- Track order, Offers, New arrivals, Size guide, Delivery & returns, FAQ, Privacy, Terms pages
+- "Get 10% off" signup popup (turn it off in Settings)
+
 ## What's in the admin page
-- **Overview**: order taps and new leads this week, latest activity.
-- **Products**: add / edit / delete, multiple photos, reorder photos, sale price, sizes, colours, sold out, hide, featured, brand collab.
-- **Categories**: for girls, boys or everyone; order and cover photos.
+- **Overview**: orders and order value this week, new leads, latest activity.
+- **Orders**: every bag checkout with its order number, items, address and notes. Move it through New → Confirmed → Packed → Shipped → Delivered (customers see this on Track order). Private notes, one-tap WhatsApp to the customer, CSV download.
+- **Banners**: the sliding photos at the top of the home page.
+- **Info pages**: edit the Size guide, Delivery & returns, FAQ, Privacy and Terms text.
+- **Products**: add / edit / delete, multiple photos, reorder photos, sale price, sizes, colours, details, product code, stock left, new arrival, best seller, sold out, hide, brand collab.
+- **Categories**: main and sub-categories, for girls, boys, kids or everyone; order and cover photos.
 - **Leads**: newsletter signups, contact messages, brand collab requests. Mark as contacted/done, download CSV.
-- **WhatsApp orders**: every tap on "Order on WhatsApp", with the most wanted products.
-- **Settings**: WhatsApp number, announcement bar, headline, hero photo, story text, social links.
+- **Settings**: WhatsApp number, delivery fee and free-delivery amount, announcement bar, signup popup and discount code, contact details and opening hours, social links (TikTok, Instagram, Messenger), story text.
 
 ## Custom domain (later)
 Buy a domain (e.g. `itsmenina.com`, about $10/year), then in Vercel → Project → **Settings → Domains** add it and follow the two DNS steps shown.
