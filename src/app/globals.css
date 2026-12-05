@@ -95,3 +95,19 @@ body {
 .range-thumb::-moz-range-thumb { pointer-events: auto; height: 18px; width: 18px; border-radius: 9999px; background: white; border: 2px solid var(--color-gold); cursor: pointer; }
 .range-thumb::-webkit-slider-runnable-track { background: transparent; }
 .range-thumb::-moz-range-track { background: transparent; }
+
+/* Admin: status-change flash message and +1 / −1 superscripts */
+@keyframes toastFlash {
+  0% { opacity: 0; transform: translate(-50%, -6px) scale(0.97); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  50% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -4px); }
+}
+.toast-flash { animation: toastFlash 1.3s ease-out forwards; transform: translateX(-50%); }
+@keyframes deltaSup {
+  0% { opacity: 0; transform: translateY(4px); }
+  15% { opacity: 1; transform: translateY(0); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-4px); }
+}
+.delta-sup { display: inline-block; animation: deltaSup 1.8s ease-out forwards; }
