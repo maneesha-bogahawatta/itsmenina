@@ -122,7 +122,7 @@ body {
 .btn-buy:hover { background: #f25a22; }
 .btn-buy:disabled { background: #ffd3c2; color: #6b6f7a; }
 .btn-buy-outline { background: #fff; color: #111522; box-shadow: inset 0 0 0 2px #ff6b35; }
-.btn-buy-outline:hover { background: #ff6b35; }
+.btn-buy-outline:hover, .group:hover .btn-buy-outline:enabled { background: #ff6b35; }
 .btn-buy-outline:disabled { box-shadow: inset 0 0 0 1px var(--color-linen); color: #9aa0ab; background: #fff; }
 .btn-wa { background: #25d366; color: #0b2a17; }
 .btn-wa:hover { background: #1fc15c; }
