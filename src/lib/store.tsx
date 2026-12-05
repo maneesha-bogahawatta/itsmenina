@@ -242,7 +242,8 @@ export async function placeOrder(input: {
     p_city: input.city,
     p_notes: input.notes,
     p_items: input.items.map((i) => ({ product_id: i.product_id, qty: i.qty, size: i.size ?? null, color: i.color ?? null })),
-    p_coupon: input.coupon || null,
+    // Only sent when a code is used, so ordering keeps working even before the coupon SQL is installed.
+    ...(input.coupon ? { p_coupon: input.coupon } : {}),
   });
   if (error) return { data: null, error: error.message };
   const row = Array.isArray(data) ? data[0] : data;
@@ -267,7 +268,7 @@ export async function checkCoupon(code: string, items: CartItem[], phone: string
     p_items: items.map((i) => ({ product_id: i.product_id, qty: i.qty })),
     p_phone: phone || null,
   });
-  if (error) return { data: null, error: error.message };
+  if (error) return { data: null, error: /could not find the function|schema cache/i.test(error.message) ? "Coupons are not switched on yet" : error.message };
   const row = Array.isArray(data) ? data[0] : data;
   if (!row) return { data: null, error: "This code is not valid" };
   return { data: { code: row.code, discount: Number(row.discount), label: row.label }, error: null };
