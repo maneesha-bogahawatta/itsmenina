@@ -29,21 +29,23 @@ export function CustomersTab({ data }: { data: AdminData }) {
     if (o.created_at > s.last) s.last = o.created_at;
     stats.set(o.user_id, s);
   }
+  const adminEmails = new Set(data.admins.map((a) => a.email.toLowerCase()));
+  const customers = data.customers.filter((c) => !c.email || !adminEmails.has(c.email.toLowerCase()));
   const term = q.trim().toLowerCase();
-  const list = data.customers.filter(
+  const list = customers.filter(
     (c) =>
       (!onlyUpdates || c.wants_updates) &&
       (!term || [c.full_name, c.email, c.phone, c.city].some((v) => v?.toLowerCase().includes(term))),
   );
-  const optedIn = data.customers.filter((c) => c.wants_updates).length;
+  const optedIn = customers.filter((c) => c.wants_updates).length;
 
   return (
     <div>
       <div className="mb-5 grid grid-cols-3 gap-3 sm:max-w-xl">
         {[
-          ["Customers", data.customers.length],
+          ["Customers", customers.length],
           ["Want updates", optedIn],
-          ["Have ordered", stats.size],
+          ["Have ordered", customers.filter((c) => stats.has(c.id)).length],
         ].map(([label, n]) => (
           <div key={label} className="rounded-2xl bg-white p-4 ring-1 ring-linen">
             <p className="font-serif text-3xl text-bark">{n}</p>
@@ -83,7 +85,7 @@ export function CustomersTab({ data }: { data: AdminData }) {
       </div>
 
       {list.length === 0 ? (
-        <p className="py-16 text-center text-moss/60">{data.customers.length ? "No customers match." : "No customers yet. They appear here when someone creates an account."}</p>
+        <p className="py-16 text-center text-moss/60">{customers.length ? "No customers match." : "No customers yet. They appear here when someone creates an account."}</p>
       ) : (
         <div className="overflow-x-auto rounded-2xl bg-white ring-1 ring-linen">
           <table className="w-full min-w-[720px] text-sm">
