@@ -1,4 +1,4 @@
-# itsmenina
+# itsmenina online store
 
 Online store for **itsmenina**: jewellery, clothing and accessories for women, men and kids.
 Customers fill a **shopping bag** and check out on **WhatsApp** (0704 884 193). The order, their
