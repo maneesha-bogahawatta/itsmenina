@@ -64,6 +64,7 @@ export function Footer() {
             <FLink href="/collabs">Brand collabs</FLink>
           </Col>
           <Col title="Help">
+            <FLink href="/account">My account</FLink>
             <FLink href="/track-order">Track my order</FLink>
             <FLink href="/info/size-guide">Size guide</FLink>
             <FLink href="/info/delivery-returns">Delivery & returns</FLink>

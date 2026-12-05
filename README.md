@@ -168,3 +168,42 @@ Run `supabase/updates/02_size_guides.sql` once in Supabase → SQL Editor. It ad
 Run `supabase/updates/03_color_images.sql` once in Supabase → SQL Editor.
 
 Admin → Products → edit a product that has colours → turn on "Show different photos for each colour". For each colour, tap the photos that show it (or press "＋ Add" to upload photos just for that colour). On the shop, picking a colour switches the main photo to that colour, the colour buttons show a small picture, and the cart and checkout show the chosen colour's photo. Photos not linked to any colour show for every colour.
+
+## Customer accounts (email, Google, Facebook)
+
+Browsing and ordering never need an account. An account is needed to use coupons, and later for card payments. Customers can also see their orders, save their details and choose to hear about new stock.
+
+### 1. Turn on accounts (5 minutes)
+1. Supabase → **SQL Editor** → New query → paste `supabase/updates/04_customer_accounts.sql` → **Run**.
+2. Supabase → **Authentication → URL Configuration**:
+   - **Site URL:** `https://itsmenina.vercel.app`
+   - **Redirect URLs:** add `https://itsmenina.vercel.app/**` (and `http://localhost:3000/**` if you test on your computer).
+3. Supabase → **Authentication → Sign In / Providers → Email** is on by default. "Confirm email" on means new customers must click a link in their email before they can sign in (recommended).
+4. Optional: Supabase → **Authentication → Emails** to change the wording of the confirmation and password-reset emails. Supabase's built-in email sender only sends a few emails per hour, so for real customers set up **Custom SMTP** (e.g. Resend, Brevo or your Gmail/Google Workspace) under **Authentication → Emails → SMTP Settings**.
+
+Email sign-in now works at `/account`.
+
+### 2. Google sign-in (about 15 minutes)
+1. Go to https://console.cloud.google.com → create a project (e.g. "itsmenina").
+2. **APIs & Services → OAuth consent screen** (also called "Google Auth Platform"): choose **External**, app name "itsmenina", your support email, and add `itsmenina.vercel.app` as an authorised domain. Publish the app when asked.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID** → type **Web application**.
+   - **Authorised JavaScript origins:** `https://itsmenina.vercel.app`
+   - **Authorised redirect URIs:** `https://jleurjqbkmxwuvetdyoa.supabase.co/auth/v1/callback`
+4. Copy the **Client ID** and **Client secret**.
+5. Supabase → **Authentication → Sign In / Providers → Google** → turn on, paste both → Save.
+6. Admin → **Settings → Customer sign-in** → switch on "Continue with Google" → Save.
+
+### 3. Facebook sign-in (about 20 minutes)
+1. Go to https://developers.facebook.com → **My Apps → Create app** → use case **Authenticate and request data from users with Facebook Login** → name "itsmenina".
+2. In the app: **Use cases → Facebook Login → Customize → Settings** → **Valid OAuth Redirect URIs:** `https://jleurjqbkmxwuvetdyoa.supabase.co/auth/v1/callback` → Save. Under **Permissions**, make sure **email** is added.
+3. **App settings → Basic**: add the **Privacy Policy URL** `https://itsmenina.vercel.app/info/privacy`, **Terms URL** `https://itsmenina.vercel.app/info/terms`, a **User data deletion** instructions URL (you can use the privacy page), an app icon and category. Copy the **App ID** and **App secret**.
+4. Switch the app from **Development** to **Live** (top of the page). In Development mode only you and testers can sign in.
+5. Supabase → **Authentication → Sign In / Providers → Facebook** → turn on, paste App ID and App secret → Save.
+6. Admin → **Settings → Customer sign-in** → switch on "Continue with Facebook" → Save.
+
+Only switch a button on after its provider works, otherwise customers see a button that fails.
+
+### Where things show up
+- **Shop:** person icon in the header ("Sign in" / your first name), and "My account" in the menu and footer.
+- **Checkout:** guests see "Sign in to use a coupon". Signed-in customers get their details filled in.
+- **Admin → Customers:** everyone with an account, who wants new-stock updates, their orders and spend, with a CSV download (e.g. to send a new-arrivals message).

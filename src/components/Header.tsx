@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DEPARTMENTS, useFavourites, useStore } from "@/lib/store";
+import { firstName, useAuth } from "@/lib/auth";
 import type { Category } from "@/lib/types";
 import { Logo } from "./Dandelion";
 import { Heart } from "./ProductCard";
@@ -19,6 +20,7 @@ function deptCategories(categories: Category[], dept: string) {
 
 export function Header() {
   const { settings, categories, products, setCartOpen } = useStore();
+  const { user, profile } = useAuth();
   const { favs } = useFavourites();
   const { count } = useCartLines();
   const [menu, setMenu] = useState(false);
@@ -95,6 +97,12 @@ export function Header() {
             <Link href="/favourites" className="hidden sm:block" aria-label="Wishlist">
               <IconLabel label="Wishlist" count={favs.length}><Heart className="h-6 w-6" /></IconLabel>
             </Link>
+            <Link href="/account" aria-label={user ? "My account" : "Sign in"}>
+              <IconLabel label={user ? firstName(profile, user).slice(0, 10) || "Account" : "Sign in"}>
+                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 20.5c1.6-3.6 4.6-5.5 8-5.5s6.4 1.9 8 5.5" /></svg>
+                {user && <span className="absolute right-2 top-1 h-2.5 w-2.5 rounded-full bg-[#22c55e] ring-2 ring-white" aria-hidden="true" />}
+              </IconLabel>
+            </Link>
             <button onClick={() => setCartOpen(true)} aria-label={`Open cart, ${count} items`}>
               <IconLabel label="Cart" count={count}><BagIcon className="h-6 w-6" /></IconLabel>
             </button>
@@ -145,6 +153,7 @@ export function Header() {
             ["/collabs", "Brand collabs"],
             ["/story", "Nina's story"],
             ["/favourites", `My favourites${favs.length ? ` (${favs.length})` : ""}`],
+            ["/account", user ? "My account" : "Sign in / Create account"],
             ["/track-order", "Track my order"],
             ["/contact", "Contact us"],
           ].map(([href, label]) => (
@@ -175,7 +184,7 @@ function Ticker({ items }: { items: string[] }) {
 
 function IconLabel({ label, count, children }: { label: string; count?: number; children: React.ReactNode }) {
   return (
-    <span className="relative flex min-w-12 flex-col items-center gap-0.5 rounded-lg px-1.5 py-1 text-bark transition hover:bg-paper">
+    <span className="relative flex h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-bark transition hover:bg-paper lg:h-auto lg:min-w-12 lg:px-1.5 lg:py-1">
       {children}
       <span className="hidden text-[10.5px] font-semibold text-moss/70 lg:block">{label}</span>
       {!!count && count > 0 && <Dot n={count} />}

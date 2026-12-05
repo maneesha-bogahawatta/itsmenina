@@ -53,6 +53,16 @@ export function SettingsTab({ data, reload }: { data: AdminData; reload: () => P
         <Field label="Popup title"><input className={inputCls} value={s.popup_title ?? ""} onChange={set("popup_title")} /></Field>
         <Field label="Popup text"><input className={inputCls} value={s.popup_text ?? ""} onChange={set("popup_text")} /></Field>
         <Field label="Discount code they get" hint="empty = just a thank you"><input className={inputCls} value={s.discount_code ?? ""} onChange={set("discount_code")} /></Field>
+        <h3 className="pt-2 font-serif text-2xl text-bark">Customer sign-in</h3>
+        {"auth_google" in s ? (
+          <>
+            <p className="text-xs text-moss/60">Email sign-in is always on. Switch these on only after setting them up in Supabase (see the setup guide), or the buttons won&apos;t work.</p>
+            <Toggle checked={!!s.auth_google} onChange={(v) => setS({ ...s, auth_google: v })} label="Show “Continue with Google”" />
+            <Toggle checked={!!s.auth_facebook} onChange={(v) => setS({ ...s, auth_facebook: v })} label="Show “Continue with Facebook”" />
+          </>
+        ) : (
+          <p className="text-xs text-moss/60">Run <code>supabase/updates/04_customer_accounts.sql</code> in Supabase to turn on customer accounts.</p>
+        )}
         <h3 className="pt-2 font-serif text-2xl text-bark">Contact details</h3>
         <Field label="Phone"><input className={inputCls} value={s.contact_phone ?? ""} onChange={set("contact_phone")} /></Field>
         <Field label="Email"><input className={inputCls} value={s.contact_email ?? ""} onChange={set("contact_email")} /></Field>

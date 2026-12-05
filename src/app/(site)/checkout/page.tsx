@@ -11,6 +11,7 @@ import { imageFor } from "@/lib/colorImages";
 import { Sparkle } from "@/components/Sparkle";
 import { WhatsAppIcon } from "@/components/Icons";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
 
 const supabaseConnected = !!supabase;
 
@@ -88,6 +89,22 @@ export default function CheckoutPage() {
     } catch { /* ignore */ }
   }, []);
 
+  // Signed in: fill empty fields from the customer's saved details.
+  const { user, profile } = useAuth();
+  useEffect(() => {
+    if (!profile) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setForm((f) => ({
+      ...f,
+      name: f.name || profile.full_name || "",
+      phone: f.phone || profile.phone || "",
+      address: f.address || profile.address || "",
+      city: f.city || profile.city || "",
+    }));
+  }, [profile]);
+  const needSignIn = supabaseConnected && !user;
+  const signInHref = () => `/account?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const submit = async (e: React.FormEvent) => {
@@ -115,6 +132,15 @@ export default function CheckoutPage() {
       coupon ? { code: coupon.code, discount: realDiscount, label: coupon.label } : null,
     );
     const link = `https://wa.me/${cleanPhone(settings.whatsapp_number)}?text=${encodeURIComponent(text)}`;
+    // Fill any blanks in the customer's saved details for next time.
+    if (profile && (!profile.full_name || !profile.phone || !profile.address || !profile.city)) {
+      supabase!.from("profiles").update({
+        full_name: profile.full_name || form.name,
+        phone: profile.phone || form.phone,
+        address: profile.address || form.address,
+        city: profile.city || form.city,
+      }).eq("id", profile.id).then(() => {});
+    }
     localStorage.setItem(SAVED, JSON.stringify({ name: form.name, phone: form.phone, address: form.address, city: form.city }));
     localStorage.setItem("itsmenina:last-order", JSON.stringify({ order_no: data.order_no, phone: form.phone }));
     if (quick) sessionStorage.removeItem(EXPRESS_KEY);
@@ -198,7 +224,12 @@ export default function CheckoutPage() {
             <div className="mt-5"><FreeDeliveryBar subtotal={subtotal} /></div>
             <div className="mt-5 border-t border-linen pt-4">
               <p className="text-sm font-semibold text-bark">Have a coupon code?</p>
-              {coupon ? (
+              {needSignIn ? (
+                <div className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 ring-1 ring-linen">
+                  <span className="text-sm text-moss/75">Sign in to use a coupon. Your cart stays as it is.</span>
+                  <a href="/account" onClick={(e) => { e.preventDefault(); window.location.href = signInHref(); }} className="btn-nav shrink-0 rounded-xl px-4 py-2.5 text-sm font-bold transition">Sign in</a>
+                </div>
+              ) : coupon ? (
                 <div className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 ring-1 ring-[#bfe3cc]">
                   <span className="text-sm">
                     <b className="font-mono tracking-wider text-bark">{coupon.code}</b>

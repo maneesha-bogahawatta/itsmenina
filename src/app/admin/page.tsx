@@ -17,6 +17,8 @@ import { OrdersTab } from "./OrdersTab";
 import { SettingsTab } from "./SettingsTab";
 import { DashboardTab } from "./DashboardTab";
 import { CouponsTab } from "./CouponsTab";
+import { CustomersTab } from "./CustomersTab";
+import type { Profile } from "@/lib/auth";
 
 const TABS = [
   ["home", "Overview"],
@@ -25,6 +27,7 @@ const TABS = [
   ["coupons", "Coupons"],
   ["categories", "Categories"],
   ["banners", "Banners"],
+  ["customers", "Customers"],
   ["leads", "Leads"],
   ["pages", "Info pages"],
   ["settings", "Settings"],
@@ -43,6 +46,8 @@ export type AdminData = {
   couponsReady: boolean;
   sizeGuideReady: boolean;
   colorImagesReady: boolean;
+  customers: Profile[];
+  customersReady: boolean;
   settings: Settings | null;
 };
 
@@ -87,12 +92,12 @@ export default function AdminPage() {
 
 function Dashboard({ email }: { email: string }) {
   const [tab, setTab] = useState<TabKey>("home");
-  const [data, setData] = useState<AdminData>({ products: [], categories: [], leads: [], clicks: [], orders: [], banners: [], pages: [], coupons: [], couponsReady: true, sizeGuideReady: true, colorImagesReady: true, settings: null });
+  const [data, setData] = useState<AdminData>({ products: [], categories: [], leads: [], clicks: [], orders: [], banners: [], pages: [], coupons: [], couponsReady: true, sizeGuideReady: true, colorImagesReady: true, customers: [], customersReady: true, settings: null });
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     const sb = supabase!;
-    const [p, c, l, o, s, ord, b, pg, cp, sg, ci] = await Promise.all([
+    const [p, c, l, o, s, ord, b, pg, cp, sg, ci, cu] = await Promise.all([
       sb.from("products").select("*").order("sort_order").order("created_at", { ascending: false }),
       sb.from("categories").select("*").order("sort_order"),
       sb.from("leads").select("*").order("created_at", { ascending: false }).limit(1000),
@@ -104,6 +109,7 @@ function Dashboard({ email }: { email: string }) {
       sb.from("coupons").select("*").order("created_at", { ascending: false }),
       sb.from("products").select("size_guide").limit(1),
       sb.from("products").select("color_images").limit(1),
+      sb.from("profiles").select("*").order("created_at", { ascending: false }).limit(5000),
     ]);
     setData({
       products: ((p.data ?? []) as Product[]).map(normaliseProduct),
@@ -123,6 +129,8 @@ function Dashboard({ email }: { email: string }) {
       couponsReady: !cp.error,
       sizeGuideReady: !sg.error,
       colorImagesReady: !ci.error,
+      customers: (cu.data ?? []) as Profile[],
+      customersReady: !cu.error,
       banners: (b.data ?? []) as Banner[],
       pages: (pg.data ?? []) as InfoPage[],
     });
@@ -176,6 +184,7 @@ function Dashboard({ email }: { email: string }) {
           {tab === "home" && <DashboardTab data={data} go={setTab} />}
           {tab === "products" && <ProductsTab data={data} reload={load} />}
           {tab === "categories" && <CategoriesTab data={data} reload={load} />}
+          {tab === "customers" && <CustomersTab data={data} />}
           {tab === "leads" && <LeadsTab data={data} reload={load} />}
           {tab === "orders" && (
             <OrdersTab

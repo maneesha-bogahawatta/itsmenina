@@ -23,6 +23,8 @@ export type Settings = {
   popup_title: string | null;
   popup_text: string | null;
   discount_code: string | null;
+  auth_google?: boolean | null;
+  auth_facebook?: boolean | null;
 };
 
 export type Banner = {
@@ -64,6 +66,7 @@ export type Order = {
   discount: number;
   discount_code: string | null;
   coupon_id: string | null;
+  user_id?: string | null;
   total: number;
   status: OrderStatus;
   admin_note: string | null;
