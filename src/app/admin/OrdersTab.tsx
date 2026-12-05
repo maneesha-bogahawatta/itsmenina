@@ -16,7 +16,19 @@ export const STATUSES: { key: OrderStatus; label: string; cls: string }[] = [
   { key: "cancelled", label: "Cancelled", cls: "bg-[#f3dcd8] text-[#8a3a31]" },
 ];
 
-export function OrdersTab({ data, reload }: { data: AdminData; reload: () => Promise<void> }) {
+export function OrdersTab({
+  data,
+  reload,
+  patchOrder,
+}: {
+  data: AdminData;
+  reload: () => Promise<void>;
+  patchOrder: (id: string, patch: Partial<Order>) => void;
+}) {
+  const [pending, setPending] = useState<{ order: Order; to: OrderStatus } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
+  const countOf = (k: OrderStatus) => data.orders.filter((o) => o.status === k).length;
   const [filter, setFilter] = useState<"" | OrderStatus>("");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
@@ -29,8 +41,29 @@ export function OrdersTab({ data, reload }: { data: AdminData; reload: () => Pro
       (!q || [o.order_no, o.customer_name, o.phone, o.city].join(" ").toLowerCase().includes(q.toLowerCase())),
   );
 
-  const setStatus = async (o: Order, status: OrderStatus) => {
-    await supabase!.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", o.id);
+  const askStatus = (o: Order, to: OrderStatus) => {
+    if (o.status === to) return;
+    setPending({ order: o, to });
+  };
+  const showToast = (text: string, error = false) => {
+    setToast({ text, error });
+    window.setTimeout(() => setToast(null), 3500);
+  };
+  const confirmStatus = async () => {
+    if (!pending) return;
+    const { order: o, to } = pending;
+    const from = o.status;
+    setSaving(true);
+    patchOrder(o.id, { status: to }); // counts update straight away
+    const { error } = await supabase!.from("orders").update({ status: to, updated_at: new Date().toISOString() }).eq("id", o.id);
+    setSaving(false);
+    setPending(null);
+    if (error) {
+      patchOrder(o.id, { status: from });
+      showToast(`Could not update ${o.order_no}: ${error.message}`, true);
+      return;
+    }
+    showToast(`${o.order_no} moved from ${label(from)} to ${label(to)}.`);
     reload();
   };
   const saveNote = async (o: Order, admin_note: string) => {
@@ -131,7 +164,7 @@ export function OrdersTab({ data, reload }: { data: AdminData; reload: () => Pro
                       </div>
                       <div className="mt-4 flex flex-wrap gap-2">
                         {STATUSES.map((s) => (
-                          <button key={s.key} onClick={() => setStatus(o, s.key)} className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${o.status === s.key ? s.cls + " ring-2 ring-moss/30" : "bg-cream text-moss/60 hover:text-moss"}`}>
+                          <button key={s.key} onClick={() => askStatus(o, s.key)} className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${o.status === s.key ? s.cls + " ring-2 ring-moss/30" : "bg-cream text-moss/60 hover:text-moss"}`}>
                             {s.label}
                           </button>
                         ))}
@@ -143,6 +176,37 @@ export function OrdersTab({ data, reload }: { data: AdminData; reload: () => Pro
             })}
           </div>
         </>
+      )}
+
+      {pending && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-bark/45 p-4" onClick={() => !saving && setPending(null)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="status-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <h2 id="status-title" className="font-serif text-xl text-bark">Change order status?</h2>
+            <p className="mt-2 text-sm text-moss/80">
+              Move <b className="text-bark">{pending.order.order_no}</b> ({pending.order.customer_name}) from{" "}
+              <Pill k={pending.order.status} /> to <Pill k={pending.to} />
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-3 text-center">
+              <CountBox label={label(pending.order.status)} from={countOf(pending.order.status)} to={countOf(pending.order.status) - 1} />
+              <CountBox label={label(pending.to)} from={countOf(pending.to)} to={countOf(pending.to) + 1} />
+            </div>
+            {pending.to === "cancelled" && <p className="mt-4 rounded-lg bg-[#fbeeec] p-3 text-sm text-[#8a3a31]">This marks the order as cancelled. The customer will see it on Track order.</p>}
+            <p className="mt-4 text-xs text-moss/60">The customer sees the new status on the Track order page.</p>
+            <div className="mt-6 flex justify-end gap-2">
+              <Btn variant="ghost" onClick={() => setPending(null)} disabled={saving}>Cancel</Btn>
+              <Btn variant={pending.to === "cancelled" ? "danger" : "primary"} onClick={confirmStatus} disabled={saving} autoFocus>
+                {saving ? "Saving…" : `Yes, move to ${label(pending.to)}`}
+              </Btn>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div role="status" className={`fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-xl ${toast.error ? "bg-[#a6483f]" : "bg-bark"}`}>
+          {toast.error ? "⚠️ " : "✓ "}
+          {toast.text}
+        </div>
       )}
     </div>
   );
@@ -193,6 +257,28 @@ function Taps({ data }: { data: AdminData }) {
           ))}
         </ul>
       </Card>
+    </div>
+  );
+}
+
+function label(k: OrderStatus) {
+  return STATUSES.find((s) => s.key === k)?.label ?? k;
+}
+
+function Pill({ k }: { k: OrderStatus }) {
+  const s = STATUSES.find((x) => x.key === k)!;
+  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${s.cls}`}>{s.label}</span>;
+}
+
+function CountBox({ label, from, to }: { label: string; from: number; to: number }) {
+  const up = to > from;
+  return (
+    <div className="rounded-xl bg-paper p-3 ring-1 ring-linen">
+      <p className="text-xs font-semibold uppercase tracking-wide text-moss/60">{label}</p>
+      <p className="mt-1 font-serif text-2xl text-bark">
+        {from} <span className="text-moss/40">→</span> <span className={up ? "text-[#1d9b50]" : "text-sale"}>{to}</span>
+      </p>
+      <p className={`text-xs font-semibold ${up ? "text-[#1d9b50]" : "text-sale"}`}>{up ? "+1" : "−1"}</p>
     </div>
   );
 }

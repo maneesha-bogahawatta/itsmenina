@@ -157,7 +157,13 @@ function Dashboard({ email }: { email: string }) {
           {tab === "products" && <ProductsTab data={data} reload={load} />}
           {tab === "categories" && <CategoriesTab data={data} reload={load} />}
           {tab === "leads" && <LeadsTab data={data} reload={load} />}
-          {tab === "orders" && <OrdersTab data={data} reload={load} />}
+          {tab === "orders" && (
+            <OrdersTab
+              data={data}
+              reload={load}
+              patchOrder={(id, patch) => setData((d) => ({ ...d, orders: d.orders.map((x) => (x.id === id ? { ...x, ...patch } : x)) }))}
+            />
+          )}
           {tab === "settings" && <SettingsTab data={data} reload={load} />}
           {tab === "banners" && <BannersTab data={data} reload={load} />}
           {tab === "pages" && <PagesTab data={data} reload={load} />}
