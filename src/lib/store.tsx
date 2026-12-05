@@ -27,7 +27,7 @@ type Store = {
   clearCart: () => void;
   cartOpen: boolean;
   setCartOpen: (v: boolean) => void;
-  lastAdded: { product: Product; at: number } | null;
+  lastAdded: { product: Product; color?: string; at: number } | null;
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -117,7 +117,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             : [...cart, { ...item, key }],
         );
         const product = products.find((p) => p.id === item.product_id);
-        if (product) setLastAdded({ product, at: Date.now() });
+        if (product) setLastAdded({ product, color: item.color, at: Date.now() });
       },
       updateQty: (key, qty) => persist(cart.map((c) => (c.key === key ? { ...c, qty: Math.max(1, Math.min(50, qty)) } : c))),
       removeFromCart: (key) => persist(cart.filter((c) => c.key !== key)),

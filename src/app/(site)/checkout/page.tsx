@@ -7,6 +7,7 @@ import type { CartItem } from "@/lib/types";
 import { cleanPhone, deliveryFor, money, orderWhatsappText } from "@/lib/format";
 import { FreeDeliveryBar, QtyStepper, useCartLines } from "@/components/CartDrawer";
 import { ProductImage } from "@/components/ProductImage";
+import { imageFor } from "@/lib/colorImages";
 import { Sparkle } from "@/components/Sparkle";
 import { WhatsAppIcon } from "@/components/Icons";
 import { supabase } from "@/lib/supabase";
@@ -181,7 +182,7 @@ export default function CheckoutPage() {
             <div className="mt-4 space-y-4">
               {lines.map((l) => (
                 <div key={l.key} className="flex gap-3">
-                  <div className="h-20 w-16 shrink-0 overflow-hidden rounded-xl"><ProductImage src={l.product.images[0]} alt="" seed={l.product.id} /></div>
+                  <div className="h-20 w-16 shrink-0 overflow-hidden rounded-xl"><ProductImage src={imageFor(l.product, l.color)} alt="" seed={l.product.id} /></div>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold leading-tight text-bark">{l.product.name}</p>
                     <p className="text-xs text-moss/60">{[l.size && `Size ${l.size}`, l.color].filter(Boolean).join(" · ")}</p>

@@ -7,6 +7,7 @@ import { useStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
 import { Sheet } from "./Sheet";
 import { ProductImage } from "./ProductImage";
+import { colorThumbs, imageFor } from "@/lib/colorImages";
 import { OptionGroup } from "./OptionGroup";
 
 export function QuickAdd({ product, open, onClose }: { product: Product; open: boolean; onClose: () => void }) {
@@ -35,7 +36,7 @@ export function QuickAdd({ product, open, onClose }: { product: Product; open: b
       <div className="p-5">
         <div className="flex gap-4">
           <div className="h-28 w-22 shrink-0 overflow-hidden rounded-2xl" style={{ width: "5.5rem" }}>
-            <ProductImage src={product.images[0]} alt={product.name} seed={product.id} />
+            <ProductImage src={imageFor(product, color)} alt={product.name} seed={product.id} />
           </div>
           <div>
             <p className="font-serif text-xl leading-snug text-bark">{product.name}</p>
@@ -44,7 +45,7 @@ export function QuickAdd({ product, open, onClose }: { product: Product; open: b
           </div>
         </div>
         {product.sizes.length > 0 && <OptionGroup label="Size" options={product.sizes} value={size} onChange={(v) => { setSize(v); setWarn(false); }} />}
-        {product.colors.length > 0 && <OptionGroup label="Colour" options={product.colors} value={color} onChange={(v) => { setColor(v); setWarn(false); }} />}
+        {product.colors.length > 0 && <OptionGroup label="Colour" options={product.colors} thumbs={colorThumbs(product)} value={color} onChange={(v) => { setColor(v); setWarn(false); }} />}
         {warn && <p className="mt-4 text-sm font-semibold text-[#b0584f]">Please choose a {product.sizes.length && !size ? "size" : "colour"} 🌼</p>}
       </div>
     </Sheet>

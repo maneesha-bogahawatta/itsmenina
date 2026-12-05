@@ -10,6 +10,7 @@ import { Badges, Heart } from "@/components/ProductCard";
 import { BagIcon, CashIcon, ChatIcon, SwapIcon, TruckIcon, WhatsAppIcon } from "@/components/Icons";
 import { Sparkle } from "@/components/Sparkle";
 import { OptionGroup } from "@/components/OptionGroup";
+import { colorPhotos, colorThumbs, galleryFor } from "@/lib/colorImages";
 import { QtyStepper } from "@/components/CartDrawer";
 import { ProductRow } from "@/components/ProductRow";
 import { SectionTitle } from "@/components/SectionTitle";
@@ -65,7 +66,8 @@ export function ProductView() {
 
   const cat = categories.find((c) => c.id === product.category_id);
   const parent = cat?.parent_id ? categories.find((c) => c.id === cat.parent_id) : null;
-  const images = product.images.length ? product.images : [null];
+  const gallery = galleryFor(product, color);
+  const images = gallery.length ? gallery : [null];
   const onSale = product.compare_at_price && product.compare_at_price > product.price;
   const cur = settings.currency ?? "Rs.";
   const lowStock = product.in_stock && product.stock_qty != null && product.stock_qty > 0 && product.stock_qty <= 5;
@@ -109,6 +111,15 @@ export function ProductView() {
       await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
+    }
+  };
+  const pickColor = (v: string) => {
+    setColor(v);
+    setNeedOption(false);
+    if (colorPhotos(product, v).length || colorPhotos(product, color).length) {
+      // Show that colour's photo straight away.
+      setImg(0);
+      document.getElementById("gallery")?.scrollTo({ left: 0 });
     }
   };
   const goTo = (i: number) => {
@@ -209,7 +220,7 @@ export function ProductView() {
 
           {/* Options */}
           <div className="space-y-1 [&>div:first-child]:mt-0">
-            {product.colors.length > 0 && <OptionGroup label="Colour" options={product.colors} value={color} onChange={(v) => { setColor(v); setNeedOption(false); }} />}
+            {product.colors.length > 0 && <OptionGroup label="Colour" options={product.colors} thumbs={colorThumbs(product)} value={color} onChange={pickColor} />}
             {product.sizes.length > 0 && (
               <OptionGroup
                 label="Size"
@@ -322,10 +333,10 @@ export function ProductView() {
         </Sheet>
       )}
 
-      {zoom && product.images[img] && (
+      {zoom && images[img] && (
         <div className="fixed inset-0 z-[90] bg-bark/95" onClick={() => setZoom(false)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={product.images[img]} alt={product.name} className="h-full w-full object-contain" />
+          <img src={images[img]!} alt={product.name} className="h-full w-full object-contain" />
           <button className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white/90 text-moss" aria-label="Close">✕</button>
         </div>
       )}

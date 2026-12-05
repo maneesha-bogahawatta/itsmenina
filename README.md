@@ -162,3 +162,9 @@ Run `supabase/updates/02_size_guides.sql` once in Supabase → SQL Editor. It ad
 
 - **Turn it on for a product:** Admin → Products → edit → "Show a size guide on this product", then pick the guide (Men's shirts is the default).
 - **Add, edit or remove size charts:** Admin → Info pages → Size charts. "＋ Add size chart" makes a new one. Each chart is either a **Table** (type it, or start from a standard chart: men's shirts, men's trousers, women's clothing, kids' clothing, rings) or a **Picture** (upload a photo or image of your own chart; it is shrunk for fast loading and stored in Supabase Storage). "Delete chart" removes the chart, its picture file, and switches it off on any product that used it.
+
+## Photos for each colour (optional)
+
+Run `supabase/updates/03_color_images.sql` once in Supabase → SQL Editor.
+
+Admin → Products → edit a product that has colours → turn on "Show different photos for each colour". For each colour, tap the photos that show it (or press "＋ Add" to upload photos just for that colour). On the shop, picking a colour switches the main photo to that colour, the colour buttons show a small picture, and the cart and checkout show the chosen colour's photo. Photos not linked to any colour show for every colour.

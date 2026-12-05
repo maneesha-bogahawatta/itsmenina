@@ -105,6 +105,8 @@ export type Product = {
   sort_order: number;
   /** Page slug of the size guide to show. null/"" = no guide. undefined = column not added yet. */
   size_guide?: string | null;
+  /** Photos linked to each colour. undefined = column not added yet. */
+  color_images?: Record<string, string[]> | null;
   created_at?: string;
 };
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { supabase, IMAGE_BUCKET } from "@/lib/supabase";
 import { money, slugify } from "@/lib/format";
 import { chartImage } from "@/lib/sizeCharts";
+import { cleanColorImages } from "@/lib/colorImages";
 import { ProductImage } from "@/components/ProductImage";
 import type { Product } from "@/lib/types";
 import type { AdminData } from "./page";
@@ -41,6 +42,7 @@ const empty = (categoryId: string | null): Draft => ({
   best_seller: false,
   sort_order: 0,
   size_guide: null,
+  color_images: {},
 });
 
 export function ProductsTab({ data, reload }: { data: AdminData; reload: () => Promise<void> }) {
@@ -68,6 +70,7 @@ export function ProductsTab({ data, reload }: { data: AdminData; reload: () => P
             details: p.details ?? "",
             stock_qty: p.stock_qty == null ? "" : String(p.stock_qty),
             size_guide: p.size_guide ?? null,
+            color_images: p.color_images ?? {},
           }
         : empty(filter || data.categories[0]?.id || null),
     );
@@ -139,7 +142,7 @@ function ProductForm({ draft, data, onClose, onSaved }: { draft: Draft; data: Ad
   const [err, setErr] = useState("");
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
 
-  const upload = async (files: FileList | null) => {
+  const upload = async (files: FileList | null, forColor?: string) => {
     if (!files?.length) return;
     setErr("");
     setUploading(files.length);
@@ -157,7 +160,11 @@ function ProductForm({ draft, data, onClose, onSaved }: { draft: Draft; data: Ad
       }
       setUploading((n) => n - 1);
     }
-    setD((x) => ({ ...x, images: [...x.images, ...urls] }));
+    setD((x) => ({
+      ...x,
+      images: [...x.images, ...urls],
+      color_images: forColor ? { ...x.color_images, [forColor]: [...(x.color_images?.[forColor] ?? []), ...urls] } : x.color_images,
+    }));
   };
 
   const moveImage = (i: number, dir: -1 | 1) => {
@@ -197,6 +204,7 @@ function ProductForm({ draft, data, onClose, onSaved }: { draft: Draft; data: Ad
       sort_order: Number(d.sort_order) || 0,
       updated_at: new Date().toISOString(),
       ...(data.sizeGuideReady ? { size_guide: d.size_guide || null } : {}),
+      ...(data.colorImagesReady ? { color_images: cleanColorImages(d.color_images, split(d.colorsText), d.images) } : {}),
     };
     const res = d.id
       ? await supabase!.from("products").update(row).eq("id", d.id)
@@ -265,6 +273,16 @@ function ProductForm({ draft, data, onClose, onSaved }: { draft: Draft; data: Ad
           <Field label="Colours" hint="comma separated"><input className={inputCls} value={d.colorsText} onChange={(e) => set("colorsText", e.target.value)} placeholder="Gold, Silver" /></Field>
         </div>
 
+        <ColorPhotos
+          ready={data.colorImagesReady}
+          colors={d.colorsText.split(",").map((x) => x.trim()).filter(Boolean)}
+          images={d.images}
+          value={d.color_images ?? {}}
+          onChange={(v) => set("color_images", v)}
+          onUpload={upload}
+          uploading={uploading > 0}
+        />
+
         <SizeGuidePicker data={data} value={d.size_guide ?? null} onChange={(v) => set("size_guide", v)} />
 
         <Field label="Details" hint="one per line, e.g. Fabric: Cotton">
@@ -322,6 +340,68 @@ function SizeGuidePicker({ data, value, onChange }: { data: AdminData; value: st
           </select>
           <span className="text-xs text-moss/60">Add, edit or remove charts in Info pages → Size charts</span>
         </div>
+      )}
+    </div>
+  );
+}
+
+function ColorPhotos({ ready, colors, images, value, onChange, onUpload, uploading }: {
+  ready: boolean;
+  colors: string[];
+  images: string[];
+  value: Record<string, string[]>;
+  onChange: (v: Record<string, string[]>) => void;
+  onUpload: (files: FileList | null, forColor?: string) => void;
+  uploading: boolean;
+}) {
+  const linked = colors.some((c) => (value[c] ?? []).some((u) => images.includes(u)));
+  const [open, setOpen] = useState(linked);
+  if (!colors.length) return null;
+  if (!ready)
+    return (
+      <p className="rounded-2xl bg-white p-4 text-xs text-moss/70 ring-1 ring-linen">
+        <b className="text-moss">Photos for each colour:</b> run <code>supabase/updates/03_color_images.sql</code> in Supabase → SQL Editor to turn this on.
+      </p>
+    );
+  const toggle = (c: string, u: string) => {
+    const cur = value[c] ?? [];
+    onChange({ ...value, [c]: cur.includes(u) ? cur.filter((x) => x !== u) : [...cur, u] });
+  };
+  return (
+    <div className="space-y-4 rounded-2xl bg-white p-4 ring-1 ring-linen">
+      <Toggle
+        checked={open}
+        onChange={(v) => { setOpen(v); if (!v) onChange({}); }}
+        label="Show different photos for each colour"
+      />
+      {open && (
+        <>
+          <p className="text-xs text-moss/60">Tap the photos that show each colour, or upload new ones for it. When a shopper picks that colour, its photos show first. Photos not linked to any colour show for every colour.</p>
+          {colors.map((c) => {
+            const mine = (value[c] ?? []).filter((u) => images.includes(u));
+            return (
+              <div key={c}>
+                <p className="text-sm font-semibold text-moss">{c} <span className="font-normal text-moss/50">{mine.length ? `${mine.length} photo${mine.length > 1 ? "s" : ""}` : "no photos yet, shows all photos"}</span></p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {images.map((u) => {
+                    const on = mine.includes(u);
+                    return (
+                      <button key={u} type="button" onClick={() => toggle(c, u)} aria-pressed={on} title={on ? `Unlink from ${c}` : `Link to ${c}`} className={`relative h-16 w-13 overflow-hidden rounded-xl ring-2 transition ${on ? "ring-gold" : "opacity-50 ring-transparent hover:opacity-100"}`} style={{ width: "3.25rem" }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={u} alt="" className="h-full w-full object-cover" />
+                        {on && <span className="absolute right-0.5 top-0.5 grid h-4 w-4 place-items-center rounded-full bg-gold text-[10px] text-cream">✓</span>}
+                      </button>
+                    );
+                  })}
+                  <label className="grid h-16 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-linen px-2 text-center text-[11px] leading-tight text-moss/60 hover:border-gold" style={{ width: "3.25rem" }}>
+                    <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { onUpload(e.target.files, c); e.target.value = ""; }} />
+                    {uploading ? "…" : <span>＋<br />Add</span>}
+                  </label>
+                </div>
+              </div>
+            );
+          })}
+        </>
       )}
     </div>
   );

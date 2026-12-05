@@ -6,6 +6,7 @@ import { deliveryFor, money } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import { Sheet } from "./Sheet";
 import { ProductImage } from "./ProductImage";
+import { imageFor } from "@/lib/colorImages";
 import { Sparkle } from "./Sparkle";
 import { BagIcon } from "./Icons";
 
@@ -80,7 +81,7 @@ export function CartDrawer() {
           {lines.map((l) => (
             <div key={l.key} className="flex gap-3.5">
               <Link href={`/product/${l.product.slug}`} onClick={() => setCartOpen(false)} className="h-24 w-20 shrink-0 overflow-hidden rounded-2xl">
-                <ProductImage src={l.product.images[0]} alt={l.product.name} seed={l.product.id} />
+                <ProductImage src={imageFor(l.product, l.color)} alt={l.product.name} seed={l.product.id} />
               </Link>
               <div className="min-w-0 flex-1">
                 <div className="flex justify-between gap-2">
@@ -128,7 +129,7 @@ export function AddedToast() {
     <div className={`fixed inset-x-3 top-3 z-[70] mx-auto max-w-sm transition-all duration-300 sm:right-5 sm:left-auto sm:top-5 ${show ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-4 opacity-0"}`}>
       <div className="flex items-center gap-3 rounded-2xl bg-bark/95 p-3 pr-4 text-cream shadow-2xl backdrop-blur">
         <div className="h-12 w-10 shrink-0 overflow-hidden rounded-lg">
-          <ProductImage src={lastAdded.product.images[0]} alt="" seed={lastAdded.product.id} />
+          <ProductImage src={imageFor(lastAdded.product, lastAdded.color)} alt="" seed={lastAdded.product.id} />
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-xs text-honey">Added to your cart</p>
