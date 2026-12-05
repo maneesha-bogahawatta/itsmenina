@@ -73,7 +73,10 @@ export function ProductView() {
     const i = l.indexOf(":");
     return i > 0 ? [l.slice(0, i).trim(), l.slice(i + 1).trim()] : ["", l];
   });
-  const sizeGuide = pages.find((p) => p.slug === "size-guide");
+  // Size guide chosen per product in admin. Before the size-guide update is run (field missing), fall back to the general guide for sized items.
+  const guideSlug = product.size_guide === undefined ? (product.sizes.length ? "size-guide" : null) : product.size_guide;
+  const sizeGuide = guideSlug ? pages.find((p) => p.slug === guideSlug) : undefined;
+  const guideBtn = sizeGuide && <button onClick={() => setGuide(true)} className="text-xs font-semibold text-gold underline underline-offset-4">Size guide</button>;
 
   const ready = () => {
     if ((product.sizes.length && !size) || (product.colors.length && !color)) {
@@ -213,9 +216,10 @@ export function ProductView() {
                 options={product.sizes}
                 value={size}
                 onChange={(v) => { setSize(v); setNeedOption(false); }}
-                extra={sizeGuide && <button onClick={() => setGuide(true)} className="text-xs font-semibold text-gold underline underline-offset-4">Size guide</button>}
+                extra={guideBtn}
               />
             )}
+            {product.sizes.length === 0 && guideBtn && <div className="pt-2">{guideBtn}</div>}
           </div>
 
           <div className={`${product.colors.length || product.sizes.length ? "mt-6" : ""} flex items-center gap-4`}>

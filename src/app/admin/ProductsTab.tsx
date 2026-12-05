@@ -39,6 +39,7 @@ const empty = (categoryId: string | null): Draft => ({
   is_new: true,
   best_seller: false,
   sort_order: 0,
+  size_guide: null,
 });
 
 export function ProductsTab({ data, reload }: { data: AdminData; reload: () => Promise<void> }) {
@@ -65,6 +66,7 @@ export function ProductsTab({ data, reload }: { data: AdminData; reload: () => P
             sku: p.sku ?? "",
             details: p.details ?? "",
             stock_qty: p.stock_qty == null ? "" : String(p.stock_qty),
+            size_guide: p.size_guide ?? null,
           }
         : empty(filter || data.categories[0]?.id || null),
     );
@@ -193,6 +195,7 @@ function ProductForm({ draft, data, onClose, onSaved }: { draft: Draft; data: Ad
       best_seller: d.best_seller,
       sort_order: Number(d.sort_order) || 0,
       updated_at: new Date().toISOString(),
+      ...(data.sizeGuideReady ? { size_guide: d.size_guide || null } : {}),
     };
     const res = d.id
       ? await supabase!.from("products").update(row).eq("id", d.id)
@@ -261,6 +264,8 @@ function ProductForm({ draft, data, onClose, onSaved }: { draft: Draft; data: Ad
           <Field label="Colours" hint="comma separated"><input className={inputCls} value={d.colorsText} onChange={(e) => set("colorsText", e.target.value)} placeholder="Gold, Silver" /></Field>
         </div>
 
+        <SizeGuidePicker data={data} value={d.size_guide ?? null} onChange={(v) => set("size_guide", v)} />
+
         <Field label="Details" hint="one per line, e.g. Fabric: Cotton">
           <textarea className={`${inputCls} min-h-24 font-mono text-[13px]`} value={d.details ?? ""} onChange={(e) => set("details", e.target.value)} placeholder={"Fabric: Linen\nFit: Relaxed\nOccasion: Everyday\nModel: 5'5\", wearing S"} />
         </Field>
@@ -290,5 +295,33 @@ function ProductForm({ draft, data, onClose, onSaved }: { draft: Draft; data: Ad
         </div>
       </form>
     </Modal>
+  );
+}
+
+const DEFAULT_GUIDE = "size-guide-men-shirts";
+
+function SizeGuidePicker({ data, value, onChange }: { data: AdminData; value: string | null; onChange: (v: string | null) => void }) {
+  const guides = data.pages.filter((p) => p.slug.startsWith("size-guide"));
+  const on = !!value;
+  if (!data.sizeGuideReady)
+    return (
+      <p className="rounded-2xl bg-white p-4 text-xs text-moss/70 ring-1 ring-linen">
+        <b className="text-moss">Size guide on/off:</b> run <code>supabase/updates/02_size_guides.sql</code> in Supabase → SQL Editor to turn this on. Until then, items with sizes show the general size guide.
+      </p>
+    );
+  const pick = () => (guides.some((g) => g.slug === DEFAULT_GUIDE) ? DEFAULT_GUIDE : guides[0]?.slug ?? null);
+  return (
+    <div className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-linen">
+      <Toggle checked={on} onChange={(v) => onChange(v ? pick() : null)} label="Show a size guide on this product" />
+      {on && (
+        <div className="flex flex-wrap items-center gap-3">
+          <select className={`${inputCls} flex-1`} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
+            {guides.map((g) => <option key={g.slug} value={g.slug}>{g.title}</option>)}
+            {value && !guides.some((g) => g.slug === value) && <option value={value}>{value} (missing)</option>}
+          </select>
+          <span className="text-xs text-moss/60">Edit guides in Info pages</span>
+        </div>
+      )}
+    </div>
   );
 }

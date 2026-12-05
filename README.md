@@ -155,3 +155,10 @@ Buy a domain (e.g. `itsmenina.com`, about $10/year), then in Vercel → Project 
 
 ## For developers
 Stack: Next.js 16 (App Router), Tailwind CSS 4, Supabase JS. Data is read in the browser with the public key; Row Level Security in `supabase/schema.sql` makes everything except reading the catalog, placing orders, tracking and submitting leads admin-only.
+
+## Size guides (per product)
+
+Run `supabase/updates/02_size_guides.sql` once in Supabase → SQL Editor. It adds ready-made guides (Men's shirts with standard Sri Lankan sizes, Women's clothing, Rings) and an on/off switch on every product.
+
+- **Turn it on for a product:** Admin → Products → edit → "Show a size guide on this product", then pick the guide (Men's shirts is the default).
+- **Edit a guide or make a new one:** Admin → Info pages. "＋ New size guide" creates one; extra guides can be deleted there.

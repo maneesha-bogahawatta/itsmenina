@@ -28,7 +28,7 @@ export function InfoView() {
         <a href={plainWhatsappLink(settings, `Hi ${settings.store_name}! I have a question.`)} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm font-semibold text-gold">Ask us on WhatsApp →</a>
       </div>
       <nav className="mt-10 flex flex-wrap gap-2">
-        {pages.filter((p) => p.slug !== slug).map((p) => (
+        {pages.filter((p) => p.slug !== slug && !p.slug.startsWith("size-guide-")).map((p) => (
           <Link key={p.slug} href={`/info/${p.slug}`} className="rounded-full bg-white px-4 py-2 text-sm text-moss ring-1 ring-linen hover:ring-gold">{p.title}</Link>
         ))}
       </nav>

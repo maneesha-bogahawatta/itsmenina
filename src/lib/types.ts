@@ -103,6 +103,8 @@ export type Product = {
   is_new: boolean;
   best_seller: boolean;
   sort_order: number;
+  /** Page slug of the size guide to show. null/"" = no guide. undefined = column not added yet. */
+  size_guide?: string | null;
   created_at?: string;
 };
 

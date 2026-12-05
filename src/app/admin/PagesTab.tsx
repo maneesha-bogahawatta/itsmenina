@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { Markdown } from "@/components/Markdown";
+import { slugify } from "@/lib/format";
 import type { InfoPage } from "@/lib/types";
 import type { AdminData } from "./page";
 import { Btn, Card, Field, inputCls } from "./ui";
@@ -23,6 +24,31 @@ export function PagesTab({ data, reload }: { data: AdminData; reload: () => Prom
     if (!error) reload();
   };
 
+  const isNew = !!sel && !data.pages.some((p) => p.slug === sel.slug);
+  const canDelete = !!sel && !isNew && sel.slug.startsWith("size-guide-");
+
+  const newGuide = () => {
+    const name = prompt("Name of the new size guide (e.g. Kids' clothing)")?.trim();
+    if (!name) return;
+    const slug = `size-guide-${slugify(name)}`;
+    const existing = data.pages.find((p) => p.slug === slug);
+    if (existing) return setSel(existing);
+    setPreview(false);
+    setSel({ slug, title: `Size guide · ${name}`, body: "| Size | Chest | Length |\n|---|---|---|\n| S | 38 | 28 |\n| M | 40 | 29 |\n\nAll measurements in inches." });
+  };
+
+  const remove = async () => {
+    if (!sel || !canDelete) return;
+    const used = data.products.filter((p) => p.size_guide === sel.slug).length;
+    if (!confirm(`Delete “${sel.title}”?${used ? ` ${used} product(s) use it and will stop showing a size guide.` : ""}`)) return;
+    setBusy(true);
+    const { error } = await supabase!.from("pages").delete().eq("slug", sel.slug);
+    setBusy(false);
+    if (error) return setMsg(error.message);
+    setSel(data.pages.find((p) => p.slug !== sel.slug) ?? null);
+    reload();
+  };
+
   return (
     <div className="grid gap-5 md:grid-cols-[220px_1fr]">
       <div className="flex gap-2 overflow-x-auto md:flex-col">
@@ -31,6 +57,8 @@ export function PagesTab({ data, reload }: { data: AdminData; reload: () => Prom
             {p.title}
           </button>
         ))}
+        {isNew && sel && <span className="shrink-0 rounded-2xl bg-gold px-4 py-3 text-left text-sm font-semibold text-cream">{sel.title} (new)</span>}
+        <button onClick={newGuide} className="shrink-0 rounded-2xl border-2 border-dashed border-linen px-4 py-3 text-left text-sm font-semibold text-moss hover:border-gold">＋ New size guide</button>
       </div>
       {sel && (
         <Card className="space-y-4">
@@ -47,7 +75,8 @@ export function PagesTab({ data, reload }: { data: AdminData; reload: () => Prom
           <p className="text-xs text-moss/60">Tips: start a line with ## for a heading, - for a bullet, **word** for bold. Tables use | Size | Bust | lines.</p>
           <div className="flex items-center justify-end gap-3">
             {msg && <span className="text-sm text-olive">{msg}</span>}
-            <a href={`/info/${sel.slug}`} target="_blank" className="text-sm text-moss underline">View page ↗</a>
+            {canDelete && <Btn type="button" variant="danger" onClick={remove} disabled={busy}>Delete</Btn>}
+            {!isNew && <a href={`/info/${sel.slug}`} target="_blank" className="text-sm text-moss underline">View page ↗</a>}
             <Btn onClick={save} disabled={busy}>{busy ? "Saving…" : "Save page"}</Btn>
           </div>
         </Card>
