@@ -136,7 +136,7 @@ function Dashboard({ email }: { email: string }) {
           <button
             key={k}
             onClick={() => setTab(k)}
-            className={`relative shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${tab === k ? "bg-moss text-cream" : "bg-white text-moss ring-1 ring-linen"}`}
+            className={`relative shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${tab === k ? "bg-gold text-cream" : "bg-white text-moss ring-1 ring-linen"}`}
           >
             {label}
             {k === "leads" && newLeads > 0 && (

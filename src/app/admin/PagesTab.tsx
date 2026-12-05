@@ -27,7 +27,7 @@ export function PagesTab({ data, reload }: { data: AdminData; reload: () => Prom
     <div className="grid gap-5 md:grid-cols-[220px_1fr]">
       <div className="flex gap-2 overflow-x-auto md:flex-col">
         {data.pages.map((p) => (
-          <button key={p.slug} onClick={() => setSel(p)} className={`shrink-0 rounded-2xl px-4 py-3 text-left text-sm font-semibold ${sel?.slug === p.slug ? "bg-moss text-cream" : "bg-white text-moss ring-1 ring-linen"}`}>
+          <button key={p.slug} onClick={() => setSel(p)} className={`shrink-0 rounded-2xl px-4 py-3 text-left text-sm font-semibold ${sel?.slug === p.slug ? "bg-gold text-cream" : "bg-white text-moss ring-1 ring-linen"}`}>
             {p.title}
           </button>
         ))}

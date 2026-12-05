@@ -3,17 +3,17 @@ import type { Banner, Category, InfoPage, Product, Settings } from "./types";
 // Shown only until Supabase is connected, so the site never looks empty.
 export const defaultSettings: Settings = {
   store_name: "itsmenina",
-  tagline: "Little treasures, softly made",
+  tagline: "Cute finds for Nina fans",
   whatsapp_number: "94770000000",
   currency: "Rs.",
-  hero_title: "Make a wish, little one",
-  hero_subtitle: "Jewellery, clothes and tiny treasures for the fans of Nina stories.",
+  hero_title: "Cute styles, happy smiles",
+  hero_subtitle: "Sparkly jewellery and fun outfits for girls, plus cool picks for boys. Loved by the Nina stories fam.",
   hero_image_url: null,
-  announcement: "Free island-wide delivery over Rs. 7,500 · Cash on delivery 🌼",
+  announcement: "Free island-wide delivery over Rs. 7,500 💖",
   tiktok_url: "https://www.tiktok.com/",
   instagram_url: null,
   about_text:
-    "itsmenina began as a handful of gentle stories on TikTok. Nina's world is calm, warm and a little magical, like a dandelion at golden hour. This little shop brings that feeling to things you can wear and keep.",
+    "itsmenina started with the Nina stories on TikTok, and the fam kept asking where to get Nina's cute looks. So here they are! Fun jewellery, comfy clothes and little treats, picked by Nina and shipped to your door.",
   messenger_url: null,
   contact_phone: null,
   contact_email: null,
@@ -22,8 +22,8 @@ export const defaultSettings: Settings = {
   delivery_fee: 400,
   free_delivery_over: 7500,
   popup_enabled: true,
-  popup_title: "Make a wish 🌼",
-  popup_text: "Join the meadow and get 10% off your first order.",
+  popup_title: "Want 10% off? 💖",
+  popup_text: "Join the itsmenina club and get 10% off your first order.",
   discount_code: "WISH10",
 };
 
@@ -51,7 +51,7 @@ const p = (id: string, name: string, category_id: string, price: number, extra: 
   name,
   slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
   description:
-    "A gentle little piece from the itsmenina collection. Made to feel soft, look sweet and last for many golden afternoons.",
+    "A cute favourite from the itsmenina collection. Comfy, pretty and made to be shown off!",
   price,
   compare_at_price: null,
   category_id,
@@ -72,24 +72,24 @@ const p = (id: string, name: string, category_id: string, price: number, extra: 
 });
 
 export const demoProducts: Product[] = [
-  p("p1", "Dandelion Wish Necklace", "c11", 2450, { featured: true, best_seller: true, colors: ["Gold", "Silver"], stock_qty: 3 }),
-  p("p2", "Golden Hour Hoop Earrings", "c12", 1850, { featured: true, is_new: true, compare_at_price: 2200 }),
+  p("p1", "Little Star Necklace", "c11", 2450, { featured: true, best_seller: true, colors: ["Gold", "Silver"], stock_qty: 3 }),
+  p("p2", "Candy Hoop Earrings", "c12", 1850, { featured: true, is_new: true, compare_at_price: 2200 }),
   p("p3", "Seed Pearl Bracelet", "c13", 1650, { colors: ["Cream", "Blush"], best_seller: true }),
-  p("p4", "Meadow Linen Dress", "c21", 5900, { featured: true, is_new: true, sizes: ["XS", "S", "M", "L"], colors: ["Cream", "Sage"], details: "Fabric: Linen blend\nFit: Relaxed\nOccasion: Everyday, weekend\nModel: 5'5\", wearing S" }),
-  p("p5", "Soft Cloud Cardigan", "c22", 4750, { sizes: ["S", "M", "L"], best_seller: true, compare_at_price: 5500, details: "Fabric: Cotton knit\nFit: Oversized" }),
+  p("p4", "Sunny Linen Dress", "c21", 5900, { featured: true, is_new: true, sizes: ["XS", "S", "M", "L"], colors: ["Cream", "Sage"], details: "Fabric: Linen blend\nFit: Relaxed\nOccasion: Everyday, weekend\nModel: 5'5\", wearing S" }),
+  p("p5", "Cloud Cardigan", "c22", 4750, { sizes: ["S", "M", "L"], best_seller: true, compare_at_price: 5500, details: "Fabric: Cotton knit\nFit: Oversized" }),
   p("p6", "Sunlit Ribbon Hair Clips", "c3", 950, { featured: true, is_new: true, colors: ["Butter", "Olive", "White"] }),
   p("p7", "Little Wishes Tote Bag", "c3", 2100, { is_new: true, collab_brand: "Paper Moon" }),
-  p("p8", "Quiet Field Tee", "c41", 2900, { sizes: ["S", "M", "L", "XL"], colors: ["Olive", "Sand"], is_new: true, best_seller: true, details: "Fabric: 100% cotton\nFit: Regular" }),
+  p("p8", "Cool Kid Tee", "c41", 2900, { sizes: ["S", "M", "L", "XL"], colors: ["Olive", "Sand"], is_new: true, best_seller: true, details: "Fabric: 100% cotton\nFit: Regular" }),
   p("p9", "Breeze Cap", "c42", 1950, { in_stock: false }),
-  p("p10", "Tiny Dandelion Romper", "c5", 3200, { sizes: ["0-6M", "6-12M", "1-2Y"], is_new: true, details: "Fabric: Organic cotton\nCare: Gentle wash" }),
+  p("p10", "Tiny Sunshine Romper", "c5", 3200, { sizes: ["0-6M", "6-12M", "1-2Y"], is_new: true, details: "Fabric: Organic cotton\nCare: Gentle wash" }),
   p("p11", "Sleepy Bunny Plush", "c5", 2650, { best_seller: true }),
   p("p12", "Wish Jar Charm Bracelet", "c13", 1990, { is_new: true, collab_brand: "Paper Moon", stock_qty: 2 }),
 ];
 
 export const demoBanners: Banner[] = [
-  { id: "b1", title: "Make a wish, little one", subtitle: "Jewellery, clothes and tiny treasures for the fans of Nina stories.", image_url: null, link_url: "/shop", button_text: "Explore the shop", sort_order: 1, active: true },
-  { id: "b2", title: "New in the meadow", subtitle: "Soft linens and golden-hour jewellery, just floated in.", image_url: null, link_url: "/new-arrivals", button_text: "See what's new", sort_order: 2, active: true },
-  { id: "b3", title: "Little offers, big smiles", subtitle: "Gentle prices on a few favourites, while they last.", image_url: null, link_url: "/offers", button_text: "Shop offers", sort_order: 3, active: true },
+  { id: "b1", title: "Cute styles, happy smiles", subtitle: "Sparkly jewellery and fun outfits for girls, plus cool picks for boys. Loved by the Nina stories fam.", image_url: null, link_url: "/shop", button_text: "Shop now", sort_order: 1, active: true },
+  { id: "b2", title: "Fresh drops are here!", subtitle: "New jewellery and outfits landed this week. Grab yours before they sell out!", image_url: null, link_url: "/new-arrivals", button_text: "Shop new in", sort_order: 2, active: true },
+  { id: "b3", title: "Sale is ON 🎉", subtitle: "Fan favourites at sweet prices, only while stocks last.", image_url: null, link_url: "/offers", button_text: "Shop offers", sort_order: 3, active: true },
 ];
 
 export const demoPages: InfoPage[] = [

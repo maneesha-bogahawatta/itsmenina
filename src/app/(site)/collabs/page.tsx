@@ -3,7 +3,7 @@
 import { useStore } from "@/lib/store";
 import { ProductCard } from "@/components/ProductCard";
 import { ContactForm } from "@/components/ContactForm";
-import { DandelionMark } from "@/components/Dandelion";
+import { Sparkle } from "@/components/Sparkle";
 import { SectionTitle } from "@/components/SectionTitle";
 
 export default function CollabsPage() {
@@ -14,10 +14,10 @@ export default function CollabsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
       <div className="text-center">
-        <DandelionMark className="mx-auto h-16 w-16 text-olive sway" />
+        <Sparkle className="mx-auto h-16 w-16 text-gold" />
         <p className="mt-3 text-xs uppercase tracking-[0.3em] text-gold">Brand collaborations</p>
-        <h1 className="mt-2 font-serif text-5xl text-bark">Made together, with friends</h1>
-        <p className="mx-auto mt-3 max-w-xl text-moss/75">Like seeds carried on the same breeze, we team up with gentle brands that share Nina&apos;s calm and warmth.</p>
+        <h1 className="mt-2 font-serif text-5xl text-bark">Collabs we love 🤝</h1>
+        <p className="mx-auto mt-3 max-w-xl text-moss/75">We team up with fun brands our fans love, to make special pieces you can only get here.</p>
       </div>
 
       {brands.map((b) => (
@@ -30,12 +30,12 @@ export default function CollabsPage() {
       ))}
 
       {brands.length === 0 && (
-        <p className="mt-12 text-center font-serif text-2xl italic text-olive">Our first collaboration is blooming soon…</p>
+        <p className="mt-12 text-center font-serif text-2xl text-gold">Our first collab is coming soon ✨</p>
       )}
 
       <section className="mx-auto mt-20 grid max-w-5xl gap-10 rounded-[2.5rem] bg-paper p-8 sm:p-12 md:grid-cols-2">
         <div>
-          <SectionTitle eyebrow="For brands" title="Let's grow something lovely" />
+          <SectionTitle eyebrow="For brands" title="Let's make something fun together" />
           <p className="mt-4 text-moss/75">Our community loves calm, thoughtful, beautiful things, and the Nina stories reach them every week. If your brand feels at home here, tell us your idea.</p>
         </div>
         <ContactForm kind="collab" />

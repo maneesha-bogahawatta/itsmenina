@@ -7,7 +7,7 @@ import { DEPARTMENTS, categoryFamily, inDepartment, useStore } from "@/lib/store
 import { money } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { ProductGrid, ProductGridSkeleton } from "@/components/ProductCard";
-import { DandelionMark } from "@/components/Dandelion";
+import { Sparkle } from "@/components/Sparkle";
 import { Sheet } from "@/components/Sheet";
 import { searchProducts } from "@/components/SearchBox";
 
@@ -90,7 +90,7 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
   const clearAll = () => setParams({ size: null, color: null, min: null, max: null, stock: null, sale: null });
 
   const deptLabel = DEPARTMENTS.find((d) => d.key === effectiveDept)?.label;
-  const title = preset === "new" ? "New arrivals" : preset === "sale" ? "Offers" : activeCat?.name ?? deptLabel ?? (q ? `“${q}”` : "The whole meadow");
+  const title = preset === "new" ? "New arrivals" : preset === "sale" ? "Offers" : activeCat?.name ?? deptLabel ?? (q ? `“${q}”` : "Shop everything");
   const subCats = activeCat
     ? categories.filter((c) => c.parent_id === activeCat.id)
     : categories.filter((c) => !c.parent_id && (!dept || c.audience === dept || c.audience === "everyone"));
@@ -170,7 +170,7 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
       <header className="mt-4 text-center">
         <h1 className="font-serif text-5xl text-bark sm:text-6xl">{title}</h1>
         {activeCat?.description && <p className="mt-2 text-moss/70">{activeCat.description}</p>}
-        {preset === "sale" && <p className="mt-2 text-moss/70">Gentle prices on a few favourites, while they last.</p>}
+        {preset === "sale" && <p className="mt-2 text-moss/70">Fan favourites at sweet prices, only while stocks last 🎉</p>}
       </header>
 
       {subCats.length > 0 && (
@@ -181,7 +181,7 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
         </div>
       )}
 
-      <div className="mt-8 grid gap-10 lg:grid-cols-[230px_1fr]">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[230px_minmax(0,1fr)]">
         <aside className="hidden lg:block">
           <div className="sticky top-24">
             <div className="mb-5 flex items-center justify-between">
@@ -210,7 +210,7 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
           {(sizes.length > 0 || colors.length > 0) && (
             <div className="-mt-2 mb-5 flex flex-wrap gap-2">
               {[...sizes.map((s) => ["size", s] as const), ...colors.map((c) => ["color", c] as const)].map(([k, v]) => (
-                <button key={k + v} onClick={() => toggleIn(k, k === "size" ? sizes : colors, v)} className="rounded-full bg-moss px-3 py-1 text-xs text-cream">{v} ✕</button>
+                <button key={k + v} onClick={() => toggleIn(k, k === "size" ? sizes : colors, v)} className="rounded-full bg-gold px-3 py-1 text-xs text-cream">{v} ✕</button>
               ))}
             </div>
           )}
@@ -221,8 +221,8 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
             <ProductGrid products={list} />
           ) : (
             <div className="py-20 text-center">
-              <DandelionMark className="mx-auto h-20 w-20 text-olive/60 sway" />
-              <p className="mt-4 font-serif text-2xl text-moss">Nothing here yet, the seeds are still floating in.</p>
+              <Sparkle className="mx-auto h-20 w-20 text-olive/60" />
+              <p className="mt-4 font-serif text-2xl text-moss">Nothing here yet. New goodies are coming soon ✨</p>
               {activeCount > 0 ? (
                 <button onClick={clearAll} className="mt-4 text-sm font-semibold text-gold">Clear filters →</button>
               ) : (
@@ -240,7 +240,7 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
         footer={
           <div className="flex gap-3">
             <button onClick={clearAll} className="h-12 flex-1 rounded-full bg-white text-sm font-semibold text-moss ring-1 ring-linen">Clear all</button>
-            <button onClick={() => setFiltersOpen(false)} className="h-12 flex-[2] rounded-full bg-moss text-sm font-bold text-cream">Show {list.length} {list.length === 1 ? "item" : "items"}</button>
+            <button onClick={() => setFiltersOpen(false)} className="h-12 flex-[2] rounded-full bg-gold text-sm font-bold text-cream">Show {list.length} {list.length === 1 ? "item" : "items"}</button>
           </div>
         }
       >
@@ -265,7 +265,7 @@ function FilterBlock({ title, children }: { title: string; children: React.React
 
 function Pill({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} aria-pressed={active} className={`rounded-full px-3.5 py-1.5 text-sm transition active:scale-95 ${active ? "bg-moss text-cream" : "bg-white text-moss ring-1 ring-linen hover:ring-gold"}`}>
+    <button onClick={onClick} aria-pressed={active} className={`rounded-full px-3.5 py-1.5 text-sm transition active:scale-95 ${active ? "bg-gold text-cream" : "bg-white text-moss ring-1 ring-linen hover:ring-gold"}`}>
       {children}
     </button>
   );

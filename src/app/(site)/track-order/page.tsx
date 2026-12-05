@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { trackOrder, useStore } from "@/lib/store";
 import { money, plainWhatsappLink } from "@/lib/format";
 import type { OrderLine, OrderStatus } from "@/lib/types";
-import { DandelionMark } from "@/components/Dandelion";
+import { Sparkle } from "@/components/Sparkle";
 import { WhatsAppIcon } from "@/components/Icons";
 
 const STEPS: { key: OrderStatus; label: string }[] = [
@@ -50,14 +50,14 @@ export default function TrackOrderPage() {
   return (
     <div className="mx-auto max-w-xl px-5 pt-14">
       <div className="text-center">
-        <DandelionMark className="mx-auto h-14 w-14 text-olive sway" />
+        <Sparkle className="mx-auto h-14 w-14 text-olive" />
         <h1 className="mt-2 font-serif text-5xl text-bark">Track your order</h1>
         <p className="mt-2 text-moss/70">Enter the order number from your WhatsApp message (like NN-1024) and your phone number.</p>
       </div>
       <form onSubmit={submit} className="mt-8 grid gap-3">
         <input className={`${input} uppercase`} required placeholder="Order number" value={no} onChange={(e) => setNo(e.target.value)} />
         <input className={input} required type="tel" placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        <button disabled={busy} className="h-13 rounded-full bg-moss py-3.5 text-sm font-bold text-cream transition hover:bg-bark disabled:opacity-60">{busy ? "Looking…" : "Track order"}</button>
+        <button disabled={busy} className="h-13 rounded-full bg-gold py-3.5 text-sm font-bold text-cream transition hover:bg-[#e8286b] disabled:opacity-60">{busy ? "Looking…" : "Track order"}</button>
       </form>
       {err && <p className="mt-5 rounded-2xl bg-paper p-4 text-center text-sm text-moss">{err}</p>}
 

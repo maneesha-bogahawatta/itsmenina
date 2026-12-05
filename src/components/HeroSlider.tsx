@@ -2,20 +2,25 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { money } from "@/lib/format";
 import { useStore } from "@/lib/store";
-import { DandelionMark, FloatingSeeds } from "./Dandelion";
+import type { Product } from "@/lib/types";
+import { ProductImage } from "./ProductImage";
+import { Sparkle } from "./Sparkle";
 
-const ART = [
-  "from-[#3d3d22] via-[#5d5a2e] to-[#a88a46]",
-  "from-[#4a3f24] via-[#7a6236] to-[#d0ab62]",
-  "from-[#34361f] via-[#55603a] to-[#a6a46d]",
+const THEMES = [
+  { bg: "bg-[#ffe1ec]", blob1: "bg-gold/25", blob2: "bg-honey/50", sticker: "bg-honey text-bark", accent: "text-gold" },
+  { bg: "bg-[#fff1bf]", blob1: "bg-peach/40", blob2: "bg-gold/20", sticker: "bg-gold text-white", accent: "text-[#e8286b]" },
+  { bg: "bg-[#d9f5ee]", blob1: "bg-mint/30", blob2: "bg-sky/25", sticker: "bg-olive text-white", accent: "text-olive" },
+  { bg: "bg-[#ece5ff]", blob1: "bg-olive/25", blob2: "bg-gold/25", sticker: "bg-mint text-white", accent: "text-olive" },
 ];
+const STICKERS = ["New drop ✨", "Just in!", "Up to 30% off", "Fan favourite"];
 
 export function HeroSlider() {
-  const { banners, settings } = useStore();
+  const { banners, settings, products } = useStore();
   const slides = banners.length
     ? banners
-    : [{ id: "hero", title: settings.hero_title, subtitle: settings.hero_subtitle, image_url: null, link_url: "/shop", button_text: "Explore the shop", sort_order: 0, active: true }];
+    : [{ id: "hero", title: settings.hero_title, subtitle: settings.hero_subtitle, image_url: settings.hero_image_url, link_url: "/shop", button_text: "Shop now", sort_order: 0, active: true }];
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const touch = useRef<number | null>(null);
@@ -24,13 +29,24 @@ export function HeroSlider() {
 
   useEffect(() => {
     if (n < 2 || paused) return;
-    const t = setInterval(() => setI((x) => (x + 1) % n), 6500);
+    const t = setInterval(() => setI((x) => (x + 1) % n), 6000);
     return () => clearInterval(t);
   }, [n, paused]);
 
+  const pools: Product[][] = [
+    products.filter((p) => p.featured || p.best_seller),
+    products.filter((p) => p.is_new),
+    products.filter((p) => p.compare_at_price && p.compare_at_price > p.price),
+  ].map((l) => (l.length >= 3 ? l : products));
+
+  const s = slides[idx];
+  const theme = THEMES[idx % THEMES.length];
+  const collage = pools[idx % pools.length].slice(0, 3);
+  const cur = settings.currency ?? "Rs.";
+
   return (
     <section
-      className="relative isolate overflow-hidden bg-bark"
+      className={`relative overflow-hidden transition-colors duration-700 ${theme.bg}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
@@ -42,53 +58,69 @@ export function HeroSlider() {
       }}
       aria-roledescription="carousel"
     >
-      <div className="relative min-h-[74vh] sm:min-h-[82vh]">
-        {slides.map((s, k) => {
-          const img = s.image_url || (k === 0 ? settings.hero_image_url || "/img/hero-dandelion.jpg" : null);
-          return (
-            <div key={s.id} className={`absolute inset-0 transition-opacity duration-1000 ${k === idx ? "opacity-100" : "pointer-events-none opacity-0"}`} aria-hidden={k !== idx}>
-              {img ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={img} alt="" className={`absolute inset-0 h-full w-full object-cover object-[50%_30%] transition-transform duration-[8000ms] ease-out ${k === idx ? "scale-105" : "scale-100"}`} />
-              ) : (
-                <div className={`absolute inset-0 bg-gradient-to-br ${ART[k % ART.length]}`}>
-                  <DandelionMark className="absolute -right-16 top-6 h-[85%] w-auto text-white/25 sway sm:right-[8%]" />
-                  <DandelionMark className="absolute bottom-[-10%] left-[-8%] h-1/2 w-auto text-white/10" />
-                </div>
-              )}
-              <div className="absolute inset-0 bg-gradient-to-b from-bark/25 via-bark/10 to-bark/80" />
-              <div className="relative mx-auto flex h-full min-h-[74vh] max-w-6xl flex-col justify-end px-6 pb-24 pt-28 sm:min-h-[82vh]">
-                {k === idx && (
-                  <>
-                    <p className="fade-up text-[11px] uppercase tracking-[0.35em] text-honey">{settings.tagline}</p>
-                    <h1 className="fade-up mt-3 max-w-2xl font-serif text-5xl font-medium leading-[1.03] text-cream sm:text-7xl" style={{ animationDelay: "0.1s" }}>
-                      {s.title}
-                    </h1>
-                    {s.subtitle && <p className="fade-up mt-4 max-w-md text-base text-cream/85 sm:text-lg" style={{ animationDelay: "0.2s" }}>{s.subtitle}</p>}
-                    <div className="fade-up mt-8 flex flex-wrap gap-3" style={{ animationDelay: "0.3s" }}>
-                      <Link href={s.link_url || "/shop"} className="rounded-full bg-cream px-7 py-3.5 text-sm font-bold text-moss shadow-lg transition hover:bg-white active:scale-[0.98]">
-                        {s.button_text || "Shop now"}
-                      </Link>
-                      {k === 0 && (
-                        <Link href="/story" className="rounded-full px-7 py-3.5 text-sm font-semibold text-cream ring-1 ring-cream/50 backdrop-blur transition hover:bg-white/10">
-                          Nina&apos;s story
-                        </Link>
-                      )}
-                    </div>
-                  </>
-                )}
-              </div>
+      {/* playful background shapes */}
+      <div className={`absolute -left-24 -top-24 h-80 w-80 rounded-full blur-2xl ${theme.blob1}`} />
+      <div className={`absolute -bottom-32 right-[-6rem] h-[28rem] w-[28rem] rounded-full blur-3xl ${theme.blob2}`} />
+      <Sparkle className="floaty absolute left-[46%] top-10 hidden h-10 w-10 text-white lg:block" />
+      <Sparkle className="floaty absolute bottom-16 left-6 h-8 w-8 text-white/90" />
+
+      <div key={s.id} className="relative mx-auto grid max-w-6xl items-center gap-8 px-5 pb-16 pt-10 sm:px-6 md:grid-cols-[1.05fr_1fr] md:pb-20 md:pt-14">
+        <div className="fade-up">
+          <span className={`inline-block -rotate-2 rounded-full px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider shadow-sm ${theme.sticker}`}>
+            {STICKERS[idx % STICKERS.length]}
+          </span>
+          <h1 className="mt-4 font-serif text-[2.75rem] font-extrabold leading-[1.02] text-bark sm:text-6xl lg:text-7xl">{s.title}</h1>
+          {s.subtitle && <p className="mt-4 max-w-md text-base text-moss/80 sm:text-lg">{s.subtitle}</p>}
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link href={s.link_url || "/shop"} className="rounded-full bg-gold px-8 py-4 text-sm font-extrabold text-white shadow-[0_12px_30px_-10px_rgba(255,61,127,0.9)] transition hover:-translate-y-0.5 hover:bg-[#e8286b] active:translate-y-0">
+              {s.button_text || "Shop now"} →
+            </Link>
+            <Link href="/shop?for=boys" className="rounded-full bg-white px-7 py-4 text-sm font-bold text-bark shadow-sm transition hover:-translate-y-0.5">
+              Shop for boys
+            </Link>
+          </div>
+          <div className="mt-7 flex items-center gap-4 text-xs font-semibold text-moss/70">
+            <span>🚚 Island-wide delivery</span>
+            <span>💵 Cash on delivery</span>
+          </div>
+        </div>
+
+        {/* visual */}
+        <div className="relative mx-auto h-[270px] w-full max-w-[340px] sm:h-[380px] sm:max-w-[440px] md:h-[440px]">
+          {s.image_url ? (
+            <div className="fade-up absolute inset-0 overflow-hidden rounded-[2.5rem] border-[6px] border-white shadow-2xl" style={{ ["--r" as string]: "2deg" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={s.image_url} alt="" className="h-full w-full object-cover" />
             </div>
-          );
-        })}
+          ) : (
+            collage.map((p, k) => {
+              const pos = [
+                "left-[4%] top-[6%] w-[46%] z-10 [--r:-6deg]",
+                "right-[2%] top-0 w-[44%] z-20 [--r:5deg]",
+                "left-[26%] bottom-0 w-[48%] z-30 [--r:-2deg]",
+              ][k];
+              return (
+                <Link key={p.id} href={`/product/${p.slug}`} className={`floaty absolute ${pos}`} style={{ animationDelay: `${k * 0.6}s` }}>
+                  <div className="overflow-hidden rounded-[1.6rem] border-[5px] border-white bg-white shadow-xl">
+                    <div className="aspect-[4/5]"><ProductImage src={p.images[0]} alt={p.name} seed={p.id} /></div>
+                  </div>
+                  <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-3 py-1 text-xs font-extrabold text-gold shadow-md">
+                    {money(p.price, cur)}
+                  </span>
+                </Link>
+              );
+            })
+          )}
+          <span className="wiggle absolute -left-3 bottom-2 z-40 sm:left-auto sm:-right-2 sm:bottom-6 grid h-20 w-20 place-items-center rounded-full bg-honey text-center text-[11px] font-extrabold leading-tight text-bark shadow-lg sm:h-24 sm:w-24 sm:text-xs">
+            COD<br />available
+          </span>
+        </div>
       </div>
-      <FloatingSeeds />
+
       {n > 1 && (
-        <div className="absolute inset-x-0 bottom-14 z-10 mx-auto flex max-w-6xl gap-2 px-6">
-          {slides.map((s, k) => (
-            <button key={s.id} onClick={() => setI(k)} aria-label={`Slide ${k + 1}`} className="h-1.5 overflow-hidden rounded-full bg-white/30 transition-all" style={{ width: k === idx ? 44 : 14 }}>
-              {k === idx && <span key={`${i}-${paused}`} className="block h-full bg-honey" style={{ animation: paused ? "none" : "grow 6.5s linear forwards" }} />}
-            </button>
+        <div className="absolute inset-x-0 bottom-5 z-10 flex justify-center gap-2">
+          {slides.map((sl, k) => (
+            <button key={sl.id} onClick={() => setI(k)} aria-label={`Slide ${k + 1}`} className={`h-2.5 rounded-full transition-all ${k === idx ? "w-8 bg-gold" : "w-2.5 bg-bark/20 hover:bg-bark/40"}`} />
           ))}
         </div>
       )}

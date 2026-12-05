@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DEPARTMENTS, useFavourites, useStore } from "@/lib/store";
 import type { Category } from "@/lib/types";
-import { DandelionMark } from "./Dandelion";
+import { Logo } from "./Dandelion";
 import { Heart } from "./ProductCard";
 import { BagIcon, ChevronIcon, SearchIcon } from "./Icons";
 import { SearchBox } from "./SearchBox";
@@ -45,13 +45,11 @@ export function Header() {
   const depts = DEPARTMENTS.filter((d) => deptCategories(categories, d.key).some((c) => c.audience === d.key));
   const hasOffers = products.some((p) => p.compare_at_price && p.compare_at_price > p.price);
 
-  const navLink = "relative whitespace-nowrap py-5 text-[12.5px] font-semibold uppercase tracking-[0.13em] text-moss/85 transition hover:text-gold";
+  const navLink = "relative whitespace-nowrap py-5 text-[14px] font-bold text-moss transition hover:text-gold";
 
   return (
     <>
-      {settings.announcement && (
-        <div className="bg-moss px-4 py-2 text-center text-[11px] tracking-wide text-cream/90 sm:text-xs">{settings.announcement}</div>
-      )}
+      <Ticker items={[settings.announcement, "Cash on delivery island-wide", "New drops every week", "Order easily on WhatsApp"].filter(Boolean) as string[]} />
       <header
         className={`sticky top-0 z-40 transition-all ${scrolled ? "bg-cream/92 shadow-[0_6px_24px_-16px_rgba(0,0,0,0.45)] backdrop-blur-md" : "bg-cream"}`}
         onMouseLeave={() => setMega(null)}
@@ -66,9 +64,8 @@ export function Header() {
             </button>
           </div>
 
-          <Link href="/" className="flex items-center gap-1.5 text-moss lg:mr-4">
-            <DandelionMark className="h-9 w-9 text-olive" />
-            <span className="font-serif text-[1.65rem] font-semibold tracking-wide">{settings.store_name}</span>
+          <Link href="/" className="lg:mr-4" aria-label={`${settings.store_name} home`}>
+            <Logo name={settings.store_name} />
           </Link>
 
           <nav className="hidden flex-1 items-center gap-5 lg:flex xl:gap-6">
@@ -79,7 +76,7 @@ export function Header() {
               </Link>
             ))}
             <Link href="/new-arrivals" onMouseEnter={() => setMega(null)} className={navLink}>New in</Link>
-            {hasOffers && <Link href="/offers" onMouseEnter={() => setMega(null)} className={`${navLink} text-[#b0584f]`}>Offers</Link>}
+            {hasOffers && <Link href="/offers" onMouseEnter={() => setMega(null)} className="whitespace-nowrap rounded-full bg-honey px-3 py-1.5 text-[13px] font-extrabold text-bark transition hover:-rotate-2 hover:scale-105">SALE %</Link>}
             <Link href="/collabs" onMouseEnter={() => setMega(null)} className={navLink}>Collabs</Link>
             <Link href="/story" onMouseEnter={() => setMega(null)} className={navLink}>Our story</Link>
           </nav>
@@ -116,7 +113,7 @@ export function Header() {
       </header>
 
       {/* Mobile menu */}
-      <Sheet open={menu} onClose={() => setMenu(false)} side="left" title={<span className="flex items-center gap-1.5"><DandelionMark className="h-8 w-8 text-olive" />{settings.store_name}</span>}>
+      <Sheet open={menu} onClose={() => setMenu(false)} side="left" title={<Logo name={settings.store_name} size="sm" />}>
         <nav className="px-5 pb-8">
           {depts.map((d) => (
             <div key={d.key} className="border-b border-linen">
@@ -150,10 +147,26 @@ export function Header() {
           ].map(([href, label]) => (
             <Link key={href} href={href} className="block border-b border-linen py-4 font-serif text-xl text-moss">{label}</Link>
           ))}
-          <p className="mt-6 font-serif text-sm italic text-olive">{settings.tagline}</p>
+          <p className="mt-6 font-serif text-sm text-gold">{settings.tagline}</p>
         </nav>
       </Sheet>
     </>
+  );
+}
+
+function Ticker({ items }: { items: string[] }) {
+  const row = [...items, ...items];
+  return (
+    <div className="overflow-hidden bg-gradient-to-r from-gold via-[#ff5e9a] to-olive py-2 text-[12px] font-semibold text-white">
+      <div className="marquee flex w-max gap-10 whitespace-nowrap">
+        {[...row, ...row].map((t, i) => (
+          <span key={i} className="flex items-center gap-10">
+            {t}
+            <span className="text-honey">✦</span>
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }
 

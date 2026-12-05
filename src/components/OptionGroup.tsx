@@ -17,7 +17,7 @@ export function OptionGroup({ label, options, value, onChange, extra }: { label:
             type="button"
             onClick={() => onChange(o)}
             aria-pressed={value === o}
-            className={`min-w-12 rounded-full px-4 py-2 text-sm transition active:scale-95 ${value === o ? "bg-moss text-cream shadow" : "bg-white text-moss ring-1 ring-linen hover:ring-gold"}`}
+            className={`min-w-12 rounded-full px-4 py-2 text-sm transition active:scale-95 ${value === o ? "bg-gold text-cream shadow" : "bg-white text-moss ring-1 ring-linen hover:ring-gold"}`}
           >
             {o}
           </button>

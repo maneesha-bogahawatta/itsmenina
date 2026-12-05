@@ -59,8 +59,8 @@ export function OrdersTab({ data, reload }: { data: AdminData; reload: () => Pro
   return (
     <div>
       <div className="mb-5 inline-flex rounded-full bg-white p-1 ring-1 ring-linen">
-        <button onClick={() => setView("orders")} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${view === "orders" ? "bg-moss text-cream" : "text-moss"}`}>Bag orders ({data.orders.length})</button>
-        <button onClick={() => setView("taps")} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${view === "taps" ? "bg-moss text-cream" : "text-moss"}`}>Single-item taps ({data.clicks.length})</button>
+        <button onClick={() => setView("orders")} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${view === "orders" ? "bg-gold text-cream" : "text-moss"}`}>Bag orders ({data.orders.length})</button>
+        <button onClick={() => setView("taps")} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${view === "taps" ? "bg-gold text-cream" : "text-moss"}`}>Single-item taps ({data.clicks.length})</button>
       </div>
 
       {view === "taps" ? (

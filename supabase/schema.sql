@@ -8,13 +8,13 @@
 create table if not exists public.settings (
   id int primary key default 1 check (id = 1),
   store_name text not null default 'itsmenina',
-  tagline text default 'Little treasures, softly made',
+  tagline text default 'Cute finds for Nina fans',
   whatsapp_number text default '94770000000',
   currency text default 'Rs.',
-  hero_title text default 'Make a wish, little one',
-  hero_subtitle text default 'Jewellery, clothes and tiny treasures for the fans of Nina stories.',
+  hero_title text default 'Cute styles, happy smiles',
+  hero_subtitle text default 'Sparkly jewellery and fun outfits for girls, plus cool picks for boys. Loved by the Nina stories fam.',
   hero_image_url text,
-  announcement text default 'Orders are placed on WhatsApp — we reply with love 🌼',
+  announcement text default 'Free island-wide delivery over Rs. 7,500 💖',
   tiktok_url text default 'https://www.tiktok.com/',
   instagram_url text,
   messenger_url text,
@@ -25,10 +25,10 @@ create table if not exists public.settings (
   delivery_fee numeric(12,2) default 400,
   free_delivery_over numeric(12,2) default 7500,
   popup_enabled boolean default true,
-  popup_title text default 'Make a wish 🌼',
-  popup_text text default 'Join the meadow and get 10% off your first order.',
+  popup_title text default 'Want 10% off? 💖',
+  popup_text text default 'Join the itsmenina club and get 10% off your first order.',
   discount_code text default 'WISH10',
-  about_text text default 'itsmenina began as a handful of gentle stories on TikTok. Nina''s world is calm, warm and a little magical, like a dandelion at golden hour. This little shop brings that feeling to things you can wear and keep.',
+  about_text text default 'itsmenina started with the Nina stories on TikTok, and the fam kept asking where to get Nina''s cute looks. So here they are! Fun jewellery, comfy clothes and little treats, picked by Nina and shipped to your door.',
   updated_at timestamptz default now()
 );
 insert into public.settings (id) values (1) on conflict (id) do nothing;

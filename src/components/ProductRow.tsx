@@ -9,10 +9,10 @@ import { ChevronIcon } from "./Icons";
 export function ProductRow({ products }: { products: Product[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const scroll = (dir: number) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.8, behavior: "smooth" });
-  if (!products.length) return <p className="py-8 text-center font-serif text-lg italic text-olive/80">New seeds are on their way…</p>;
+  if (!products.length) return <p className="py-8 text-center font-serif text-lg text-gold">New goodies coming soon ✨</p>;
   return (
     <div className="relative">
-      <div ref={ref} className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-4 pb-4 sm:-mx-6 sm:gap-6 sm:px-6">
+      <div ref={ref} className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto scroll-smooth px-4 pb-4 sm:scroll-px-6 sm:-mx-6 sm:gap-6 sm:px-6">
         {products.map((p) => (
           <div key={p.id} className="w-[46%] shrink-0 snap-start sm:w-[31%] lg:w-[23%]">
             <ProductCard product={p} />

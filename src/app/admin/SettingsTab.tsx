@@ -70,13 +70,13 @@ export function SettingsTab({ data, reload }: { data: AdminData; reload: () => P
         <Field label="Tagline"><input className={inputCls} value={s.tagline ?? ""} onChange={set("tagline")} /></Field>
         <Field label="Big headline"><input className={inputCls} value={s.hero_title ?? ""} onChange={set("hero_title")} /></Field>
         <Field label="Text under the headline"><textarea className={`${inputCls} min-h-20`} value={s.hero_subtitle ?? ""} onChange={set("hero_subtitle")} /></Field>
-        <Field label="Big photo" hint="leave as is to keep the dandelion">
+        <Field label="Big photo" hint="optional; without it the hero shows a collage of your products">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={s.hero_image_url || "/img/hero-dandelion.jpg"} alt="" className="h-20 w-16 rounded-xl object-cover" />
+            {s.hero_image_url ? <img src={s.hero_image_url} alt="" className="h-20 w-16 rounded-xl object-cover" /> : <span className="grid h-20 w-16 place-items-center rounded-xl bg-paper text-[10px] text-moss/60">Product collage</span>}
             <div className="space-y-1">
               <input type="file" accept="image/*" onChange={(e) => uploadHero(e.target.files?.[0])} className="text-sm" />
-              {s.hero_image_url && <button type="button" onClick={() => setS({ ...s, hero_image_url: null })} className="text-xs text-moss/60 underline">Use the dandelion photo again</button>}
+              {s.hero_image_url && <button type="button" onClick={() => setS({ ...s, hero_image_url: null })} className="text-xs text-moss/60 underline">Remove photo</button>}
             </div>
           </div>
         </Field>

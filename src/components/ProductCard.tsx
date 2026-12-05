@@ -22,10 +22,10 @@ export function Badges({ product }: { product: Product }) {
   const off = onSale ? Math.round((1 - product.price / product.compare_at_price!) * 100) : 0;
   return (
     <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5">
-      {!product.in_stock && <span className="rounded-full bg-bark/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-cream">Sold out</span>}
-      {product.in_stock && product.is_new && <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-olive">New</span>}
-      {onSale && <span className="rounded-full bg-gold px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">−{off}%</span>}
-      {product.collab_brand && <span className="rounded-full bg-moss/85 px-2.5 py-1 text-[10px] font-semibold text-cream">× {product.collab_brand}</span>}
+      {!product.in_stock && <span className="rounded-full bg-bark/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">Sold out</span>}
+      {product.in_stock && product.is_new && <span className="rounded-full bg-mint px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-sm">New</span>}
+      {onSale && <span className="rounded-full bg-honey px-2.5 py-1 text-[11px] font-extrabold text-bark shadow-sm">−{off}% OFF</span>}
+      {product.collab_brand && <span className="rounded-full bg-olive px-2.5 py-1 text-[10px] font-semibold text-cream">× {product.collab_brand}</span>}
     </div>
   );
 }
@@ -46,7 +46,7 @@ export function ProductCard({ product }: { product: Product }) {
   };
 
   const price = (
-    <p className="mt-1 text-sm font-bold text-moss">
+    <p className="mt-1 text-[15px] font-extrabold text-gold">
       {money(product.price, settings.currency ?? "Rs.")}
       {onSale && <span className="ml-2 text-xs font-normal text-moss/45 line-through">{money(product.compare_at_price, settings.currency ?? "Rs.")}</span>}
     </p>
@@ -85,16 +85,16 @@ export function ProductCard({ product }: { product: Product }) {
           <button
             onClick={quickAdd}
             aria-label={`Add ${product.name} to bag`}
-            className="absolute bottom-3 right-3 grid h-10 w-10 place-items-center rounded-full bg-moss text-cream shadow-lg transition hover:scale-110 hover:bg-bark active:scale-95"
+            className="absolute bottom-3 right-3 grid h-11 w-11 place-items-center rounded-full bg-gold text-white shadow-[0_8px_20px_-6px_rgba(255,61,127,0.8)] transition hover:scale-110 hover:bg-[#e8286b] active:scale-95"
           >
             <BagIcon className="h-[18px] w-[18px]" />
-            <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-gold text-[11px] font-bold leading-none">+</span>
+            <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-honey text-[11px] font-extrabold leading-none text-bark">+</span>
           </button>
         )}
       </div>
       <Link href={`/product/${product.slug}`} className="mt-3 block px-1">
         {cat && <p className="truncate text-[10px] uppercase tracking-[0.18em] text-olive/80">{cat.name}</p>}
-        <h3 className="mt-0.5 line-clamp-2 font-serif text-[1.1rem] leading-snug text-bark group-hover:text-olive">{product.name}</h3>
+        <h3 className="mt-0.5 line-clamp-2 font-serif text-[1.1rem] leading-snug text-bark group-hover:text-gold">{product.name}</h3>
         {price}
       </Link>
       {needsOptions && quick && <QuickAdd product={product} open onClose={() => setQuick(false)} />}

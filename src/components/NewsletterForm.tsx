@@ -16,7 +16,7 @@ export function NewsletterForm({ dark = false }: { dark?: boolean }) {
   };
 
   if (state === "done")
-    return <p className={`font-serif text-lg italic ${dark ? "text-honey" : "text-olive"}`}>Thank you! A little wish is on its way to you 🌼</p>;
+    return <p className={`font-serif text-lg ${dark ? "text-honey" : "text-gold"}`}>Yay, you&apos;re in! Check your inbox soon 💖</p>;
 
   return (
     <form onSubmit={submit} className="flex w-full max-w-md flex-col gap-2 sm:flex-row">
@@ -26,13 +26,13 @@ export function NewsletterForm({ dark = false }: { dark?: boolean }) {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="Your email"
-        className={`flex-1 rounded-full px-5 py-3 text-sm outline-none ${dark ? "bg-white/10 text-cream placeholder:text-cream/50 ring-1 ring-white/20 focus:ring-honey" : "bg-white ring-1 ring-linen focus:ring-gold"}`}
+        className={`flex-1 rounded-full px-5 py-3 text-sm outline-none ${dark ? "bg-white text-bark placeholder:text-moss/50 ring-2 ring-white/40 focus:ring-honey" : "bg-white ring-1 ring-linen focus:ring-gold"}`}
       />
       <button
         disabled={state === "sending"}
-        className="whitespace-nowrap rounded-full bg-gold px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#b48d3f] disabled:opacity-60"
+        className={`whitespace-nowrap rounded-full px-6 py-3 text-sm font-extrabold transition hover:-translate-y-0.5 disabled:opacity-60 ${dark ? "bg-honey text-bark" : "bg-gold text-white hover:bg-[#e8286b]"}`}
       >
-        {state === "sending" ? "Sending…" : "Join the meadow"}
+        {state === "sending" ? "Sending…" : "Get my 10% off"}
       </button>
       {state === "error" && <p className="text-xs text-red-400">Something went wrong, please try again.</p>}
     </form>

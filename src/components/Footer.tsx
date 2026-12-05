@@ -4,23 +4,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { money, plainWhatsappLink } from "@/lib/format";
-import { DandelionMark, FloatingSeeds } from "./Dandelion";
+import { Logo } from "./Dandelion";
 import { CashIcon, ChatIcon, InstagramIcon, MessengerIcon, SwapIcon, TikTokIcon, TruckIcon, WhatsAppIcon } from "./Icons";
 import { NewsletterForm } from "./NewsletterForm";
 
 export function PromiseStrip({ compact }: { compact?: boolean }) {
   const { settings } = useStore();
   const items = [
-    { icon: <TruckIcon />, t: "Island-wide delivery", d: settings.free_delivery_over ? `Free over ${money(settings.free_delivery_over, settings.currency ?? "Rs.")}` : "2–5 working days" },
-    { icon: <CashIcon />, t: "Cash on delivery", d: "Pay when it arrives" },
-    { icon: <ChatIcon />, t: "Real people on WhatsApp", d: "We reply with love" },
-    { icon: <SwapIcon />, t: "Easy exchange", d: "Within 7 days" },
+    { icon: <TruckIcon />, c: "bg-paper text-gold", t: "Island-wide delivery", d: settings.free_delivery_over ? `Free over ${money(settings.free_delivery_over, settings.currency ?? "Rs.")}` : "2–5 working days" },
+    { icon: <CashIcon />, c: "bg-lemon text-[#d48a00]", t: "Cash on delivery", d: "Pay when it arrives" },
+    { icon: <ChatIcon />, c: "bg-mintsoft text-mint", t: "Real people on WhatsApp", d: "We reply with love" },
+    { icon: <SwapIcon />, c: "bg-lilac text-olive", t: "Easy exchange", d: "Within 7 days" },
   ];
   return (
-    <div className={`no-scrollbar flex snap-x gap-3 overflow-x-auto lg:grid lg:grid-cols-4 lg:overflow-visible ${compact ? "" : "sm:gap-4"}`}>
+    <div className={`no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:px-0 lg:grid-cols-4 lg:overflow-visible ${compact ? "" : "sm:gap-4"}`}>
       {items.map((i) => (
-        <div key={i.t} className="flex min-w-[78%] shrink-0 snap-start items-center gap-3 rounded-2xl bg-white/70 p-3.5 ring-1 ring-linen sm:min-w-[45%] sm:p-4 lg:min-w-0">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-paper text-olive">{i.icon}</span>
+        <div key={i.t} className="flex min-w-[70%] shrink-0 snap-start items-center gap-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-linen sm:min-w-[45%] sm:p-4 lg:min-w-0">
+          <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${i.c}`}>{i.icon}</span>
           <span>
             <span className="block text-[13px] font-bold leading-tight text-bark">{i.t}</span>
             <span className="block text-[11px] text-moss/60">{i.d}</span>
@@ -35,17 +35,14 @@ export function Footer() {
   const { settings, categories } = useStore();
   const tops = categories.filter((c) => !c.parent_id);
   return (
-    <footer className="relative mt-24 overflow-hidden bg-moss text-cream">
-      <FloatingSeeds className="text-cream/20" />
+    <footer className="relative mt-24 overflow-hidden bg-paper text-bark">
+      <div className="h-2 bg-gradient-to-r from-gold via-honey to-mint" />
       <div className="relative mx-auto max-w-6xl px-6 pt-16">
         <div className="grid gap-12 lg:grid-cols-[1.5fr_1fr_1fr_1.1fr]">
           <div>
-            <div className="flex items-center gap-2">
-              <DandelionMark className="h-10 w-10 text-honey" />
-              <span className="font-serif text-3xl font-semibold">{settings.store_name}</span>
-            </div>
-            <p className="mt-3 max-w-sm text-sm text-cream/70">Join the meadow for new drops, gentle stories and little surprises.</p>
-            <div className="mt-5"><NewsletterForm dark /></div>
+            <Logo name={settings.store_name} size="lg" />
+            <p className="mt-3 max-w-sm text-sm text-moss/70">Cute jewellery, clothes and little treasures for the fans of Nina stories. Get 10% off when you join 💌</p>
+            <div className="mt-5"><NewsletterForm /></div>
             <div className="mt-6 flex gap-3">
               <Social href={plainWhatsappLink(settings, `Hi ${settings.store_name}! 🌼`)} label="WhatsApp"><WhatsAppIcon /></Social>
               {settings.tiktok_url && <Social href={settings.tiktok_url} label="TikTok"><TikTokIcon /></Social>}
@@ -70,19 +67,19 @@ export function Footer() {
           <Col title="Say hello">
             <FLink href="/story">Nina&apos;s story</FLink>
             <FLink href="/contact">Contact us</FLink>
-            {settings.contact_phone && <li className="text-cream/80"><a href={`tel:${settings.contact_phone}`} className="hover:text-honey">{settings.contact_phone}</a></li>}
-            {settings.contact_email && <li className="text-cream/80"><a href={`mailto:${settings.contact_email}`} className="hover:text-honey">{settings.contact_email}</a></li>}
-            {settings.address && <li className="whitespace-pre-line text-cream/60">{settings.address}</li>}
-            {settings.opening_hours && <li className="pt-1 text-xs text-cream/60">{settings.opening_hours}</li>}
+            {settings.contact_phone && <li className="text-moss/75"><a href={`tel:${settings.contact_phone}`} className="hover:text-gold">{settings.contact_phone}</a></li>}
+            {settings.contact_email && <li className="text-moss/75"><a href={`mailto:${settings.contact_email}`} className="hover:text-gold">{settings.contact_email}</a></li>}
+            {settings.address && <li className="whitespace-pre-line text-moss/60">{settings.address}</li>}
+            {settings.opening_hours && <li className="pt-1 text-xs text-moss/60">{settings.opening_hours}</li>}
           </Col>
         </div>
       </div>
-      <div className="relative mt-14 border-t border-white/10">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-6 py-5 text-xs text-cream/50 sm:flex-row">
-          <span>© {settings.store_name} · made softly, with wishes</span>
+      <div className="relative mt-14 border-t border-linen">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-6 py-5 text-xs text-moss/50 sm:flex-row">
+          <span>© {settings.store_name} · made with love in Sri Lanka 💖 · Cash on delivery · WhatsApp ordering</span>
           <span className="flex gap-4">
-            <Link href="/info/privacy" className="hover:text-honey">Privacy</Link>
-            <Link href="/info/terms" className="hover:text-honey">Terms</Link>
+            <Link href="/info/privacy" className="hover:text-gold">Privacy</Link>
+            <Link href="/info/terms" className="hover:text-gold">Terms</Link>
           </span>
         </div>
       </div>
@@ -93,16 +90,16 @@ export function Footer() {
 function Col({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h4 className="font-serif text-xl text-honey">{title}</h4>
+      <h4 className="font-serif text-lg text-bark">{title}</h4>
       <ul className="mt-3 space-y-2 text-sm">{children}</ul>
     </div>
   );
 }
 function FLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return <li><Link href={href} className="text-cream/80 hover:text-honey">{children}</Link></li>;
+  return <li><Link href={href} className="text-moss/75 transition hover:text-gold">{children}</Link></li>;
 }
 function Social({ href, label, children }: { href: string; label: string; children: React.ReactNode }) {
-  return <a href={href} target="_blank" rel="noreferrer" aria-label={label} className="grid h-10 w-10 place-items-center rounded-full bg-white/10 transition hover:bg-white/20">{children}</a>;
+  return <a href={href} target="_blank" rel="noreferrer" aria-label={label} className="grid h-11 w-11 place-items-center rounded-full bg-white text-gold shadow-sm transition hover:-translate-y-0.5 hover:bg-gold hover:text-white">{children}</a>;
 }
 
 export function WhatsAppFloat() {

@@ -12,7 +12,7 @@ const STEPS = [
 export default function HowToOrder() {
   return (
     <div className="mx-auto max-w-2xl px-6 pt-14">
-      <p className="text-center text-xs uppercase tracking-[0.3em] text-gold">Easy as a wish</p>
+      <p className="text-center text-xs uppercase tracking-[0.3em] text-gold">Super easy</p>
       <h1 className="mt-2 text-center font-serif text-5xl text-bark">How to order</h1>
       <ol className="mt-10 space-y-5">
         {STEPS.map(([t, d], i) => (
@@ -26,7 +26,7 @@ export default function HowToOrder() {
         ))}
       </ol>
       <div className="mt-10 text-center">
-        <Link href="/shop" className="rounded-full bg-moss px-7 py-3.5 text-sm font-semibold text-cream hover:bg-bark">Start shopping</Link>
+        <Link href="/shop" className="rounded-full bg-gold px-7 py-3.5 text-sm font-semibold text-cream hover:bg-[#e8286b]">Start shopping</Link>
       </div>
     </div>
   );

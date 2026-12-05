@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useFavourites, useStore } from "@/lib/store";
 import { ProductCard } from "@/components/ProductCard";
-import { DandelionMark } from "@/components/Dandelion";
+import { Sparkle } from "@/components/Sparkle";
 
 export default function FavouritesPage() {
   const { products } = useStore();
@@ -19,7 +19,7 @@ export default function FavouritesPage() {
         </div>
       ) : (
         <div className="py-16 text-center">
-          <DandelionMark className="mx-auto h-20 w-20 text-olive/60 sway" />
+          <Sparkle className="mx-auto h-20 w-20 text-olive/60" />
           <p className="mt-4 font-serif text-2xl text-moss">Tap the little heart on anything you love.</p>
           <Link href="/shop" className="mt-4 inline-block font-semibold text-gold">Start exploring →</Link>
         </div>

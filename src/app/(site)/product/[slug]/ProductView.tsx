@@ -8,7 +8,7 @@ import { money, whatsappLink } from "@/lib/format";
 import { ProductImage } from "@/components/ProductImage";
 import { Badges, Heart } from "@/components/ProductCard";
 import { BagIcon, WhatsAppIcon } from "@/components/Icons";
-import { DandelionMark } from "@/components/Dandelion";
+import { Sparkle } from "@/components/Sparkle";
 import { OptionGroup } from "@/components/OptionGroup";
 import { QtyStepper } from "@/components/CartDrawer";
 import { ProductRow } from "@/components/ProductRow";
@@ -54,8 +54,8 @@ export function ProductView() {
   if (!product)
     return (
       <div className="py-24 text-center">
-        <DandelionMark className="mx-auto h-20 w-20 text-olive/60" />
-        <p className="mt-4 font-serif text-3xl text-moss">This little seed has floated away.</p>
+        <Sparkle className="mx-auto h-20 w-20 text-olive/60" />
+        <p className="mt-4 font-serif text-3xl text-moss">Oops, this item is gone 🙈</p>
         <Link href="/shop" className="mt-4 inline-block font-semibold text-gold">Back to the shop →</Link>
       </div>
     );
@@ -110,7 +110,7 @@ export function ProductView() {
         {cat && <><span className="mx-1.5">/</span><Link href={`/shop?category=${cat.slug}`} className="hover:text-gold">{cat.name}</Link></>}
       </nav>
 
-      <div className="grid gap-8 md:grid-cols-2 md:gap-12">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-2 md:gap-12">
         {/* Gallery */}
         <div className="md:sticky md:top-24 md:self-start">
           <div className="flex gap-3">
@@ -151,12 +151,12 @@ export function ProductView() {
           <h1 className="mt-1 font-serif text-4xl leading-tight text-bark sm:text-5xl">{product.name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-moss/60">
             {product.sku && <span>Product code: {product.sku}</span>}
-            <span className={`inline-flex items-center gap-1.5 font-semibold ${product.in_stock ? "text-olive" : "text-[#b0584f]"}`}>
-              <span className={`h-2 w-2 rounded-full ${product.in_stock ? "bg-olive" : "bg-[#b0584f]"}`} />
+            <span className={`inline-flex items-center gap-1.5 font-semibold ${product.in_stock ? "text-mint" : "text-[#b0584f]"}`}>
+              <span className={`h-2 w-2 rounded-full ${product.in_stock ? "bg-mint" : "bg-[#b0584f]"}`} />
               {product.in_stock ? (lowStock ? `Only ${product.stock_qty} left` : "In stock") : "Sold out"}
             </span>
           </div>
-          <p className="mt-4 text-3xl font-bold text-moss">
+          <p className="mt-4 text-3xl font-extrabold text-gold">
             {money(product.price, cur)}
             {onSale && <span className="ml-3 text-lg font-normal text-moss/45 line-through">{money(product.compare_at_price, cur)}</span>}
             {onSale && <span className="ml-3 rounded-full bg-gold/15 px-2.5 py-1 align-middle text-xs font-bold text-gold">Save {money(product.compare_at_price! - product.price, cur)}</span>}
@@ -182,7 +182,7 @@ export function ProductView() {
 
           <div className="mt-7 hidden flex-col gap-3 md:flex">
             <div className="flex gap-3">
-              <button onClick={addBag} disabled={!product.in_stock} className="flex h-13 flex-1 items-center justify-center gap-2 rounded-full bg-moss py-3.5 text-sm font-bold text-cream transition hover:bg-bark active:scale-[0.98] disabled:opacity-40">
+              <button onClick={addBag} disabled={!product.in_stock} className="flex h-13 flex-1 items-center justify-center gap-2 rounded-full bg-gold py-3.5 text-sm font-bold text-cream transition hover:bg-[#e8286b] active:scale-[0.98] disabled:opacity-40">
                 <BagIcon /> Add to bag
               </button>
               <button onClick={() => toggle(product.id)} aria-label="Save to favourites" className={`grid h-[52px] w-[52px] place-items-center rounded-full bg-white ring-1 ring-linen transition hover:ring-gold ${has(product.id) ? "text-[#c0605a]" : "text-moss"}`}>
@@ -233,7 +233,7 @@ export function ProductView() {
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-linen bg-cream/95 p-3 backdrop-blur md:hidden">
         <div className="flex gap-2">
           <button onClick={orderNow} aria-label="Order on WhatsApp" className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#25D366] text-white"><WhatsAppIcon /></button>
-          <button onClick={addBag} disabled={!product.in_stock} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-moss text-sm font-bold text-cream active:scale-[0.98] disabled:opacity-40">
+          <button onClick={addBag} disabled={!product.in_stock} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-gold text-sm font-bold text-cream active:scale-[0.98] disabled:opacity-40">
             <BagIcon /> {product.in_stock ? `Add to bag · ${money(product.price * qty, cur)}` : "Sold out"}
           </button>
         </div>

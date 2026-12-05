@@ -1,16 +1,24 @@
 @import "tailwindcss";
 
 @theme {
-  --color-cream: #fbf7ee;
-  --color-paper: #f4eddc;
-  --color-linen: #ebe2cb;
-  --color-gold: #c9a24f;
-  --color-honey: #e2c27a;
-  --color-olive: #6f6d3a;
-  --color-moss: #3d3d22;
-  --color-bark: #2a2716;
-  --color-blush: #ecd5c4;
-  --font-serif: var(--font-cormorant), Georgia, serif;
+  /* Bright itsmenina palette (names kept so every page picks it up) */
+  --color-cream: #fffaf6;   /* page background */
+  --color-paper: #fff0f6;   /* soft pink surfaces */
+  --color-linen: #f5dfe9;   /* borders */
+  --color-gold: #ff3d7f;    /* primary: candy pink */
+  --color-honey: #ffc83d;   /* sunny yellow (dandelion yellow) */
+  --color-olive: #7b5cff;   /* violet accent */
+  --color-moss: #2b2340;    /* ink text */
+  --color-bark: #1a1427;    /* darkest ink */
+  --color-blush: #ffd6e5;
+  --color-mint: #19c3a3;
+  --color-sky: #4da8ff;
+  --color-peach: #ff9a62;
+  --color-lilac: #ece5ff;
+  --color-lemon: #fff3c4;
+  --color-mintsoft: #dbf7ef;
+  --color-skysoft: #e1f0ff;
+  --font-serif: var(--font-display), system-ui, sans-serif;
   --font-sans: var(--font-nunito), system-ui, sans-serif;
 }
 
@@ -28,6 +36,15 @@ body {
   background: var(--color-honey);
   color: var(--color-bark);
 }
+
+.font-serif { font-weight: 700; letter-spacing: -0.02em; }
+
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee { animation: marquee 28s linear infinite; }
+@keyframes floaty { 0%,100% { transform: translateY(0) rotate(var(--r,0deg)); } 50% { transform: translateY(-10px) rotate(var(--r,0deg)); } }
+.floaty { animation: floaty 5s ease-in-out infinite; }
+@keyframes wiggle { 0%,100% { transform: rotate(-6deg) scale(1); } 50% { transform: rotate(6deg) scale(1.06); } }
+.wiggle { animation: wiggle 2.6s ease-in-out infinite; }
 
 /* Floating dandelion seeds */
 @keyframes drift {
@@ -65,7 +82,7 @@ body {
 .no-scrollbar { scrollbar-width: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .seed, .sway, .fade-up { animation: none !important; }
+  .seed, .sway, .fade-up, .marquee, .floaty, .wiggle { animation: none !important; }
 }
 
 @keyframes grow { from { width: 0; } to { width: 100%; } }

@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { plainWhatsappLink } from "@/lib/format";
 import { Markdown } from "@/components/Markdown";
-import { DandelionMark } from "@/components/Dandelion";
+import { Sparkle } from "@/components/Sparkle";
 
 export function InfoView() {
   const { slug } = useParams<{ slug: string }>();
@@ -20,7 +20,7 @@ export function InfoView() {
     );
   return (
     <div className="mx-auto max-w-2xl px-6 pt-14">
-      <DandelionMark className="h-12 w-12 text-olive" />
+      <Sparkle className="h-12 w-12 text-olive" />
       <h1 className="mt-2 font-serif text-5xl text-bark">{page.title}</h1>
       <div className="mt-8 text-[15px]"><Markdown text={page.body} /></div>
       <div className="mt-12 rounded-3xl bg-paper p-6">

@@ -222,7 +222,7 @@ function ProductForm({ draft, data, onClose, onSaved }: { draft: Draft; data: Ad
               <div key={src} className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-paper">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={src} alt="" className="h-full w-full object-cover" />
-                {i === 0 && <span className="absolute left-1.5 top-1.5 rounded-full bg-moss px-2 py-0.5 text-[10px] text-cream">Main</span>}
+                {i === 0 && <span className="absolute left-1.5 top-1.5 rounded-full bg-gold px-2 py-0.5 text-[10px] text-cream">Main</span>}
                 <div className="absolute inset-x-1 bottom-1 flex justify-between gap-1">
                   <button type="button" onClick={() => moveImage(i, -1)} className="h-7 w-7 rounded-full bg-white/90 text-xs" aria-label="Move left">◀</button>
                   <button type="button" onClick={() => set("images", d.images.filter((_, k) => k !== i))} className="h-7 rounded-full bg-white/90 px-2 text-xs text-[#a6483f]">Remove</button>
