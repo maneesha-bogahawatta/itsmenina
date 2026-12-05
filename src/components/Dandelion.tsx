@@ -1,25 +1,7 @@
 /* Hand-drawn style dandelion seed-head, used as the logo mark and decorations. */
+/* eslint-disable @next/next/no-img-element */
 export function DandelionMark({ className = "h-8 w-8", stem = true }: { className?: string; stem?: boolean }) {
-  const rays = Array.from({ length: 28 }, (_, i) => (i * 360) / 28);
-  return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden="true" fill="none">
-      <g stroke="currentColor" strokeLinecap="round">
-        {rays.map((a) => {
-          const r = (a * Math.PI) / 180;
-          const x = 32 + Math.cos(r) * 17;
-          const y = 26 + Math.sin(r) * 17;
-          return (
-            <g key={a}>
-              <line x1="32" y1="26" x2={x} y2={y} strokeWidth="0.8" opacity="0.7" />
-              <circle cx={x} cy={y} r="1.6" strokeWidth="0.7" />
-            </g>
-          );
-        })}
-        <circle cx="32" cy="26" r="2.4" fill="currentColor" stroke="none" />
-        {stem && <path d="M32 28 C 31 40, 34 50, 31 62" strokeWidth="1.3" />}
-      </g>
-    </svg>
-  );
+  return <img src={stem ? "/brand/dandelion.png" : "/brand/dandelion-head.png"} alt="" aria-hidden className={`${className} object-contain`} />;
 }
 
 export function Seed({ className = "h-6 w-6" }: { className?: string }) {
@@ -67,14 +49,12 @@ export function FloatingSeeds({ className = "text-white/70" }: { className?: str
 
 /** The itsmenina logo: a dandelion badge + clean wordmark. */
 export function Logo({ name = "itsmenina", size = "md", light = false }: { name?: string; size?: "sm" | "md" | "lg"; light?: boolean }) {
-  const badge = { sm: "h-8 w-8", md: "h-11 w-11", lg: "h-12 w-12" }[size];
-  const text = { sm: "text-xl", md: "text-[1.7rem]", lg: "text-3xl" }[size];
+  const mark = { sm: "h-12", md: "h-[60px] sm:h-[68px]", lg: "h-24" }[size];
+  const text = { sm: "text-xl", md: "text-[1.55rem] sm:text-[1.7rem]", lg: "text-3xl" }[size];
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <span className={`grid ${badge} shrink-0 place-items-center rounded-full bg-honey`}>
-        <DandelionMark className="h-[80%] w-[80%] text-white" />
-      </span>
-      <span className={`font-serif ${text} font-extrabold leading-none tracking-tight ${light ? "text-white" : "text-bark"}`}>{name.toLowerCase()}</span>
+    <span className="inline-flex items-end gap-1.5">
+      <img src="/brand/dandelion.png" alt="" aria-hidden className={`${mark} w-auto shrink-0 object-contain`} />
+      <span className={`pb-0.5 font-serif ${text} font-extrabold leading-none tracking-tight ${light ? "text-white" : "text-bark"}`}>{name.toLowerCase()}</span>
     </span>
   );
 }

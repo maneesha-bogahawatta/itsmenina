@@ -61,7 +61,7 @@ export default function AdminPage() {
   }, [session]);
 
   if (!supabase) return <NotConnected />;
-  if (checking) return <Center><DandelionMark className="h-16 w-16 animate-pulse text-olive" /></Center>;
+  if (checking) return <Center><DandelionMark stem={false} className="h-16 w-16 animate-pulse text-olive" /></Center>;
   if (!session) return <Login />;
   if (isAdmin === false)
     return (
@@ -75,7 +75,7 @@ export default function AdminPage() {
         </Card>
       </Center>
     );
-  if (isAdmin === null) return <Center><DandelionMark className="h-16 w-16 animate-pulse text-olive" /></Center>;
+  if (isAdmin === null) return <Center><DandelionMark stem={false} className="h-16 w-16 animate-pulse text-olive" /></Center>;
   return <Dashboard email={session.user.email ?? ""} />;
 }
 
@@ -121,7 +121,7 @@ function Dashboard({ email }: { email: string }) {
     <div className="mx-auto max-w-[1320px] px-4 pb-20 pt-4 sm:px-6">
       <header className="flex items-center justify-between gap-3 py-3">
         <Link href="/" className="flex items-center gap-1.5 text-moss">
-          <DandelionMark className="h-9 w-9 text-olive" />
+          <DandelionMark stem={false} className="h-9 w-9 text-olive" />
           <span className="font-serif text-2xl font-semibold">Admin</span>
         </Link>
         <div className="flex items-center gap-2">
@@ -150,7 +150,7 @@ function Dashboard({ email }: { email: string }) {
       </nav>
 
       {loading ? (
-        <div className="grid h-60 place-items-center"><DandelionMark className="h-14 w-14 animate-pulse text-olive" /></div>
+        <div className="grid h-60 place-items-center"><DandelionMark stem={false} className="h-14 w-14 animate-pulse text-olive" /></div>
       ) : (
         <>
           {tab === "home" && <DashboardTab data={data} go={setTab} />}
@@ -194,7 +194,7 @@ function Login() {
   return (
     <Center>
       <Card className="w-full max-w-sm p-7">
-        <DandelionMark className="mx-auto h-14 w-14 text-olive" />
+        <DandelionMark stem={false} className="mx-auto h-14 w-14 text-olive" />
         <h1 className="mt-2 text-center font-serif text-3xl text-bark">{mode === "login" ? "Welcome back" : "Create admin account"}</h1>
         <form onSubmit={submit} className="mt-6 space-y-4">
           <Field label="Email"><input className={inputCls} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
@@ -215,7 +215,7 @@ function NotConnected() {
   return (
     <Center>
       <Card className="max-w-lg p-8">
-        <DandelionMark className="h-14 w-14 text-olive" />
+        <DandelionMark stem={false} className="h-14 w-14 text-olive" />
         <h1 className="mt-2 font-serif text-3xl text-bark">Almost there 🌼</h1>
         <p className="mt-2 text-sm text-moss/75">
           The shop is showing sample products because the database isn&apos;t connected yet. Follow the setup guide to create a free Supabase project, then add
