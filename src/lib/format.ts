@@ -62,11 +62,15 @@ export function orderWhatsappText(
   lines: { name: string; qty: number; price: number; size?: string; color?: string; sku?: string | null }[],
   subtotal: number,
   deliveryFee: number,
-  coupon?: { code: string; discount: number } | null,
+  coupon?: { code: string; discount: number; label?: string } | null,
 ) {
   const discount = coupon?.discount ?? 0;
   const cur = settings.currency ?? "Rs.";
   const m = (n: number) => money(n, cur);
+  let couponLabel = (coupon?.label ?? "").replace(/\s*\(demo\)/, "");
+  const pct = /^([\d.]+)% off$/.exec(couponLabel);
+  // A % coupon that hit its maximum: say so, so the numbers add up for the customer.
+  if (pct && discount < Math.round((subtotal * Number(pct[1])) / 100)) couponLabel = `${pct[1]}% off, max ${m(discount)}`;
   const count = lines.reduce((s, l) => s + l.qty, 0);
   const out = [
     `Hi ${settings.store_name}! I'd like to place an order.`,
@@ -84,7 +88,7 @@ export function orderWhatsappText(
     ``,
     `*Bill*`,
     `Subtotal: ${m(subtotal)}`,
-    ...(coupon && discount > 0 ? [`Coupon ${coupon.code}: - ${m(discount)}`] : []),
+    ...(coupon && discount > 0 ? [`Coupon ${coupon.code}${couponLabel ? ` (${couponLabel})` : ""}: - ${m(discount)}`] : []),
     `Delivery: ${deliveryFee ? m(deliveryFee) : "Free"}`,
     `*Total to pay: ${m(subtotal - discount + deliveryFee)}*`,
     ...(coupon && discount > 0 ? [`(You save ${m(discount)})`] : []),

@@ -111,7 +111,7 @@ export default function CheckoutPage() {
       lines.map((l) => ({ name: l.product.name, qty: l.qty, price: l.product.price, size: l.size, color: l.color, sku: l.product.sku })),
       subtotal,
       supabaseConnected ? data.delivery_fee : fee,
-      coupon ? { code: coupon.code, discount: realDiscount } : null,
+      coupon ? { code: coupon.code, discount: realDiscount, label: coupon.label } : null,
     );
     const link = `https://wa.me/${cleanPhone(settings.whatsapp_number)}?text=${encodeURIComponent(text)}`;
     localStorage.setItem(SAVED, JSON.stringify({ name: form.name, phone: form.phone, address: form.address, city: form.city }));
