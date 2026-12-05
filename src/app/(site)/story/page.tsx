@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useStore } from "@/lib/store";
+import { aboutText, useStore } from "@/lib/store";
 import { Sparkle } from "@/components/Sparkle";
 import { TikTokIcon } from "@/components/Icons";
 
@@ -19,7 +19,7 @@ export default function StoryPage() {
       </section>
       <article className="mx-auto max-w-2xl px-6 pt-14 text-lg leading-relaxed text-moss/85">
         <p className="whitespace-pre-line first-letter:float-left first-letter:mr-2 first-letter:font-serif first-letter:text-6xl first-letter:leading-none first-letter:text-gold first-letter:font-serif">
-          {settings.about_text}
+          {aboutText(settings)}
         </p>
         <p className="mt-6">
           Every piece in this shop is picked to make you smile: cute, comfy, fun to wear and easy on your pocket. Thank you for being part of Nina&apos;s world

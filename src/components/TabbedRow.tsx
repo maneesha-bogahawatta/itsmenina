@@ -16,7 +16,7 @@ export function TabbedRow({ eyebrow, title, products, href }: { eyebrow?: string
   const list = tab ? products.filter((p) => inDepartment(categories, p, tab)) : products;
 
   return (
-    <section className="mx-auto max-w-[1320px] px-4 pt-20 sm:px-6">
+    <section className="mx-auto max-w-[1320px] px-4 pt-12 sm:px-6 sm:pt-20">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <SectionTitle eyebrow={eyebrow} title={title} />
         <div className="flex items-center gap-1">

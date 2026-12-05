@@ -6,7 +6,6 @@ import { useStore } from "@/lib/store";
 import { money, plainWhatsappLink } from "@/lib/format";
 import { Logo } from "./Dandelion";
 import { CashIcon, ChatIcon, InstagramIcon, MessengerIcon, SwapIcon, TikTokIcon, TruckIcon, WhatsAppIcon } from "./Icons";
-import { NewsletterForm } from "./NewsletterForm";
 
 export function PromiseStrip({ compact }: { compact?: boolean }) {
   const { settings } = useStore();
@@ -35,14 +34,22 @@ export function Footer() {
   const { settings, categories } = useStore();
   const tops = categories.filter((c) => !c.parent_id);
   return (
-    <footer className="relative mt-24 overflow-hidden bg-bark text-white">
+    <footer className="relative mt-14 overflow-hidden bg-bark text-white sm:mt-24">
       <div className="h-1.5 bg-honey" />
-      <div className="relative mx-auto max-w-[1320px] px-6 pt-16">
-        <div className="grid gap-12 lg:grid-cols-[1.5fr_1fr_1fr_1.1fr]">
-          <div>
-            <Logo name={settings.store_name} size="lg" light />
-            <p className="mt-3 max-w-sm text-sm text-white/60">Jewellery, clothes and accessories for the fans of the Nina stories. Sign up for news and 10% off your first order.</p>
-            <div className="mt-5"><NewsletterForm dark /></div>
+      <div className="relative mx-auto max-w-[1320px] px-6 pt-12 sm:pt-16">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.5fr_1fr_1fr_1.1fr] lg:gap-12">
+          <div className="col-span-2 lg:col-span-1">
+            <Logo name={settings.store_name} size="md" light />
+            <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-white/75">
+              Jewellery, clothing and accessories for women, men and kids, picked by Nina from the Nina stories on TikTok.
+            </p>
+            <ul className="mt-4 space-y-1.5 text-sm text-white/60">
+              <li>Island-wide delivery · Cash on delivery</li>
+              <li>Easy ordering and real-time help on WhatsApp</li>
+            </ul>
+            <Link href="/story" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-honey hover:underline">
+              Read our story →
+            </Link>
             <div className="mt-6 flex gap-3">
               <Social href={plainWhatsappLink(settings, `Hi ${settings.store_name}!`)} label="WhatsApp"><WhatsAppIcon /></Social>
               {settings.tiktok_url && <Social href={settings.tiktok_url} label="TikTok"><TikTokIcon /></Social>}
@@ -64,7 +71,7 @@ export function Footer() {
             <FLink href="/how-to-order">How to order</FLink>
             <FLink href="/favourites">My favourites</FLink>
           </Col>
-          <Col title="Say hello">
+          <Col title="Say hello" wide>
             <FLink href="/story">Nina&apos;s story</FLink>
             <FLink href="/contact">Contact us</FLink>
             {settings.contact_phone && <li className="text-white/70"><a href={`tel:${settings.contact_phone}`} className="hover:text-honey">{settings.contact_phone}</a></li>}
@@ -75,7 +82,7 @@ export function Footer() {
         </div>
       </div>
       <div className="relative mt-14 border-t border-white/10">
-        <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-2 px-6 py-5 text-xs text-white/40 sm:flex-row">
+        <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-2 px-6 pb-24 pt-5 text-xs text-white/40 sm:flex-row sm:pb-5">
           <span>© {settings.store_name} · Cash on delivery · Order on WhatsApp</span>
           <span className="flex gap-4">
             <Link href="/info/privacy" className="hover:text-honey">Privacy</Link>
@@ -87,9 +94,9 @@ export function Footer() {
   );
 }
 
-function Col({ title, children }: { title: string; children: React.ReactNode }) {
+function Col({ title, children, wide }: { title: string; children: React.ReactNode; wide?: boolean }) {
   return (
-    <div>
+    <div className={wide ? "col-span-2 lg:col-span-1" : ""}>
       <h4 className="text-sm font-bold uppercase tracking-[0.15em] text-honey">{title}</h4>
       <ul className="mt-3 space-y-2 text-sm">{children}</ul>
     </div>

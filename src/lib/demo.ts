@@ -13,7 +13,7 @@ export const defaultSettings: Settings = {
   tiktok_url: "https://www.tiktok.com/",
   instagram_url: null,
   about_text:
-    "itsmenina started with the Nina stories on TikTok, and the fam kept asking where to get Nina's cute looks. So here they are! Fun jewellery, comfy clothes and little treats, picked by Nina and shipped to your door.",
+    "It all started with the Nina stories on TikTok. You kept asking where to find the looks, so we opened a shop for them: jewellery, clothing and accessories for women, men and kids, chosen by Nina and delivered island-wide with cash on delivery.",
   messenger_url: null,
   contact_phone: null,
   contact_email: null,

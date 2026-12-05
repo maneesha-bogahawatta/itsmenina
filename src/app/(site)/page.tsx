@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { DEPARTMENTS, inDepartment, useStore } from "@/lib/store";
+import { DEPARTMENTS, aboutText, inDepartment, useStore } from "@/lib/store";
 import { NewsletterForm } from "@/components/NewsletterForm";
 import { TikTokIcon } from "@/components/Icons";
 import { SectionTitle } from "@/components/SectionTitle";
@@ -38,7 +38,7 @@ export default function Home() {
       </section>
 
       {/* CATEGORIES */}
-      <section className="mx-auto max-w-[1320px] px-4 pt-16 sm:px-6">
+      <section className="mx-auto max-w-[1320px] px-4 pt-10 sm:px-6 sm:pt-16">
         <SectionTitle title="Shop by category" />
         <div className="no-scrollbar -mx-4 mt-8 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:px-0 lg:grid-cols-5">
           {tops.map((c, i) => {
@@ -67,7 +67,7 @@ export default function Home() {
       {best.length > 0 && <TabbedRow title="Best sellers" products={best} href="/shop?sort=best" />}
 
       {/* SHOP BY PRICE */}
-      <section className="mx-auto max-w-[1320px] px-4 pt-20 sm:px-6">
+      <section className="mx-auto max-w-[1320px] px-4 pt-12 sm:px-6 sm:pt-20">
         <div className="rounded-2xl border border-linen bg-paper p-6 sm:p-10">
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div>
@@ -87,12 +87,12 @@ export default function Home() {
       </section>
 
       {/* NINA STORIES BAND */}
-      <section className="mx-auto max-w-[1320px] px-4 pt-20 sm:px-6">
+      <section className="mx-auto max-w-[1320px] px-4 pt-12 sm:px-6 sm:pt-20">
         <div className="relative grid items-center gap-8 overflow-hidden rounded-2xl bg-gold p-8 text-white sm:p-12 md:grid-cols-[1.3fr_1fr]">
           <div className="relative">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-honey">As seen in the Nina stories</p>
             <h2 className="mt-3 max-w-xl font-serif text-[2rem] leading-[1.1] sm:text-5xl">From the Nina stories to your wardrobe</h2>
-            <p className="mt-4 max-w-lg text-white/85">{settings.about_text}</p>
+            <p className="mt-4 max-w-lg text-white/85">{aboutText(settings)}</p>
             <div className="mt-7 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
               {settings.tiktok_url && (
                 <a href={settings.tiktok_url} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-honey px-3 py-3.5 text-[13px] sm:px-5 sm:text-sm font-bold uppercase tracking-wide text-bark transition hover:brightness-95">
@@ -117,7 +117,7 @@ export default function Home() {
         const list = products.filter((p) => inDepartment(categories, p, d.key) && categories.find((c) => c.id === p.category_id)?.audience === d.key);
         if (!list.length) return null;
         return (
-          <section key={d.key} className="mx-auto max-w-[1320px] px-4 pt-20 sm:px-6">
+          <section key={d.key} className="mx-auto max-w-[1320px] px-4 pt-12 sm:px-6 sm:pt-20">
             <div className="flex items-end justify-between gap-4">
               <SectionTitle title={d.label} />
               <Link href={`/shop?for=${d.key}`} className="shrink-0 border-b-2 border-bark pb-0.5 text-sm font-bold uppercase tracking-wide text-bark transition hover:border-honey">
@@ -130,7 +130,7 @@ export default function Home() {
       })}
 
       {/* BRANDS / COLLABS */}
-      <section className="mx-auto max-w-[1320px] px-4 pt-20 sm:px-6">
+      <section className="mx-auto max-w-[1320px] px-4 pt-12 sm:px-6 sm:pt-20">
         <div className="relative overflow-hidden rounded-2xl border border-linen bg-paper px-6 py-14 text-center sm:px-12">
           <div className="relative">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#b0803a]">Our brands</p>
@@ -154,7 +154,7 @@ export default function Home() {
       </section>
 
       {/* HOW TO ORDER */}
-      <section className="mx-auto max-w-[1320px] px-4 pt-20 sm:px-6">
+      <section className="mx-auto max-w-[1320px] px-4 pt-12 sm:px-6 sm:pt-20">
         <SectionTitle title="How to order" center />
         <div className="mt-10 grid gap-4 sm:grid-cols-3 sm:gap-6">
           {[
@@ -174,8 +174,8 @@ export default function Home() {
       <RecentlyViewed />
 
       {/* NEWSLETTER */}
-      <section className="mx-auto max-w-[1320px] px-4 pt-20 sm:px-6">
-        <div className="relative overflow-hidden rounded-2xl bg-honey px-6 py-12 text-center text-bark sm:py-16">
+      <section className="mx-auto max-w-[1320px] px-4 pt-12 sm:px-6 sm:pt-20">
+        <div className="relative overflow-hidden rounded-2xl bg-honey px-5 py-10 text-center text-bark sm:px-6 sm:py-16">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-bark/60">Newsletter</p>
           <h2 className="mt-2 font-serif text-[2rem] leading-tight sm:text-5xl">Sign up &amp; get 10% off</h2>
           <p className="mx-auto mt-3 max-w-md text-bark/70">Be the first to know about new arrivals, restocks and offers.</p>

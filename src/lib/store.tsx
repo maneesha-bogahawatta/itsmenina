@@ -34,6 +34,13 @@ const StoreContext = createContext<Store | null>(null);
 const CART_KEY = "itsmenina:bag";
 
 const num = (v: unknown) => (v == null ? null : Number(v));
+/** The first version's default "about" text; swapped for the current one until the owner writes their own. */
+const OLD_ABOUT = "itsmenina started with the Nina stories on TikTok, and the fam kept asking";
+export const DEFAULT_ABOUT = "It all started with the Nina stories on TikTok. You kept asking where to find the looks, so we opened a shop for them: jewellery, clothing and accessories for women, men and kids, chosen by Nina and delivered island-wide with cash on delivery.";
+export function aboutText(s: { about_text: string | null }) {
+  return !s.about_text || s.about_text.startsWith(OLD_ABOUT) ? DEFAULT_ABOUT : s.about_text;
+}
+
 export function normaliseProduct(x: Product): Product {
   return {
     ...x,

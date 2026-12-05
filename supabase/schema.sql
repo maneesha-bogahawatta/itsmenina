@@ -28,7 +28,7 @@ create table if not exists public.settings (
   popup_title text default 'Want 10% off?',
   popup_text text default 'Sign up and get 10% off your first order.',
   discount_code text default 'WISH10',
-  about_text text default 'itsmenina started with the Nina stories on TikTok, and the fam kept asking where to get Nina''s cute looks. So here they are! Fun jewellery, comfy clothes and little treats, picked by Nina and shipped to your door.',
+  about_text text default 'It all started with the Nina stories on TikTok. You kept asking where to find the looks, so we opened a shop for them: jewellery, clothing and accessories for women, men and kids, chosen by Nina and delivered island-wide with cash on delivery.',
   updated_at timestamptz default now()
 );
 insert into public.settings (id) values (1) on conflict (id) do nothing;
