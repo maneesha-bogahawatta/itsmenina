@@ -55,7 +55,7 @@ export function Header() {
         onMouseLeave={() => setMega(null)}
       >
         <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-3 px-3 sm:px-6 lg:h-[78px]">
-          <div className="flex items-center gap-1 lg:hidden">
+          <div className="flex w-[92px] shrink-0 items-center gap-1 lg:hidden">
             <button className="grid h-11 w-11 place-items-center rounded-full text-bark hover:bg-paper" onClick={() => setMenu(true)} aria-label="Open menu">
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M4 7h16M4 12h11M4 17h16" /></svg>
             </button>
@@ -83,7 +83,7 @@ export function Header() {
 
           <div className="hidden min-w-0 flex-1 justify-center px-4 xl:flex"><div className="w-full max-w-md"><SearchBox /></div></div>
 
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex min-w-[92px] shrink-0 items-center justify-end gap-1 sm:gap-2 lg:min-w-0">
             <button onClick={() => setSearchOpen((s) => !s)} className="hidden lg:block xl:hidden" aria-label="Search">
               <IconLabel label="Search"><SearchIcon className="h-6 w-6" /></IconLabel>
             </button>

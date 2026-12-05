@@ -54,7 +54,7 @@ export default function Home() {
                   )}
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-2 px-0.5">
-                  <h3 className="text-[15px] font-bold uppercase tracking-wide text-bark sm:text-base">{c.name}</h3>
+                  <h3 className="text-[13px] font-semibold uppercase leading-snug tracking-[0.04em] text-bark sm:text-[15px]">{c.name}</h3>
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-paper text-bark transition group-hover:bg-gold group-hover:text-white">→</span>
                 </div>
               </Link>
@@ -74,11 +74,11 @@ export default function Home() {
               <SectionTitle title="Shop by budget" />
               <p className="mt-2 text-sm text-moss/60">Great finds at every price.</p>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:flex">
+            <div className="grid grid-cols-2 gap-3 sm:flex sm:shrink-0">
               {PRICE_CHIPS.map((p) => (
-                <Link key={p} href={`/shop?max=${p}&sort=low`} className="group rounded-xl border border-linen bg-white px-6 py-5 text-center transition hover:border-gold hover:bg-gold hover:text-white">
+                <Link key={p} href={`/shop?max=${p}&sort=low`} className="group whitespace-nowrap rounded-xl border border-linen bg-white px-4 py-4 text-center sm:px-6 sm:py-5 transition hover:border-gold hover:bg-gold hover:text-white">
                   <span className="block text-[11px] font-bold uppercase tracking-wider text-moss/50 group-hover:text-white/70">Under</span>
-                  <span className="block font-serif text-2xl text-bark group-hover:text-white">{(settings.currency ?? "Rs.")} {p.toLocaleString()}</span>
+                  <span className="mt-0.5 block font-serif text-xl text-bark group-hover:text-white sm:text-2xl">{(settings.currency ?? "Rs.")} {p.toLocaleString()}</span>
                 </Link>
               ))}
             </div>
@@ -90,16 +90,16 @@ export default function Home() {
       <section className="mx-auto max-w-[1320px] px-4 pt-20 sm:px-6">
         <div className="relative grid items-center gap-8 overflow-hidden rounded-2xl bg-gold p-8 text-white sm:p-12 md:grid-cols-[1.3fr_1fr]">
           <div className="relative">
-            <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-honey">As seen in the Nina stories</p>
-            <h2 className="mt-2 font-serif text-4xl font-extrabold uppercase leading-tight sm:text-5xl">From the Nina stories to your wardrobe</h2>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-honey">As seen in the Nina stories</p>
+            <h2 className="mt-3 max-w-xl font-serif text-[2rem] leading-[1.1] sm:text-5xl">From the Nina stories to your wardrobe</h2>
             <p className="mt-4 max-w-lg text-white/85">{settings.about_text}</p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="mt-7 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
               {settings.tiktok_url && (
-                <a href={settings.tiktok_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg bg-honey px-6 py-3.5 text-sm font-bold uppercase tracking-wide text-bark transition hover:brightness-95">
+                <a href={settings.tiktok_url} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-honey px-3 py-3.5 text-[13px] sm:px-5 sm:text-sm font-bold uppercase tracking-wide text-bark transition hover:brightness-95">
                   <TikTokIcon className="h-4 w-4" /> Watch on TikTok
                 </a>
               )}
-              <Link href="/story" className="rounded-lg px-6 py-3.5 text-sm font-bold uppercase tracking-wide text-white ring-2 ring-white/40 transition hover:bg-white/10">Our story</Link>
+              <Link href="/story" className="whitespace-nowrap rounded-lg px-3 py-3.5 text-center text-[13px] sm:px-5 sm:text-sm font-bold uppercase tracking-wide text-white ring-2 ring-white/40 transition hover:bg-white/10">Our story</Link>
             </div>
           </div>
           <div className="relative grid grid-cols-2 gap-3">
@@ -133,8 +133,8 @@ export default function Home() {
       <section className="mx-auto max-w-[1320px] px-4 pt-20 sm:px-6">
         <div className="relative overflow-hidden rounded-2xl border border-linen bg-paper px-6 py-14 text-center sm:px-12">
           <div className="relative">
-            <p className="text-xs font-bold uppercase tracking-[0.25em] text-moss/50">Our brands</p>
-            <h2 className="mt-3 font-serif text-3xl font-extrabold uppercase text-bark sm:text-4xl">{brands.length ? "Brand collaborations" : "Brand collaborations coming soon"}</h2>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#b0803a]">Our brands</p>
+            <h2 className="mt-3 font-serif text-[1.75rem] leading-tight text-bark sm:text-4xl">{brands.length ? "Brand collaborations" : "Brand collaborations coming soon"}</h2>
             {brands.length > 0 ? (
               <div className="mx-auto mt-8 flex max-w-3xl flex-wrap justify-center gap-3">
                 {brands.map((b) => (
@@ -164,7 +164,7 @@ export default function Home() {
           ].map(([t, d], i) => (
             <div key={t} className="rounded-3xl bg-white p-7 text-center shadow-sm ring-1 ring-linen">
               <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-honey font-serif text-2xl text-bark">{i + 1}</div>
-              <h3 className="mt-4 text-lg font-bold uppercase tracking-wide text-bark">{t}</h3>
+              <h3 className="mt-4 font-serif text-lg text-bark">{t}</h3>
               <p className="mt-2 text-sm text-moss/75">{d}</p>
             </div>
           ))}
@@ -176,8 +176,8 @@ export default function Home() {
       {/* NEWSLETTER */}
       <section className="mx-auto max-w-[1320px] px-4 pt-20 sm:px-6">
         <div className="relative overflow-hidden rounded-2xl bg-honey px-6 py-12 text-center text-bark sm:py-16">
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-bark/60">Newsletter</p>
-          <h2 className="mt-2 font-serif text-4xl font-extrabold uppercase sm:text-5xl">Sign up &amp; get 10% off</h2>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-bark/60">Newsletter</p>
+          <h2 className="mt-2 font-serif text-[2rem] leading-tight sm:text-5xl">Sign up &amp; get 10% off</h2>
           <p className="mx-auto mt-3 max-w-md text-bark/70">Be the first to know about new arrivals, restocks and offers.</p>
           <div className="mt-7 flex justify-center"><NewsletterForm /></div>
         </div>

@@ -70,29 +70,31 @@ export function ProductCard({ product }: { product: Product }) {
         </button>
       </div>
       <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+        <Link href={`/product/${product.slug}`} className="block">
+          {cat && <p className="truncate text-[11px] font-medium uppercase tracking-[0.1em] text-moss/50">{cat.name}</p>}
+          <h3 className="mt-1 line-clamp-2 min-h-[2.6em] text-[15px] font-medium leading-[1.3] text-bark group-hover:text-olive sm:text-base">{product.name}</h3>
+          <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 font-serif text-lg text-sale">
+            {money(product.price, cur)}
+            {onSale && <span className="font-sans text-xs font-normal tracking-normal text-moss/45 line-through">{money(product.compare_at_price, cur)}</span>}
+          </p>
+        </Link>
+        {product.sizes.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1">
+            {product.sizes.slice(0, 6).map((s) => (
+              <span key={s} className="min-w-7 rounded border border-linen px-1.5 py-0.5 text-center text-[11px] text-moss/70">{s}</span>
+            ))}
+          </div>
+        )}
+        <div className="mt-auto pt-3">
         <button
           onClick={quickAdd}
           disabled={!product.in_stock}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-gold/80 text-[13px] font-bold uppercase tracking-wide text-gold transition hover:bg-gold hover:text-white disabled:border-linen disabled:text-moss/40 disabled:hover:bg-transparent"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-gold/80 text-[13px] font-semibold uppercase tracking-wide text-gold transition hover:bg-gold hover:text-white disabled:border-linen disabled:text-moss/40 disabled:hover:bg-transparent"
         >
           <BagIcon className="h-[18px] w-[18px]" />
           {!product.in_stock ? "Sold out" : needsOptions ? "Select options" : "Add to bag"}
         </button>
-        {product.sizes.length > 0 && (
-          <div className="mt-2.5 flex flex-wrap justify-center gap-1">
-            {product.sizes.slice(0, 6).map((s) => (
-              <span key={s} className="min-w-7 border border-linen px-1.5 py-0.5 text-center text-[11px] text-moss/70">{s}</span>
-            ))}
-          </div>
-        )}
-        <Link href={`/product/${product.slug}`} className="mt-3 flex flex-1 flex-col">
-          {cat && <p className="truncate text-[11px] font-semibold uppercase tracking-[0.12em] text-moss/45">{cat.name}</p>}
-          <h3 className="mt-0.5 line-clamp-2 text-[15px] font-semibold leading-snug text-bark group-hover:text-olive sm:text-base">{product.name}</h3>
-          <p className="mt-auto pt-2 text-[17px] font-extrabold text-sale">
-            {money(product.price, cur)}
-            {onSale && <span className="ml-2 text-xs font-medium text-moss/40 line-through">{money(product.compare_at_price, cur)}</span>}
-          </p>
-        </Link>
+        </div>
       </div>
       {needsOptions && quick && <QuickAdd product={product} open onClose={() => setQuick(false)} />}
     </div>

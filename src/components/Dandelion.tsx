@@ -49,12 +49,26 @@ export function FloatingSeeds({ className = "text-white/70" }: { className?: str
 
 /** The itsmenina logo: a dandelion badge + clean wordmark. */
 export function Logo({ name = "itsmenina", size = "md", light = false }: { name?: string; size?: "sm" | "md" | "lg"; light?: boolean }) {
-  const mark = { sm: "h-12", md: "h-[60px] sm:h-[68px]", lg: "h-24" }[size];
-  const text = { sm: "text-xl", md: "text-[1.55rem] sm:text-[1.7rem]", lg: "text-3xl" }[size];
+  const mark = { sm: "h-11", md: "h-[56px] sm:h-[64px]", lg: "h-20" }[size];
+  const text = { sm: "text-[1.25rem]", md: "text-[1.3rem] sm:text-[1.75rem]", lg: "text-[2rem]" }[size];
+  const base = light ? "text-white" : "text-gold";
+  // Split "itsmenina" into its · me · nina so each word reads on its own.
+  const lower = name.toLowerCase().replace(/\s+/g, "");
+  const parts = lower === "itsmenina" ? ["its", "me", "nina"] : null;
   return (
-    <span className="inline-flex items-end gap-1.5">
-      <img src="/brand/dandelion.png" alt="" aria-hidden className={`${mark} w-auto shrink-0 object-contain`} />
-      <span className={`pb-0.5 font-serif ${text} font-extrabold leading-none tracking-tight ${light ? "text-white" : "text-bark"}`}>{name.toLowerCase()}</span>
+    <span className="inline-flex items-center gap-1" aria-label={name}>
+      <img src="/brand/dandelion.png" alt="" aria-hidden className={`${mark} -my-1 w-auto shrink-0 object-contain`} />
+      <span className={`font-brand ${text} leading-none tracking-[0.06em] uppercase whitespace-nowrap [-webkit-text-stroke:0.35px_currentColor] ${base}`} aria-hidden="true">
+        {parts ? (
+          <>
+            <span>{parts[0]}</span>
+            <span className={`ml-[0.28em] ${light ? "text-honey" : "text-[#a8742c]"}`}>{parts[1]}</span>
+            <span className="ml-[0.28em]">{parts[2]}</span>
+          </>
+        ) : (
+          name
+        )}
+      </span>
     </span>
   );
 }
