@@ -1,0 +1,265 @@
+"use client";
+
+import { useState } from "react";
+import { supabase, IMAGE_BUCKET } from "@/lib/supabase";
+import { money, slugify } from "@/lib/format";
+import { ProductImage } from "@/components/ProductImage";
+import type { Product } from "@/lib/types";
+import type { AdminData } from "./page";
+import { Btn, Field, Modal, Toggle, compressImage, inputCls } from "./ui";
+
+type Draft = Omit<Product, "id" | "price" | "compare_at_price"> & {
+  id?: string;
+  price: string;
+  compare_at_price: string;
+  sizesText: string;
+  colorsText: string;
+};
+
+const empty = (categoryId: string | null): Draft => ({
+  name: "",
+  slug: "",
+  description: "",
+  price: "",
+  compare_at_price: "",
+  category_id: categoryId,
+  images: [],
+  sizes: [],
+  colors: [],
+  sizesText: "",
+  colorsText: "",
+  in_stock: true,
+  featured: false,
+  is_published: true,
+  collab_brand: "",
+  sort_order: 0,
+});
+
+export function ProductsTab({ data, reload }: { data: AdminData; reload: () => Promise<void> }) {
+  const [editing, setEditing] = useState<Draft | null>(null);
+  const [filter, setFilter] = useState("");
+  const [q, setQ] = useState("");
+  const currency = data.settings?.currency ?? "Rs.";
+
+  const list = data.products.filter(
+    (p) => (!filter || p.category_id === filter) && (!q || p.name.toLowerCase().includes(q.toLowerCase())),
+  );
+
+  const open = (p?: Product) =>
+    setEditing(
+      p
+        ? {
+            ...p,
+            price: String(p.price),
+            compare_at_price: p.compare_at_price ? String(p.compare_at_price) : "",
+            sizesText: p.sizes.join(", "),
+            colorsText: p.colors.join(", "),
+            collab_brand: p.collab_brand ?? "",
+            description: p.description ?? "",
+          }
+        : empty(filter || data.categories[0]?.id || null),
+    );
+
+  const quick = async (p: Product, patch: Partial<Product>) => {
+    await supabase!.from("products").update(patch).eq("id", p.id);
+    reload();
+  };
+
+  return (
+    <div>
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex gap-2">
+          <input className={`${inputCls} sm:w-56`} placeholder="Search products" value={q} onChange={(e) => setQ(e.target.value)} />
+          <select className={`${inputCls} sm:w-48`} value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="">All categories</option>
+            {data.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
+        <Btn onClick={() => open()} className="py-3">+ Add product</Btn>
+      </div>
+
+      {list.length === 0 && <p className="py-16 text-center text-moss/60">No products yet. Tap “Add product” to create your first one 🌼</p>}
+
+      <div className="grid gap-3">
+        {list.map((p) => (
+          <div key={p.id} className="flex items-center gap-4 rounded-2xl bg-white p-3 ring-1 ring-linen">
+            <button onClick={() => open(p)} className="h-20 w-16 shrink-0 overflow-hidden rounded-xl">
+              <ProductImage src={p.images[0]} alt="" seed={p.id} />
+            </button>
+            <button onClick={() => open(p)} className="min-w-0 flex-1 text-left">
+              <p className="truncate font-semibold text-bark">{p.name}</p>
+              <p className="text-sm text-moss/70">
+                {money(p.price, currency)} · {data.categories.find((c) => c.id === p.category_id)?.name ?? "No category"}
+              </p>
+              <div className="mt-1 flex flex-wrap gap-1.5 text-[11px]">
+                {!p.is_published && <span className="rounded-full bg-linen px-2 py-0.5">Hidden</span>}
+                {!p.in_stock && <span className="rounded-full bg-[#f3dcd8] px-2 py-0.5">Sold out</span>}
+                {p.featured && <span className="rounded-full bg-[#f1e3bd] px-2 py-0.5">★ Featured</span>}
+                {p.collab_brand && <span className="rounded-full bg-[#e4e4cf] px-2 py-0.5">× {p.collab_brand}</span>}
+              </div>
+            </button>
+            <div className="hidden flex-col gap-2 sm:flex">
+              <Toggle checked={p.in_stock} onChange={(v) => quick(p, { in_stock: v })} label="In stock" />
+              <Toggle checked={p.is_published} onChange={(v) => quick(p, { is_published: v })} label="Visible" />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {editing && (
+        <ProductForm
+          draft={editing}
+          data={data}
+          onClose={() => setEditing(null)}
+          onSaved={async () => { setEditing(null); await reload(); }}
+        />
+      )}
+    </div>
+  );
+}
+
+function ProductForm({ draft, data, onClose, onSaved }: { draft: Draft; data: AdminData; onClose: () => void; onSaved: () => void }) {
+  const [d, setD] = useState<Draft>(draft);
+  const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(0);
+  const [err, setErr] = useState("");
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
+
+  const upload = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setErr("");
+    setUploading(files.length);
+    const urls: string[] = [];
+    for (const f of Array.from(files)) {
+      try {
+        const blob = await compressImage(f);
+        const ext = blob.type === "image/webp" ? "webp" : f.name.split(".").pop() || "jpg";
+        const path = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const { error } = await supabase!.storage.from(IMAGE_BUCKET).upload(path, blob, { contentType: blob.type, cacheControl: "31536000" });
+        if (error) throw error;
+        urls.push(supabase!.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl);
+      } catch (e) {
+        setErr(`Could not upload ${f.name}: ${(e as Error).message}`);
+      }
+      setUploading((n) => n - 1);
+    }
+    setD((x) => ({ ...x, images: [...x.images, ...urls] }));
+  };
+
+  const moveImage = (i: number, dir: -1 | 1) => {
+    const imgs = d.images.slice();
+    const j = i + dir;
+    if (j < 0 || j >= imgs.length) return;
+    [imgs[i], imgs[j]] = [imgs[j], imgs[i]];
+    set("images", imgs);
+  };
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr("");
+    const split = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
+    const baseSlug = slugify(d.slug || d.name) || "product";
+    const slugTaken = data.products.some((p) => p.slug === baseSlug && p.id !== d.id);
+    const row = {
+      name: d.name.trim(),
+      slug: slugTaken ? `${baseSlug}-${Date.now().toString(36).slice(-4)}` : baseSlug,
+      description: d.description,
+      price: Number(d.price) || 0,
+      compare_at_price: d.compare_at_price ? Number(d.compare_at_price) : null,
+      category_id: d.category_id || null,
+      images: d.images,
+      sizes: split(d.sizesText),
+      colors: split(d.colorsText),
+      in_stock: d.in_stock,
+      featured: d.featured,
+      is_published: d.is_published,
+      collab_brand: d.collab_brand?.trim() || null,
+      sort_order: Number(d.sort_order) || 0,
+      updated_at: new Date().toISOString(),
+    };
+    const res = d.id
+      ? await supabase!.from("products").update(row).eq("id", d.id)
+      : await supabase!.from("products").insert(row);
+    setBusy(false);
+    if (res.error) setErr(res.error.message);
+    else onSaved();
+  };
+
+  const remove = async () => {
+    if (!d.id || !confirm(`Delete “${d.name}”? This can't be undone.`)) return;
+    setBusy(true);
+    const { error } = await supabase!.from("products").delete().eq("id", d.id);
+    setBusy(false);
+    if (error) setErr(error.message);
+    else onSaved();
+  };
+
+  return (
+    <Modal open onClose={onClose} title={d.id ? "Edit product" : "New product"}>
+      <form onSubmit={save} className="space-y-5">
+        {/* Photos */}
+        <div>
+          <p className="text-sm font-semibold text-moss">Photos <span className="font-normal text-moss/50">the first photo is the main one</span></p>
+          <div className="mt-2 grid grid-cols-3 gap-3 sm:grid-cols-4">
+            {d.images.map((src, i) => (
+              <div key={src} className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-paper">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt="" className="h-full w-full object-cover" />
+                {i === 0 && <span className="absolute left-1.5 top-1.5 rounded-full bg-moss px-2 py-0.5 text-[10px] text-cream">Main</span>}
+                <div className="absolute inset-x-1 bottom-1 flex justify-between gap-1">
+                  <button type="button" onClick={() => moveImage(i, -1)} className="h-7 w-7 rounded-full bg-white/90 text-xs" aria-label="Move left">◀</button>
+                  <button type="button" onClick={() => set("images", d.images.filter((_, k) => k !== i))} className="h-7 rounded-full bg-white/90 px-2 text-xs text-[#a6483f]">Remove</button>
+                  <button type="button" onClick={() => moveImage(i, 1)} className="h-7 w-7 rounded-full bg-white/90 text-xs" aria-label="Move right">▶</button>
+                </div>
+              </div>
+            ))}
+            <label className="grid aspect-[4/5] cursor-pointer place-items-center rounded-2xl border-2 border-dashed border-linen bg-white text-center text-sm text-moss/60 hover:border-gold">
+              <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
+              {uploading > 0 ? `Uploading ${uploading}…` : <span>＋<br />Add photos</span>}
+            </label>
+          </div>
+        </div>
+
+        <Field label="Product name"><input className={inputCls} required value={d.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Dandelion Wish Necklace" /></Field>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Price"><input className={inputCls} required inputMode="decimal" value={d.price} onChange={(e) => set("price", e.target.value)} placeholder="2450" /></Field>
+          <Field label="Old price" hint="optional, shows Sale"><input className={inputCls} inputMode="decimal" value={d.compare_at_price} onChange={(e) => set("compare_at_price", e.target.value)} /></Field>
+        </div>
+
+        <Field label="Category">
+          <select className={inputCls} value={d.category_id ?? ""} onChange={(e) => set("category_id", e.target.value || null)}>
+            <option value="">— none —</option>
+            {data.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </Field>
+
+        <Field label="Description"><textarea className={`${inputCls} min-h-28`} value={d.description ?? ""} onChange={(e) => set("description", e.target.value)} placeholder="Material, size details, care, a little story…" /></Field>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Sizes" hint="comma separated"><input className={inputCls} value={d.sizesText} onChange={(e) => set("sizesText", e.target.value)} placeholder="S, M, L" /></Field>
+          <Field label="Colours" hint="comma separated"><input className={inputCls} value={d.colorsText} onChange={(e) => set("colorsText", e.target.value)} placeholder="Gold, Silver" /></Field>
+        </div>
+
+        <Field label="Collab brand" hint="only for brand collaborations"><input className={inputCls} value={d.collab_brand ?? ""} onChange={(e) => set("collab_brand", e.target.value)} /></Field>
+
+        <div className="flex flex-wrap gap-x-6 gap-y-3 rounded-2xl bg-white p-4 ring-1 ring-linen">
+          <Toggle checked={d.in_stock} onChange={(v) => set("in_stock", v)} label="In stock" />
+          <Toggle checked={d.featured} onChange={(v) => set("featured", v)} label="Featured on home page" />
+          <Toggle checked={d.is_published} onChange={(v) => set("is_published", v)} label="Visible in shop" />
+        </div>
+
+        {err && <p className="rounded-xl bg-[#fbeeec] p-3 text-sm text-[#a6483f]">{err}</p>}
+
+        <div className="sticky bottom-0 -mx-5 flex items-center justify-between gap-3 bg-cream px-5 py-3 sm:-mx-7 sm:px-7">
+          {d.id ? <Btn type="button" variant="danger" onClick={remove} disabled={busy}>Delete</Btn> : <span />}
+          <div className="flex gap-2">
+            <Btn type="button" variant="ghost" onClick={onClose}>Cancel</Btn>
+            <Btn disabled={busy || uploading > 0}>{busy ? "Saving…" : "Save product"}</Btn>
+          </div>
+        </div>
+      </form>
+    </Modal>
+  );
+}

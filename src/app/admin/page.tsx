@@ -1,0 +1,214 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "@/lib/supabase";
+import { DandelionMark } from "@/components/Dandelion";
+import type { Category, Lead, OrderClick, Product, Settings } from "@/lib/types";
+import { Btn, Card, Field, inputCls } from "./ui";
+import { ProductsTab } from "./ProductsTab";
+import { CategoriesTab } from "./CategoriesTab";
+import { LeadsTab } from "./LeadsTab";
+import { OrdersTab } from "./OrdersTab";
+import { SettingsTab } from "./SettingsTab";
+import { DashboardTab } from "./DashboardTab";
+
+const TABS = [
+  ["home", "Overview"],
+  ["products", "Products"],
+  ["categories", "Categories"],
+  ["leads", "Leads"],
+  ["orders", "WhatsApp orders"],
+  ["settings", "Settings"],
+] as const;
+export type TabKey = (typeof TABS)[number][0];
+
+export type AdminData = {
+  products: Product[];
+  categories: Category[];
+  leads: Lead[];
+  clicks: OrderClick[];
+  settings: Settings | null;
+};
+
+export default function AdminPage() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setChecking(false);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !session) return;
+    supabase.rpc("is_admin").then(({ data }) => setIsAdmin(!!data));
+  }, [session]);
+
+  if (!supabase) return <NotConnected />;
+  if (checking) return <Center><DandelionMark className="h-16 w-16 animate-pulse text-olive" /></Center>;
+  if (!session) return <Login />;
+  if (isAdmin === false)
+    return (
+      <Center>
+        <Card className="max-w-md text-center">
+          <p className="font-serif text-2xl text-bark">You&apos;re logged in, but not an admin yet</p>
+          <p className="mt-2 text-sm text-moss/70">
+            Add <b>{session.user.email}</b> to the <code>admins</code> table in Supabase (see the setup guide, step 4), then refresh.
+          </p>
+          <Btn className="mt-5" variant="ghost" onClick={() => supabase!.auth.signOut()}>Log out</Btn>
+        </Card>
+      </Center>
+    );
+  if (isAdmin === null) return <Center><DandelionMark className="h-16 w-16 animate-pulse text-olive" /></Center>;
+  return <Dashboard email={session.user.email ?? ""} />;
+}
+
+function Dashboard({ email }: { email: string }) {
+  const [tab, setTab] = useState<TabKey>("home");
+  const [data, setData] = useState<AdminData>({ products: [], categories: [], leads: [], clicks: [], settings: null });
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    const sb = supabase!;
+    const [p, c, l, o, s] = await Promise.all([
+      sb.from("products").select("*").order("sort_order").order("created_at", { ascending: false }),
+      sb.from("categories").select("*").order("sort_order"),
+      sb.from("leads").select("*").order("created_at", { ascending: false }).limit(1000),
+      sb.from("order_clicks").select("*").order("created_at", { ascending: false }).limit(1000),
+      sb.from("settings").select("*").eq("id", 1).maybeSingle(),
+    ]);
+    setData({
+      products: ((p.data ?? []) as Product[]).map((x) => ({ ...x, price: Number(x.price), compare_at_price: x.compare_at_price == null ? null : Number(x.compare_at_price) })),
+      categories: (c.data ?? []) as Category[],
+      leads: (l.data ?? []) as Lead[],
+      clicks: (o.data ?? []) as OrderClick[],
+      settings: (s.data ?? null) as Settings | null,
+    });
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load();
+  }, [load]);
+
+  const newLeads = data.leads.filter((l) => l.status === "new").length;
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 pb-20 pt-4 sm:px-6">
+      <header className="flex items-center justify-between gap-3 py-3">
+        <Link href="/" className="flex items-center gap-1.5 text-moss">
+          <DandelionMark className="h-9 w-9 text-olive" />
+          <span className="font-serif text-2xl font-semibold">Admin</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <span className="hidden text-xs text-moss/60 sm:inline">{email}</span>
+          <Link href="/" target="_blank" className="rounded-full px-3 py-2 text-sm text-moss hover:bg-white">View shop ↗</Link>
+          <Btn variant="ghost" onClick={() => supabase!.auth.signOut()}>Log out</Btn>
+        </div>
+      </header>
+
+      <nav className="no-scrollbar -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        {TABS.map(([k, label]) => (
+          <button
+            key={k}
+            onClick={() => setTab(k)}
+            className={`relative shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${tab === k ? "bg-moss text-cream" : "bg-white text-moss ring-1 ring-linen"}`}
+          >
+            {label}
+            {k === "leads" && newLeads > 0 && (
+              <span className="ml-1.5 rounded-full bg-gold px-1.5 py-0.5 text-[10px] text-white">{newLeads}</span>
+            )}
+          </button>
+        ))}
+      </nav>
+
+      {loading ? (
+        <div className="grid h-60 place-items-center"><DandelionMark className="h-14 w-14 animate-pulse text-olive" /></div>
+      ) : (
+        <>
+          {tab === "home" && <DashboardTab data={data} go={setTab} />}
+          {tab === "products" && <ProductsTab data={data} reload={load} />}
+          {tab === "categories" && <CategoriesTab data={data} reload={load} />}
+          {tab === "leads" && <LeadsTab data={data} reload={load} />}
+          {tab === "orders" && <OrdersTab data={data} reload={load} />}
+          {tab === "settings" && <SettingsTab data={data} reload={load} />}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Login() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [msg, setMsg] = useState("");
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    if (mode === "login") {
+      const { error } = await supabase!.auth.signInWithPassword({ email, password });
+      if (error) setErr(error.message);
+    } else {
+      const { error, data } = await supabase!.auth.signUp({ email, password });
+      if (error) setErr(error.message);
+      else if (!data.session) setMsg("Check your email to confirm your account, then log in here.");
+    }
+    setBusy(false);
+  };
+
+  return (
+    <Center>
+      <Card className="w-full max-w-sm p-7">
+        <DandelionMark className="mx-auto h-14 w-14 text-olive" />
+        <h1 className="mt-2 text-center font-serif text-3xl text-bark">{mode === "login" ? "Welcome back" : "Create admin account"}</h1>
+        <form onSubmit={submit} className="mt-6 space-y-4">
+          <Field label="Email"><input className={inputCls} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+          <Field label="Password"><input className={inputCls} type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+          {err && <p className="text-sm text-[#a6483f]">{err}</p>}
+          {msg && <p className="text-sm text-olive">{msg}</p>}
+          <Btn className="w-full py-3" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Log in" : "Sign up"}</Btn>
+        </form>
+        <button onClick={() => setMode(mode === "login" ? "signup" : "login")} className="mt-4 w-full text-center text-xs text-moss/60 hover:text-gold">
+          {mode === "login" ? "First time? Create your admin account" : "Already have an account? Log in"}
+        </button>
+      </Card>
+    </Center>
+  );
+}
+
+function NotConnected() {
+  return (
+    <Center>
+      <Card className="max-w-lg p-8">
+        <DandelionMark className="h-14 w-14 text-olive" />
+        <h1 className="mt-2 font-serif text-3xl text-bark">Almost there 🌼</h1>
+        <p className="mt-2 text-sm text-moss/75">
+          The shop is showing sample products because the database isn&apos;t connected yet. Follow the setup guide to create a free Supabase project, then add
+          <code className="mx-1 rounded bg-paper px-1">NEXT_PUBLIC_SUPABASE_URL</code> and
+          <code className="mx-1 rounded bg-paper px-1">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code>
+          in Vercel. After that, this page becomes your admin panel.
+        </p>
+        <Link href="/" className="mt-5 inline-block text-sm font-semibold text-gold">← Back to the shop</Link>
+      </Card>
+    </Center>
+  );
+}
+
+function Center({ children }: { children: React.ReactNode }) {
+  return <div className="grid min-h-[100vh] place-items-center px-4">{children}</div>;
+}
