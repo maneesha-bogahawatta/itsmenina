@@ -44,7 +44,7 @@ export function Footer() {
             <p className="mt-3 max-w-sm text-sm text-white/60">Jewellery, clothes and accessories for the fans of the Nina stories. Sign up for news and 10% off your first order.</p>
             <div className="mt-5"><NewsletterForm dark /></div>
             <div className="mt-6 flex gap-3">
-              <Social href={plainWhatsappLink(settings, `Hi ${settings.store_name}! 🌼`)} label="WhatsApp"><WhatsAppIcon /></Social>
+              <Social href={plainWhatsappLink(settings, `Hi ${settings.store_name}!`)} label="WhatsApp"><WhatsAppIcon /></Social>
               {settings.tiktok_url && <Social href={settings.tiktok_url} label="TikTok"><TikTokIcon /></Social>}
               {settings.instagram_url && <Social href={settings.instagram_url} label="Instagram"><InstagramIcon /></Social>}
               {settings.messenger_url && <Social href={settings.messenger_url} label="Messenger"><MessengerIcon /></Social>}
@@ -108,7 +108,7 @@ export function WhatsAppFloat() {
   const hideOnPhone = pathname.startsWith("/product/") || pathname.startsWith("/checkout");
   return (
     <a
-      href={plainWhatsappLink(settings, `Hi ${settings.store_name}! 🌼 I have a question.`)}
+      href={plainWhatsappLink(settings, `Hi ${settings.store_name}! I have a question.`)}
       target="_blank"
       rel="noreferrer"
       aria-label="Chat on WhatsApp"

@@ -14,7 +14,7 @@ export default function ContactPage() {
         <SectionTitle eyebrow="Say hello" title="We'd love to hear from you" />
         <p className="mt-4 text-moss/75">Questions about a piece, sizes, delivery, or just want to say hi? Send us a note, or chat with us on WhatsApp for the quickest reply.</p>
         <a
-          href={plainWhatsappLink(settings, `Hi ${settings.store_name}! 🌼`)}
+          href={plainWhatsappLink(settings, `Hi ${settings.store_name}!`)}
           target="_blank"
           rel="noreferrer"
           className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3.5 text-sm font-bold text-white shadow-lg"

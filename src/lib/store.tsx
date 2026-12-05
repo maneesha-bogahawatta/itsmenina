@@ -220,6 +220,8 @@ export async function saveLead(lead: { kind: "newsletter" | "contact" | "collab"
   return { error };
 }
 
+export const EXPRESS_KEY = "itsmenina:quick-order";
+
 export type PlacedOrder = { order_no: string; total: number; delivery_fee: number; discount: number };
 
 export async function placeOrder(input: {

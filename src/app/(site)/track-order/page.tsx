@@ -91,7 +91,7 @@ export default function TrackOrderPage() {
             <p className="mt-3 text-right text-sm text-[#1d9b50]">Coupon discount −{money(Number(res.discount), settings.currency ?? "Rs.")}</p>
           )}
           <p className="mt-1 text-right font-serif text-xl text-bark">Total {money(res.total, settings.currency ?? "Rs.")}</p>
-          <a href={plainWhatsappLink(settings, `Hi! A question about my order ${res.order_no} 🌼`)} target="_blank" rel="noreferrer" className="mt-5 flex items-center justify-center gap-2 rounded-full bg-[#25D366] py-3 text-sm font-bold text-white">
+          <a href={plainWhatsappLink(settings, `Hi! A question about my order ${res.order_no}`)} target="_blank" rel="noreferrer" className="mt-5 flex items-center justify-center gap-2 rounded-full bg-[#25D366] py-3 text-sm font-bold text-white">
             <WhatsAppIcon /> Ask about this order
           </a>
         </div>

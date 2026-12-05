@@ -163,7 +163,7 @@ export function OrdersTab({
                           <p className="font-semibold text-bark">{o.customer_name}</p>
                           <p>
                             <a className="underline" href={`tel:${o.phone}`}>{o.phone}</a>
-                            <a className="ml-3 font-semibold text-[#1d9b50]" target="_blank" rel="noreferrer" href={`https://wa.me/${cleanPhone(o.phone).replace(/^0/, "94")}?text=${encodeURIComponent(`Hi ${o.customer_name}! 🌼 About your itsmenina order ${o.order_no}…`)}`}>WhatsApp ↗</a>
+                            <a className="ml-3 font-semibold text-[#1d9b50]" target="_blank" rel="noreferrer" href={`https://wa.me/${cleanPhone(o.phone).replace(/^0/, "94")}?text=${encodeURIComponent(`Hi ${o.customer_name}! About your itsmenina order ${o.order_no}...`)}`}>WhatsApp ↗</a>
                           </p>
                           <p className="whitespace-pre-line text-moss/80">{[o.address, o.city].filter(Boolean).join(", ")}</p>
                           {o.notes && <p className="rounded-xl bg-cream p-2.5 text-moss">“{o.notes}”</p>}

@@ -25,7 +25,7 @@ export function InfoView() {
       <div className="mt-8 text-[15px]"><Markdown text={page.body} /></div>
       <div className="mt-12 rounded-3xl bg-paper p-6">
         <p className="font-serif text-xl text-bark">Still wondering about something?</p>
-        <a href={plainWhatsappLink(settings, `Hi ${settings.store_name}! 🌼 I have a question.`)} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm font-semibold text-gold">Ask us on WhatsApp →</a>
+        <a href={plainWhatsappLink(settings, `Hi ${settings.store_name}! I have a question.`)} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm font-semibold text-gold">Ask us on WhatsApp →</a>
       </div>
       <nav className="mt-10 flex flex-wrap gap-2">
         {pages.filter((p) => p.slug !== slug).map((p) => (

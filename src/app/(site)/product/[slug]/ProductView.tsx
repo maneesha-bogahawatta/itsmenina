@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { logOrderClick, useFavourites, useRecentlyViewed, useStore } from "@/lib/store";
 import { money, whatsappLink } from "@/lib/format";
@@ -17,10 +17,12 @@ import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { Sheet } from "@/components/Sheet";
 import { Markdown } from "@/components/Markdown";
 import { PromiseStrip } from "@/components/Footer";
+import { EXPRESS_KEY } from "@/lib/store";
 
 export function ProductView() {
   const { slug } = useParams<{ slug: string }>();
   const { products, categories, settings, pages, loading, addToCart } = useStore();
+  const router = useRouter();
   const { has, toggle } = useFavourites();
   const { push } = useRecentlyViewed();
   const product = products.find((p) => p.slug === decodeURIComponent(slug));
@@ -81,10 +83,19 @@ export function ProductView() {
   };
   const addBag = () => ready() && addToCart({ product_id: product.id, qty, size: size || undefined, color: color || undefined });
   const orderNow = () => {
+    if (!product.in_stock) {
+      window.open(whatsappLink(settings, product, { size, color, qty }), "_blank", "noopener");
+      return;
+    }
     if (!ready()) return;
     const opts = [size && `Size ${size}`, color && `Colour ${color}`, qty > 1 && `Qty ${qty}`].filter(Boolean).join(", ");
     logOrderClick(product, opts);
-    window.open(whatsappLink(settings, product, { size, color, qty, pageUrl: window.location.href }), "_blank", "noopener");
+    // Quick order: just this item goes through checkout (details + coupon); the bag is left untouched.
+    sessionStorage.setItem(
+      EXPRESS_KEY,
+      JSON.stringify({ key: `express-${product.id}`, product_id: product.id, qty, size: size || undefined, color: color || undefined }),
+    );
+    router.push("/checkout?quick=1");
   };
   const share = async () => {
     const data = { title: product.name, url: window.location.href };

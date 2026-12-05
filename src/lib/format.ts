@@ -21,23 +21,31 @@ export function cleanPhone(n: string | null | undefined) {
   return (n ?? "").replace(/[^0-9]/g, "");
 }
 
+/** The shop's public address (never a preview/protected deployment URL). */
+export function siteUrl() {
+  const env = process.env.NEXT_PUBLIC_SITE_URL;
+  if (env) return env.replace(/\/$/, "");
+  return typeof window !== "undefined" ? window.location.origin : "";
+}
+
+// Note: WhatsApp shows emoji from wa.me links as "?" on some phones and computers,
+// so messages we pre-write use plain text only.
 export function whatsappLink(
   settings: Settings,
   product: Product,
-  options: { size?: string; color?: string; qty?: number; pageUrl?: string },
+  options: { size?: string; color?: string; qty?: number },
 ) {
   const lines = [
-    `Hi ${settings.store_name}! 🌼 I'd like to order:`,
+    `Hi ${settings.store_name}! I'd like to ask about:`,
     ``,
-    `• ${product.name}`,
-    `• Price: ${money(product.price, settings.currency ?? "Rs.")}`,
+    `*${product.name}*`,
+    `Price: ${money(product.price, settings.currency ?? "Rs.")}`,
   ];
-  if (options.size) lines.push(`• Size: ${options.size}`);
-  if (options.color) lines.push(`• Colour: ${options.color}`);
-  if (options.qty && options.qty > 1) lines.push(`• Quantity: ${options.qty}`);
-  if (options.pageUrl) lines.push(``, options.pageUrl);
-  const text = encodeURIComponent(lines.join("\n"));
-  return `https://wa.me/${cleanPhone(settings.whatsapp_number)}?text=${text}`;
+  if (options.size) lines.push(`Size: ${options.size}`);
+  if (options.color) lines.push(`Colour: ${options.color}`);
+  if (options.qty && options.qty > 1) lines.push(`Quantity: ${options.qty}`);
+  lines.push(``, `${siteUrl()}/product/${product.slug}`);
+  return plainWhatsappLink(settings, lines.join("\n"));
 }
 
 export function plainWhatsappLink(settings: Settings, message: string) {
@@ -51,32 +59,44 @@ export function isNew(p: Product) {
 export function orderWhatsappText(
   settings: Settings,
   order: { order_no: string; name: string; phone: string; address: string; city: string; notes: string },
-  lines: { name: string; qty: number; price: number; size?: string; color?: string }[],
+  lines: { name: string; qty: number; price: number; size?: string; color?: string; sku?: string | null }[],
   subtotal: number,
   deliveryFee: number,
   coupon?: { code: string; discount: number } | null,
 ) {
   const discount = coupon?.discount ?? 0;
   const cur = settings.currency ?? "Rs.";
+  const m = (n: number) => money(n, cur);
+  const count = lines.reduce((s, l) => s + l.qty, 0);
   const out = [
-    `Hi ${settings.store_name}! 🌼 I'd like to place an order.`,
+    `Hi ${settings.store_name}! I'd like to place an order.`,
     ``,
-    `*Order ${order.order_no}*`,
-    ...lines.map((l) => {
-      const opts = [l.size && `Size ${l.size}`, l.color && l.color].filter(Boolean).join(", ");
-      return `• ${l.qty} × ${l.name}${opts ? ` (${opts})` : ""} — ${money(l.price * l.qty, cur)}`;
+    `*ORDER ${order.order_no}*`,
+    ``,
+    `*Items (${count})*`,
+    ...lines.flatMap((l, i) => {
+      const opts = [l.size && `Size ${l.size}`, l.color].filter(Boolean).join(", ");
+      return [
+        `${i + 1}. ${l.name}${opts ? ` (${opts})` : ""}`,
+        `    ${l.qty} x ${m(l.price)} = ${m(l.price * l.qty)}${l.sku ? `  [${l.sku}]` : ""}`,
+      ];
     }),
     ``,
-    `Subtotal: ${money(subtotal, cur)}`,
-    ...(coupon && discount > 0 ? [`Coupon ${coupon.code}: −${money(discount, cur)}`] : []),
-    `Delivery: ${deliveryFee ? money(deliveryFee, cur) : "Free"}`,
-    `*Total: ${money(subtotal - discount + deliveryFee, cur)}*`,
+    `*Bill*`,
+    `Subtotal: ${m(subtotal)}`,
+    ...(coupon && discount > 0 ? [`Coupon ${coupon.code}: - ${m(discount)}`] : []),
+    `Delivery: ${deliveryFee ? m(deliveryFee) : "Free"}`,
+    `*Total to pay: ${m(subtotal - discount + deliveryFee)}*`,
+    ...(coupon && discount > 0 ? [`(You save ${m(discount)})`] : []),
     ``,
+    `*Delivery details*`,
     `Name: ${order.name}`,
     `Phone: ${order.phone}`,
-    `Address: ${[order.address, order.city].filter(Boolean).join(", ")}`,
+    `Address: ${order.address.split(/\n/).map((x) => x.trim().replace(/,$/, "")).filter(Boolean).join(", ")}`,
+    `City: ${order.city}`,
   ];
-  if (order.notes) out.push(`Note: ${order.notes}`);
+  if (order.notes.trim()) out.push(`Note: ${order.notes.trim()}`);
+  out.push(``, `Payment: cash on delivery or bank transfer`, `Track this order: ${siteUrl()}/track-order`);
   return out.join("\n");
 }
 

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { checkCoupon, placeOrder, useStore, type CouponPreview } from "@/lib/store";
+import { EXPRESS_KEY, checkCoupon, placeOrder, useStore, type CouponPreview } from "@/lib/store";
+import type { CartItem } from "@/lib/types";
 import { cleanPhone, deliveryFor, money, orderWhatsappText } from "@/lib/format";
 import { FreeDeliveryBar, QtyStepper, useCartLines } from "@/components/CartDrawer";
 import { ProductImage } from "@/components/ProductImage";
@@ -15,8 +16,29 @@ const supabaseConnected = !!supabase;
 const SAVED = "itsmenina:customer";
 
 export default function CheckoutPage() {
-  const { settings, updateQty, removeFromCart, clearCart, loading } = useStore();
-  const { lines, subtotal } = useCartLines();
+  const { settings, products, updateQty, removeFromCart, clearCart, loading } = useStore();
+  const bag = useCartLines();
+  // "Order just this" from a product page: one item, the bag is left alone.
+  const [quick, setQuick] = useState<CartItem | null>(null);
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has("quick")) return;
+    try {
+      const item = JSON.parse(sessionStorage.getItem(EXPRESS_KEY) ?? "null");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (item?.product_id) setQuick(item);
+    } catch { /* ignore */ }
+  }, []);
+  const quickProduct = quick ? products.find((p) => p.id === quick.product_id) : undefined;
+  const lines = quick ? (quickProduct ? [{ ...quick, product: quickProduct }] : []) : bag.lines;
+  const subtotal = lines.reduce((s, l) => s + l.product.price * l.qty, 0);
+  const changeQty = (key: string, q: number) => (quick ? setQuick({ ...quick, qty: Math.max(1, q) }) : updateQty(key, q));
+  const removeLine = (key: string) => {
+    if (quick) {
+      sessionStorage.removeItem(EXPRESS_KEY);
+      setQuick(null);
+      window.history.replaceState(null, "", "/checkout");
+    } else removeFromCart(key);
+  };
   const [form, setForm] = useState({ name: "", phone: "", address: "", city: "", notes: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -86,7 +108,7 @@ export default function CheckoutPage() {
     const text = orderWhatsappText(
       settings,
       { order_no: data.order_no, ...form },
-      lines.map((l) => ({ name: l.product.name, qty: l.qty, price: l.product.price, size: l.size, color: l.color })),
+      lines.map((l) => ({ name: l.product.name, qty: l.qty, price: l.product.price, size: l.size, color: l.color, sku: l.product.sku })),
       subtotal,
       supabaseConnected ? data.delivery_fee : fee,
       coupon ? { code: coupon.code, discount: realDiscount } : null,
@@ -94,7 +116,8 @@ export default function CheckoutPage() {
     const link = `https://wa.me/${cleanPhone(settings.whatsapp_number)}?text=${encodeURIComponent(text)}`;
     localStorage.setItem(SAVED, JSON.stringify({ name: form.name, phone: form.phone, address: form.address, city: form.city }));
     localStorage.setItem("itsmenina:last-order", JSON.stringify({ order_no: data.order_no, phone: form.phone }));
-    clearCart();
+    if (quick) sessionStorage.removeItem(EXPRESS_KEY);
+    else clearCart();
     setDone({ order_no: data.order_no, link });
     window.scrollTo({ top: 0 });
     setTimeout(() => { window.location.href = link; }, 1400);
@@ -153,7 +176,8 @@ export default function CheckoutPage() {
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-xl bg-paper p-5 sm:p-7">
-            <h2 className="font-serif text-2xl text-bark">Your bag</h2>
+            <h2 className="font-serif text-2xl text-bark">{quick ? "Quick order" : "Your bag"}</h2>
+            {quick && <p className="mt-1 text-xs text-moss/60">Just this item. Anything in your bag stays there for later.</p>}
             <div className="mt-4 space-y-4">
               {lines.map((l) => (
                 <div key={l.key} className="flex gap-3">
@@ -162,10 +186,10 @@ export default function CheckoutPage() {
                     <p className="font-semibold leading-tight text-bark">{l.product.name}</p>
                     <p className="text-xs text-moss/60">{[l.size && `Size ${l.size}`, l.color].filter(Boolean).join(" · ")}</p>
                     <div className="mt-1.5 flex items-center justify-between">
-                      <QtyStepper small value={l.qty} onChange={(q) => updateQty(l.key, q)} />
+                      <QtyStepper small value={l.qty} onChange={(q) => changeQty(l.key, q)} />
                       <span className="text-sm font-bold text-moss">{money(l.product.price * l.qty, cur)}</span>
                     </div>
-                    <button type="button" onClick={() => removeFromCart(l.key)} className="mt-1 text-[11px] text-moss/50 hover:text-[#a6483f]">Remove</button>
+                    <button type="button" onClick={() => removeLine(l.key)} className="mt-1 text-[11px] text-moss/50 hover:text-[#a6483f]">Remove</button>
                   </div>
                 </div>
               ))}
