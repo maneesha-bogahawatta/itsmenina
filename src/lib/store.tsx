@@ -220,7 +220,7 @@ export async function saveLead(lead: { kind: "newsletter" | "contact" | "collab"
   return { error };
 }
 
-export type PlacedOrder = { order_no: string; total: number; delivery_fee: number };
+export type PlacedOrder = { order_no: string; total: number; delivery_fee: number; discount: number };
 
 export async function placeOrder(input: {
   name: string;
@@ -229,10 +229,11 @@ export async function placeOrder(input: {
   city: string;
   notes: string;
   items: CartItem[];
+  coupon?: string | null;
 }): Promise<{ data: PlacedOrder | null; error: string | null }> {
   if (!supabase) {
     await new Promise((r) => setTimeout(r, 600));
-    return { data: { order_no: `NN-DEMO${Math.floor(Math.random() * 900 + 100)}`, total: 0, delivery_fee: 0 }, error: null };
+    return { data: { order_no: `NN-DEMO${Math.floor(Math.random() * 900 + 100)}`, total: 0, delivery_fee: 0, discount: 0 }, error: null };
   }
   const { data, error } = await supabase.rpc("place_order", {
     p_name: input.name,
@@ -241,10 +242,35 @@ export async function placeOrder(input: {
     p_city: input.city,
     p_notes: input.notes,
     p_items: input.items.map((i) => ({ product_id: i.product_id, qty: i.qty, size: i.size ?? null, color: i.color ?? null })),
+    p_coupon: input.coupon || null,
   });
   if (error) return { data: null, error: error.message };
   const row = Array.isArray(data) ? data[0] : data;
-  return { data: { order_no: row.order_no, total: Number(row.total), delivery_fee: Number(row.delivery_fee) }, error: null };
+  return {
+    data: { order_no: row.order_no, total: Number(row.total), delivery_fee: Number(row.delivery_fee), discount: Number(row.discount ?? 0) },
+    error: null,
+  };
+}
+
+export type CouponPreview = { code: string; discount: number; label: string };
+
+/** Checks a coupon code against the bag. The real check happens again when the order is placed. */
+export async function checkCoupon(code: string, items: CartItem[], phone: string, subtotal: number): Promise<{ data: CouponPreview | null; error: string | null }> {
+  const clean = code.replace(/\s/g, "").toUpperCase();
+  if (!clean) return { data: null, error: "Enter a code" };
+  if (!supabase) {
+    await new Promise((r) => setTimeout(r, 400));
+    return clean === "NINA10" ? { data: { code: clean, discount: Math.round(subtotal * 0.1), label: "10% off (demo)" }, error: null } : { data: null, error: "This code is not valid" };
+  }
+  const { data, error } = await supabase.rpc("check_coupon", {
+    p_code: clean,
+    p_items: items.map((i) => ({ product_id: i.product_id, qty: i.qty })),
+    p_phone: phone || null,
+  });
+  if (error) return { data: null, error: error.message };
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) return { data: null, error: "This code is not valid" };
+  return { data: { code: row.code, discount: Number(row.discount), label: row.label }, error: null };
 }
 
 export async function trackOrder(orderNo: string, phone: string) {

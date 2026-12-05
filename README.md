@@ -105,6 +105,27 @@ Use this to see the site on your laptop and follow progress as changes are made.
 
 ---
 
+
+## Coupon codes
+
+**One-time setup:** in Supabase → **SQL Editor** → **New query**, paste all of
+[`supabase/updates/01_coupons.sql`](supabase/updates/01_coupons.sql) and press **Run**. (New projects that ran the
+latest `schema.sql` already have it.)
+
+Then in **/admin → Coupons**:
+- **+ New coupon** → code (or press *Random*), % off or Rs. off, optional maximum discount, minimum order,
+  total uses, uses per customer (counted by phone number), start and expiry date/time.
+- **Pause / Resume** stops a code without deleting it. **Expire now** ends it immediately. Unused codes can be deleted.
+- Each card shows how many times the code was used and on which orders.
+
+How it stays safe:
+- Customers can never see the list of codes; they can only check the one code they type.
+- The discount is worked out by the database when the order is placed, never by the browser.
+- Limits are checked at that moment, with the coupon locked, so a code can never be used more times than allowed,
+  even if many people order at the same second.
+- One code per order. Cancelling an order in the admin gives its coupon use back.
+- Tip: use codes that are hard to guess for big discounts (the *Random* button does this).
+
 ## What customers get
 - Sliding home banners, New arrivals / Best sellers with Women · Men · Kids tabs, a row per department, brand collabs, promise strip
 - Mega menu with categories and sub-categories, live search suggestions

@@ -80,6 +80,8 @@ export function OrdersTab({
         items: o.items.map((i) => `${i.qty}x ${i.name}${i.size ? ` (${i.size})` : ""}${i.color ? ` ${i.color}` : ""}`).join("; "),
         subtotal: o.subtotal,
         delivery: o.delivery_fee,
+        coupon: o.discount_code ?? "",
+        discount: o.discount,
         total: o.total,
         notes: o.notes,
       })),
@@ -148,6 +150,11 @@ export function OrdersTab({
                             ))}
                           </ul>
                           <div className="mt-2 space-y-0.5 text-right text-sm text-moss/70">
+                            {o.discount > 0 && (
+                              <p className="text-[#1d9b50]">
+                                Coupon <span className="font-mono font-semibold">{o.discount_code}</span> −{money(o.discount, cur)}
+                              </p>
+                            )}
                             <p>Delivery {o.delivery_fee ? money(o.delivery_fee, cur) : "free"}</p>
                             <p className="font-serif text-lg text-bark">Total {money(o.total, cur)}</p>
                           </div>

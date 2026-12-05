@@ -54,7 +54,9 @@ export function orderWhatsappText(
   lines: { name: string; qty: number; price: number; size?: string; color?: string }[],
   subtotal: number,
   deliveryFee: number,
+  coupon?: { code: string; discount: number } | null,
 ) {
+  const discount = coupon?.discount ?? 0;
   const cur = settings.currency ?? "Rs.";
   const out = [
     `Hi ${settings.store_name}! 🌼 I'd like to place an order.`,
@@ -66,8 +68,9 @@ export function orderWhatsappText(
     }),
     ``,
     `Subtotal: ${money(subtotal, cur)}`,
+    ...(coupon && discount > 0 ? [`Coupon ${coupon.code}: −${money(discount, cur)}`] : []),
     `Delivery: ${deliveryFee ? money(deliveryFee, cur) : "Free"}`,
-    `*Total: ${money(subtotal + deliveryFee, cur)}*`,
+    `*Total: ${money(subtotal - discount + deliveryFee, cur)}*`,
     ``,
     `Name: ${order.name}`,
     `Phone: ${order.phone}`,

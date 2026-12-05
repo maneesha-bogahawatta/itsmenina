@@ -61,6 +61,9 @@ export type Order = {
   items: OrderLine[];
   subtotal: number;
   delivery_fee: number;
+  discount: number;
+  discount_code: string | null;
+  coupon_id: string | null;
   total: number;
   status: OrderStatus;
   admin_note: string | null;
@@ -122,5 +125,22 @@ export type OrderClick = {
   price: number | null;
   options: string | null;
   page: string | null;
+  created_at: string;
+};
+
+export type Coupon = {
+  id: string;
+  code: string;
+  kind: "percent" | "fixed";
+  value: number;
+  max_discount: number | null;
+  min_order: number;
+  starts_at: string | null;
+  expires_at: string | null;
+  usage_limit: number | null;
+  per_customer_limit: number;
+  used_count: number;
+  active: boolean;
+  note: string | null;
   created_at: string;
 };

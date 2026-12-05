@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { DandelionMark } from "@/components/Dandelion";
-import type { Banner, Category, InfoPage, Lead, Order, OrderClick, Product, Settings } from "@/lib/types";
+import type { Banner, Category, Coupon, InfoPage, Lead, Order, OrderClick, Product, Settings } from "@/lib/types";
 import { normaliseProduct } from "@/lib/store";
 import { BannersTab } from "./BannersTab";
 import { PagesTab } from "./PagesTab";
@@ -16,11 +16,13 @@ import { LeadsTab } from "./LeadsTab";
 import { OrdersTab } from "./OrdersTab";
 import { SettingsTab } from "./SettingsTab";
 import { DashboardTab } from "./DashboardTab";
+import { CouponsTab } from "./CouponsTab";
 
 const TABS = [
   ["home", "Overview"],
   ["orders", "Orders"],
   ["products", "Products"],
+  ["coupons", "Coupons"],
   ["categories", "Categories"],
   ["banners", "Banners"],
   ["leads", "Leads"],
@@ -37,6 +39,8 @@ export type AdminData = {
   orders: Order[];
   banners: Banner[];
   pages: InfoPage[];
+  coupons: Coupon[];
+  couponsReady: boolean;
   settings: Settings | null;
 };
 
@@ -81,12 +85,12 @@ export default function AdminPage() {
 
 function Dashboard({ email }: { email: string }) {
   const [tab, setTab] = useState<TabKey>("home");
-  const [data, setData] = useState<AdminData>({ products: [], categories: [], leads: [], clicks: [], orders: [], banners: [], pages: [], settings: null });
+  const [data, setData] = useState<AdminData>({ products: [], categories: [], leads: [], clicks: [], orders: [], banners: [], pages: [], coupons: [], couponsReady: true, settings: null });
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     const sb = supabase!;
-    const [p, c, l, o, s, ord, b, pg] = await Promise.all([
+    const [p, c, l, o, s, ord, b, pg, cp] = await Promise.all([
       sb.from("products").select("*").order("sort_order").order("created_at", { ascending: false }),
       sb.from("categories").select("*").order("sort_order"),
       sb.from("leads").select("*").order("created_at", { ascending: false }).limit(1000),
@@ -95,6 +99,7 @@ function Dashboard({ email }: { email: string }) {
       sb.from("orders").select("*").order("created_at", { ascending: false }).limit(1000),
       sb.from("banners").select("*").order("sort_order"),
       sb.from("pages").select("slug,title,body").order("title"),
+      sb.from("coupons").select("*").order("created_at", { ascending: false }),
     ]);
     setData({
       products: ((p.data ?? []) as Product[]).map(normaliseProduct),
@@ -102,7 +107,16 @@ function Dashboard({ email }: { email: string }) {
       leads: (l.data ?? []) as Lead[],
       clicks: (o.data ?? []) as OrderClick[],
       settings: (s.data ?? null) as Settings | null,
-      orders: ((ord.data ?? []) as Order[]).map((x) => ({ ...x, subtotal: Number(x.subtotal), delivery_fee: Number(x.delivery_fee), total: Number(x.total) })),
+      orders: ((ord.data ?? []) as Order[]).map((x) => ({
+        ...x,
+        subtotal: Number(x.subtotal),
+        delivery_fee: Number(x.delivery_fee),
+        discount: Number(x.discount ?? 0),
+        coupon_id: x.coupon_id ?? null,
+        total: Number(x.total),
+      })),
+      coupons: ((cp.data ?? []) as Coupon[]).map((x) => ({ ...x, value: Number(x.value), min_order: Number(x.min_order), max_discount: x.max_discount == null ? null : Number(x.max_discount) })),
+      couponsReady: !cp.error,
       banners: (b.data ?? []) as Banner[],
       pages: (pg.data ?? []) as InfoPage[],
     });
@@ -167,6 +181,7 @@ function Dashboard({ email }: { email: string }) {
           {tab === "settings" && <SettingsTab data={data} reload={load} />}
           {tab === "banners" && <BannersTab data={data} reload={load} />}
           {tab === "pages" && <PagesTab data={data} reload={load} />}
+          {tab === "coupons" && <CouponsTab data={data} reload={load} />}
         </>
       )}
     </div>

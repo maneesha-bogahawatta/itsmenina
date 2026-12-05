@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { placeOrder, useStore } from "@/lib/store";
+import { checkCoupon, placeOrder, useStore, type CouponPreview } from "@/lib/store";
 import { cleanPhone, deliveryFor, money, orderWhatsappText } from "@/lib/format";
 import { FreeDeliveryBar, QtyStepper, useCartLines } from "@/components/CartDrawer";
 import { ProductImage } from "@/components/ProductImage";
 import { Sparkle } from "@/components/Sparkle";
 import { WhatsAppIcon } from "@/components/Icons";
+import { supabase } from "@/lib/supabase";
+
+const supabaseConnected = !!supabase;
 
 const SAVED = "itsmenina:customer";
 
@@ -18,8 +21,41 @@ export default function CheckoutPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<{ order_no: string; link: string } | null>(null);
+  const [code, setCode] = useState("");
+  const [coupon, setCoupon] = useState<CouponPreview | null>(null);
+  const [couponErr, setCouponErr] = useState("");
+  const [checking, setChecking] = useState(false);
   const cur = settings.currency ?? "Rs.";
   const fee = deliveryFor(settings, subtotal);
+  const discount = coupon ? Math.min(coupon.discount, subtotal) : 0;
+
+  // The bag changed after a code was applied: check it again so the discount stays right.
+  const bagKey = lines.map((l) => `${l.key}:${l.qty}`).join("|");
+  useEffect(() => {
+    if (!coupon) return;
+    let alive = true;
+    checkCoupon(coupon.code, lines, form.phone, subtotal).then(({ data, error }) => {
+      if (!alive) return;
+      if (error || !data) {
+        setCoupon(null);
+        setCouponErr(error ?? "This code no longer applies");
+      } else setCoupon(data);
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bagKey]);
+
+  const applyCode = async () => {
+    setCouponErr("");
+    setChecking(true);
+    const { data, error } = await checkCoupon(code, lines, form.phone, subtotal);
+    setChecking(false);
+    if (error || !data) return setCouponErr(error ?? "This code is not valid");
+    setCoupon(data);
+    setCode("");
+  };
 
   useEffect(() => {
     try {
@@ -36,15 +72,24 @@ export default function CheckoutPage() {
     setErr("");
     if (cleanPhone(form.phone).length < 9) return setErr("Please enter a phone number we can reach you on.");
     setBusy(true);
-    const { data, error } = await placeOrder({ ...form, items: lines });
+    const { data, error } = await placeOrder({ ...form, items: lines, coupon: coupon?.code ?? null });
     setBusy(false);
-    if (error || !data) return setErr(error ?? "Something went wrong, please try again.");
+    if (error || !data) {
+      if (coupon && /code/i.test(error ?? "")) {
+        setCoupon(null);
+        setCouponErr(error ?? "");
+        return setErr(`${error}. We removed the code. Press the button again to order without it.`);
+      }
+      return setErr(error ?? "Something went wrong, please try again.");
+    }
+    const realDiscount = supabaseConnected ? data.discount : discount;
     const text = orderWhatsappText(
       settings,
       { order_no: data.order_no, ...form },
       lines.map((l) => ({ name: l.product.name, qty: l.qty, price: l.product.price, size: l.size, color: l.color })),
       subtotal,
-      fee,
+      supabaseConnected ? data.delivery_fee : fee,
+      coupon ? { code: coupon.code, discount: realDiscount } : null,
     );
     const link = `https://wa.me/${cleanPhone(settings.whatsapp_number)}?text=${encodeURIComponent(text)}`;
     localStorage.setItem(SAVED, JSON.stringify({ name: form.name, phone: form.phone, address: form.address, city: form.city }));
@@ -101,7 +146,7 @@ export default function CheckoutPage() {
             <div className="mt-4 grid gap-3">
               <textarea className={`${input} min-h-24`} required autoComplete="street-address" placeholder="House number, street, area" value={form.address} onChange={set("address")} />
               <input className={input} required autoComplete="address-level2" placeholder="City / town" value={form.city} onChange={set("city")} />
-              <textarea className={`${input} min-h-20`} placeholder="Anything we should know? (optional, e.g. gift note, discount code)" value={form.notes} onChange={set("notes")} />
+              <textarea className={`${input} min-h-20`} placeholder="Anything we should know? (optional, e.g. gift note)" value={form.notes} onChange={set("notes")} />
             </div>
           </section>
         </div>
@@ -126,10 +171,42 @@ export default function CheckoutPage() {
               ))}
             </div>
             <div className="mt-5"><FreeDeliveryBar subtotal={subtotal} /></div>
-            <div className="mt-5 space-y-2 border-t border-linen pt-4 text-sm text-moss">
+            <div className="mt-5 border-t border-linen pt-4">
+              <p className="text-sm font-semibold text-bark">Have a coupon code?</p>
+              {coupon ? (
+                <div className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 ring-1 ring-[#bfe3cc]">
+                  <span className="text-sm">
+                    <b className="font-mono tracking-wider text-bark">{coupon.code}</b>
+                    <span className="ml-2 text-[#1d9b50]">{coupon.label} applied</span>
+                  </span>
+                  <button type="button" onClick={() => setCoupon(null)} className="text-xs font-semibold text-moss/60 hover:text-sale">Remove</button>
+                </div>
+              ) : (
+                <div className="mt-2 flex gap-2">
+                  <input
+                    className="min-w-0 flex-1 rounded-xl bg-white px-4 py-3 font-mono text-sm uppercase tracking-wider ring-1 ring-linen outline-none placeholder:font-sans placeholder:normal-case placeholder:tracking-normal focus:ring-2 focus:ring-gold"
+                    placeholder="Enter code"
+                    value={code}
+                    maxLength={30}
+                    autoCapitalize="characters"
+                    onChange={(e) => { setCode(e.target.value); setCouponErr(""); }}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (code.trim()) applyCode(); } }}
+                  />
+                  <button type="button" onClick={applyCode} disabled={!code.trim() || checking} className="rounded-xl bg-gold px-5 text-sm font-bold text-white disabled:opacity-50">
+                    {checking ? "…" : "Apply"}
+                  </button>
+                </div>
+              )}
+              {couponErr && <p className="mt-2 text-xs font-medium text-sale">{couponErr}</p>}
+              <p className="mt-1.5 text-[11px] text-moss/50">One code per order.</p>
+            </div>
+            <div className="mt-4 space-y-2 border-t border-linen pt-4 text-sm text-moss">
               <div className="flex justify-between"><span>Subtotal</span><span>{money(subtotal, cur)}</span></div>
+              {discount > 0 && (
+                <div className="flex justify-between text-[#1d9b50]"><span>Coupon {coupon?.code}</span><span>−{money(discount, cur)}</span></div>
+              )}
               <div className="flex justify-between"><span>Delivery</span><span>{fee ? money(fee, cur) : "Free"}</span></div>
-              <div className="flex justify-between pt-1 font-serif text-2xl text-bark"><span>Total</span><span>{money(subtotal + fee, cur)}</span></div>
+              <div className="flex justify-between pt-1 font-serif text-2xl text-bark"><span>Total</span><span>{money(subtotal - discount + fee, cur)}</span></div>
             </div>
             {err && <p className="mt-4 rounded-xl bg-[#fbeeec] p-3 text-sm text-[#a6483f]">{err}</p>}
             <button disabled={busy} className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] text-[15px] font-bold text-white shadow-lg shadow-[#25D366]/30 transition hover:brightness-95 active:scale-[0.98] disabled:opacity-60">
