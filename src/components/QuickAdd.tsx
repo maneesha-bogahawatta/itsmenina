@@ -28,7 +28,7 @@ export function QuickAdd({ product, open, onClose }: { product: Product; open: b
       title="Quick add"
       footer={
         <button onClick={add} className="btn-buy h-12 w-full rounded-full text-sm font-bold transition active:scale-[0.98]">
-          Add to bag · {money(product.price, settings.currency ?? "Rs.")}
+          Add to cart · {money(product.price, settings.currency ?? "Rs.")}
         </button>
       }
     >

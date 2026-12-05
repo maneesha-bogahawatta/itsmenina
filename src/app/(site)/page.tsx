@@ -158,7 +158,7 @@ export default function Home() {
         <SectionTitle title="How to order" center />
         <div className="mt-10 grid gap-4 sm:grid-cols-3 sm:gap-6">
           {[
-            ["Fill your bag", "Tap the little bag on anything you love. Pick sizes and colours."],
+            ["Fill your cart", "Tap Add to cart on anything you love. Pick sizes and colours."],
             ["Send it on WhatsApp", "Your order, with an order number, is written for you. Just press send."],
             ["We confirm & deliver", "We confirm delivery and payment in the chat. Cash on delivery is fine."],
           ].map(([t, d], i) => (

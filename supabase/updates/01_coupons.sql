@@ -99,7 +99,7 @@ declare
   pr record;
   v_key text := nullif(right(regexp_replace(coalesce(p_phone,''), '[^0-9]', '', 'g'), 9), '');
 begin
-  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 50 then raise exception 'Your bag is empty'; end if;
+  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 50 then raise exception 'Your cart is empty'; end if;
   for it in select * from jsonb_array_elements(p_items) loop
     select price into pr from products where id = (it->>'product_id')::uuid and is_published;
     if found then v_sub := v_sub + pr.price * greatest(1, least(50, coalesce((it->>'qty')::int, 1))); end if;
@@ -135,7 +135,7 @@ begin
     raise exception 'Please enter your name and a valid phone number';
   end if;
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 or jsonb_array_length(p_items) > 50 then
-    raise exception 'Your bag is empty';
+    raise exception 'Your cart is empty';
   end if;
   for it in select * from jsonb_array_elements(p_items) loop
     select id, name, price, sku into pr from products

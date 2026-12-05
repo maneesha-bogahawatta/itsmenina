@@ -95,8 +95,8 @@ export function Header() {
             <Link href="/favourites" className="hidden sm:block" aria-label="Wishlist">
               <IconLabel label="Wishlist" count={favs.length}><Heart className="h-6 w-6" /></IconLabel>
             </Link>
-            <button onClick={() => setCartOpen(true)} aria-label={`Open bag, ${count} items`}>
-              <IconLabel label="Bag" count={count}><BagIcon className="h-6 w-6" /></IconLabel>
+            <button onClick={() => setCartOpen(true)} aria-label={`Open cart, ${count} items`}>
+              <IconLabel label="Cart" count={count}><BagIcon className="h-6 w-6" /></IconLabel>
             </button>
           </div>
         </div>

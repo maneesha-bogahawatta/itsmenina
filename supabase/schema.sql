@@ -239,7 +239,7 @@ We deliver island-wide within 2–5 working days. Cash on delivery is available.
 ## Exchanges
 If something is not quite right, message us within 7 days of delivery. Items must be unworn with tags attached. Earrings cannot be exchanged for hygiene reasons.'),
 ('faq', 'FAQ', '## How do I order?
-Add items to your bag and tap "Send order on WhatsApp". We confirm everything in the chat.
+Add items to your cart and tap "Send order on WhatsApp". We confirm everything in the chat.
 
 ## How do I pay?
 Cash on delivery or bank transfer. We share details in WhatsApp.
@@ -363,7 +363,7 @@ declare
   pr record;
   v_key text := nullif(right(regexp_replace(coalesce(p_phone,''), '[^0-9]', '', 'g'), 9), '');
 begin
-  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 50 then raise exception 'Your bag is empty'; end if;
+  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 50 then raise exception 'Your cart is empty'; end if;
   for it in select * from jsonb_array_elements(p_items) loop
     select price into pr from products where id = (it->>'product_id')::uuid and is_published;
     if found then v_sub := v_sub + pr.price * greatest(1, least(50, coalesce((it->>'qty')::int, 1))); end if;
@@ -399,7 +399,7 @@ begin
     raise exception 'Please enter your name and a valid phone number';
   end if;
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 or jsonb_array_length(p_items) > 50 then
-    raise exception 'Your bag is empty';
+    raise exception 'Your cart is empty';
   end if;
   for it in select * from jsonb_array_elements(p_items) loop
     select id, name, price, sku into pr from products

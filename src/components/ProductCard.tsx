@@ -92,7 +92,7 @@ export function ProductCard({ product }: { product: Product }) {
           className="btn-buy-outline flex h-11 w-full items-center justify-center gap-2 rounded-lg text-[13px] font-bold uppercase tracking-wide transition"
         >
           <BagIcon className="h-[18px] w-[18px]" />
-          {!product.in_stock ? "Sold out" : needsOptions ? "Select options" : "Add to bag"}
+          {!product.in_stock ? "Sold out" : needsOptions ? "Select options" : "Add to cart"}
         </button>
         </div>
       </div>

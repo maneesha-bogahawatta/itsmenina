@@ -144,7 +144,7 @@ export default function CheckoutPage() {
     return (
       <div className="py-24 text-center">
         <Sparkle className="mx-auto h-20 w-20 text-olive/60" />
-        <p className="mt-4 font-serif text-3xl text-moss">Your bag is empty</p>
+        <p className="mt-4 font-serif text-3xl text-moss">Your cart is empty</p>
         <Link href="/shop" className="btn-nav mt-6 inline-block rounded-full px-6 py-3 text-sm font-semibold transition">Start shopping</Link>
       </div>
     );
@@ -176,8 +176,8 @@ export default function CheckoutPage() {
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-xl bg-paper p-5 sm:p-7">
-            <h2 className="font-serif text-2xl text-bark">{quick ? "Quick order" : "Your bag"}</h2>
-            {quick && <p className="mt-1 text-xs text-moss/60">Just this item. Anything in your bag stays there for later.</p>}
+            <h2 className="font-serif text-2xl text-bark">{quick ? "Quick order" : "Your cart"}</h2>
+            {quick && <p className="mt-1 text-xs text-moss/60">Just this item. Anything in your cart stays there for later.</p>}
             <div className="mt-4 space-y-4">
               {lines.map((l) => (
                 <div key={l.key} className="flex gap-3">

@@ -52,7 +52,7 @@ export function CartDrawer() {
       open={cartOpen}
       onClose={() => setCartOpen(false)}
       side="right"
-      title={<span>Your bag {count > 0 && <span className="text-base text-moss/60">({count})</span>}</span>}
+      title={<span>Your cart {count > 0 && <span className="text-base text-moss/60">({count})</span>}</span>}
       footer={
         lines.length > 0 && (
           <div className="space-y-3">
@@ -70,8 +70,8 @@ export function CartDrawer() {
       {lines.length === 0 ? (
         <div className="flex h-full flex-col items-center justify-center p-10 text-center">
           <Sparkle className="h-20 w-20 text-olive/60" />
-          <p className="mt-4 font-serif text-2xl text-moss">Your bag is empty</p>
-          <p className="mt-1 text-sm text-moss/60">Tap the little bag on anything you love.</p>
+          <p className="mt-4 font-serif text-2xl text-moss">Your cart is empty</p>
+          <p className="mt-1 text-sm text-moss/60">Tap &ldquo;Add to cart&rdquo; on anything you love.</p>
           <Link href="/shop" onClick={() => setCartOpen(false)} className="btn-nav mt-6 rounded-full px-6 py-3 text-sm font-semibold transition">Start shopping</Link>
         </div>
       ) : (
@@ -131,7 +131,7 @@ export function AddedToast() {
           <ProductImage src={lastAdded.product.images[0]} alt="" seed={lastAdded.product.id} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-honey">Added to your bag</p>
+          <p className="text-xs text-honey">Added to your cart</p>
           <p className="truncate text-sm font-semibold">{lastAdded.product.name}</p>
         </div>
         <button onClick={() => { setShow(false); setCartOpen(true); }} className="flex shrink-0 items-center gap-1.5 rounded-full bg-cream px-3 py-2 text-xs font-bold text-moss">

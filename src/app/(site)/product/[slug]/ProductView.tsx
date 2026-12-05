@@ -7,7 +7,7 @@ import { logOrderClick, useFavourites, useRecentlyViewed, useStore } from "@/lib
 import { money, whatsappLink } from "@/lib/format";
 import { ProductImage } from "@/components/ProductImage";
 import { Badges, Heart } from "@/components/ProductCard";
-import { BagIcon, WhatsAppIcon } from "@/components/Icons";
+import { BagIcon, CashIcon, ChatIcon, SwapIcon, TruckIcon, WhatsAppIcon } from "@/components/Icons";
 import { Sparkle } from "@/components/Sparkle";
 import { OptionGroup } from "@/components/OptionGroup";
 import { QtyStepper } from "@/components/CartDrawer";
@@ -16,7 +16,6 @@ import { SectionTitle } from "@/components/SectionTitle";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { Sheet } from "@/components/Sheet";
 import { Markdown } from "@/components/Markdown";
-import { PromiseStrip } from "@/components/Footer";
 import { EXPRESS_KEY } from "@/lib/store";
 
 export function ProductView() {
@@ -34,6 +33,8 @@ export function ProductView() {
   const [copied, setCopied] = useState(false);
   const [guide, setGuide] = useState(false);
   const [zoom, setZoom] = useState(false);
+  const [today] = useState(() => new Date());
+  const [openTab, setOpenTab] = useState<string | null>("about");
 
   useEffect(() => {
     if (!product) return;
@@ -157,78 +158,132 @@ export function ProductView() {
         </div>
 
         {/* Details */}
-        <div className="md:pt-2">
-          {product.collab_brand && <p className="text-xs uppercase tracking-[0.25em] text-olive">itsmenina × {product.collab_brand}</p>}
-          <h1 className="mt-1 font-serif text-4xl leading-tight text-bark sm:text-5xl">{product.name}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-moss/60">
-            {product.sku && <span>Product code: {product.sku}</span>}
-            <span className={`inline-flex items-center gap-1.5 font-semibold ${product.in_stock ? "text-mint" : "text-[#b0584f]"}`}>
-              <span className={`h-2 w-2 rounded-full ${product.in_stock ? "bg-mint" : "bg-[#b0584f]"}`} />
-              {product.in_stock ? (lowStock ? `Only ${product.stock_qty} left` : "In stock") : "Sold out"}
-            </span>
-          </div>
-          <p className="mt-4 text-3xl font-extrabold text-gold">
-            {money(product.price, cur)}
-            {onSale && <span className="ml-3 text-lg font-normal text-moss/45 line-through">{money(product.compare_at_price, cur)}</span>}
-            {onSale && <span className="ml-3 rounded-full bg-gold/15 px-2.5 py-1 align-middle text-xs font-bold text-gold">Save {money(product.compare_at_price! - product.price, cur)}</span>}
-          </p>
-
-          {product.colors.length > 0 && <OptionGroup label="Colour" options={product.colors} value={color} onChange={(v) => { setColor(v); setNeedOption(false); }} />}
-          {product.sizes.length > 0 && (
-            <OptionGroup
-              label="Size"
-              options={product.sizes}
-              value={size}
-              onChange={(v) => { setSize(v); setNeedOption(false); }}
-              extra={sizeGuide && <button onClick={() => setGuide(true)} className="text-xs font-semibold text-gold underline underline-offset-4">Size guide</button>}
-            />
-          )}
-
-          <div className="mt-6 flex items-center gap-3">
-            <span className="text-sm font-semibold text-moss">Quantity</span>
-            <QtyStepper value={qty} onChange={(q) => setQty(Math.max(1, Math.min(product.stock_qty || 20, q)))} />
-          </div>
-
-          {needOption && <p className="mt-4 text-sm font-semibold text-[#b0584f]">Please choose a {product.colors.length && !color ? "colour" : "size"} first 🌼</p>}
-
-          <div className="mt-7 hidden flex-col gap-3 md:flex">
-            <div className="flex gap-3">
-              <button onClick={addBag} disabled={!product.in_stock} className="flex h-13 flex-1 items-center justify-center gap-2 btn-buy rounded-full py-3.5 text-sm font-bold transition active:scale-[0.98]">
-                <BagIcon /> Add to bag
-              </button>
-              <button onClick={() => toggle(product.id)} aria-label="Save to favourites" className={`grid h-[52px] w-[52px] place-items-center rounded-full bg-white ring-1 ring-linen transition hover:ring-gold ${has(product.id) ? "text-[#c0605a]" : "text-moss"}`}>
+        <div className="md:pt-1">
+          {/* Title block */}
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#a8742c]">
+                {product.collab_brand ? `itsmenina × ${product.collab_brand}` : [parent?.name, cat?.name].filter(Boolean).join(" · ")}
+              </p>
+              <h1 className="mt-2 font-serif text-[1.9rem] leading-[1.15] text-bark sm:text-[2.4rem]">{product.name}</h1>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <IconBtn label={has(product.id) ? "Remove from wishlist" : "Add to wishlist"} onClick={() => toggle(product.id)} active={has(product.id)}>
                 <Heart filled={has(product.id)} />
-              </button>
-              <button onClick={share} aria-label="Share" className="grid h-[52px] w-[52px] place-items-center rounded-full bg-white text-moss ring-1 ring-linen transition hover:ring-gold">
+              </IconBtn>
+              <IconBtn label="Share" onClick={share}>
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
-              </button>
+              </IconBtn>
             </div>
-            <button onClick={orderNow} className="flex items-center justify-center gap-2 btn-wa rounded-full py-3.5 text-sm font-bold shadow-lg shadow-[#25D366]/25 transition active:scale-[0.98]">
-              <WhatsAppIcon /> {product.in_stock ? "Order just this on WhatsApp" : "Ask about a restock"}
-            </button>
-            {copied && <p className="text-xs text-olive">Link copied!</p>}
           </div>
 
-          {product.description && (
-            <div className="mt-8">
-              <p className="font-serif text-xl text-bark">About this piece</p>
-              <p className="mt-2 whitespace-pre-line leading-relaxed text-moss/80">{product.description}</p>
+          {/* Price block */}
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className={`font-serif text-[2rem] leading-none ${onSale ? "text-sale" : "text-bark"}`}>{money(product.price, cur)}</span>
+            {onSale && (
+              <>
+                <span className="text-lg text-moss/45 line-through">{money(product.compare_at_price, cur)}</span>
+                <span className="rounded-md bg-sale px-2 py-1 text-xs font-bold text-white">
+                  Save {money(product.compare_at_price! - product.price, cur)} ({Math.round((1 - product.price / product.compare_at_price!) * 100)}%)
+                </span>
+              </>
+            )}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <span className={`inline-flex items-center gap-1.5 font-semibold ${product.in_stock ? (lowStock ? "text-[#c2410c]" : "text-mint") : "text-sale"}`}>
+              <span className={`h-2 w-2 rounded-full ${product.in_stock ? (lowStock ? "bg-[#ff6b35]" : "bg-mint") : "bg-sale"}`} />
+              {product.in_stock ? (lowStock ? `Only ${product.stock_qty} left` : "In stock, ready to ship") : "Sold out"}
+            </span>
+            {product.sku && <span className="text-moss/55">Code: {product.sku}</span>}
+          </div>
+
+          <hr className="my-6 border-linen" />
+
+          {/* Options */}
+          <div className="space-y-1 [&>div:first-child]:mt-0">
+            {product.colors.length > 0 && <OptionGroup label="Colour" options={product.colors} value={color} onChange={(v) => { setColor(v); setNeedOption(false); }} />}
+            {product.sizes.length > 0 && (
+              <OptionGroup
+                label="Size"
+                options={product.sizes}
+                value={size}
+                onChange={(v) => { setSize(v); setNeedOption(false); }}
+                extra={sizeGuide && <button onClick={() => setGuide(true)} className="text-xs font-semibold text-gold underline underline-offset-4">Size guide</button>}
+              />
+            )}
+          </div>
+
+          <div className={`${product.colors.length || product.sizes.length ? "mt-6" : ""} flex items-center gap-4`}>
+            <span className="text-sm font-semibold text-bark">Quantity</span>
+            <QtyStepper value={qty} onChange={(q) => setQty(Math.max(1, Math.min(product.stock_qty || 20, q)))} />
+            {qty > 1 && <span className="text-sm text-moss/60">= {money(product.price * qty, cur)}</span>}
+          </div>
+
+          {needOption && (
+            <p role="alert" className="mt-4 rounded-lg bg-[#fff1eb] px-3 py-2 text-sm font-semibold text-[#c2410c]">
+              Please choose a {product.colors.length && !color ? "colour" : "size"} first.
+            </p>
+          )}
+
+          {/* Actions: same width, same height */}
+          <div className="mt-6 hidden gap-3 md:grid">
+            <button onClick={addBag} disabled={!product.in_stock} className="btn-buy flex h-14 w-full items-center justify-center gap-2.5 rounded-xl text-[15px] font-bold transition active:scale-[0.99]">
+              <BagIcon /> {product.in_stock ? "Add to cart" : "Sold out"}
+            </button>
+            <button onClick={orderNow} className="btn-wa flex h-14 w-full items-center justify-center gap-2.5 rounded-xl text-[15px] font-bold transition active:scale-[0.99]">
+              <WhatsAppIcon /> {product.in_stock ? "Order now on WhatsApp" : "Ask about a restock"}
+            </button>
+            {copied && <p className="text-center text-xs text-olive">Link copied!</p>}
+          </div>
+
+          {/* Delivery estimate + promises */}
+          <div className="mt-6 overflow-hidden rounded-xl ring-1 ring-linen">
+            <div className="flex items-center gap-3 bg-paper px-4 py-3.5">
+              <TruckIcon className="h-6 w-6 shrink-0 text-bark" />
+              <p className="text-sm text-moss">
+                Order today, delivered <b className="text-bark">{deliveryWindow(today)}</b>
+                {settings.free_delivery_over ? <span className="text-moss/60"> · Free delivery over {money(settings.free_delivery_over, cur)}</span> : null}
+              </p>
             </div>
-          )}
+            <ul className="grid grid-cols-3 divide-x divide-linen bg-white text-center text-xs text-moss">
+              <li className="flex flex-col items-center gap-1.5 px-2 py-3"><CashIcon className="h-6 w-6 text-bark" />Cash on delivery</li>
+              <li className="flex flex-col items-center gap-1.5 px-2 py-3"><SwapIcon className="h-6 w-6 text-bark" />7-day exchange</li>
+              <li className="flex flex-col items-center gap-1.5 px-2 py-3"><ChatIcon className="h-6 w-6 text-bark" />Help on WhatsApp</li>
+            </ul>
+          </div>
 
-          {details.length > 0 && (
-            <dl className="mt-6 divide-y divide-linen overflow-hidden rounded-2xl bg-white ring-1 ring-linen">
-              {details.map(([k, v], i) => (
-                <div key={i} className="flex gap-4 px-4 py-2.5 text-sm">
-                  {k && <dt className="w-28 shrink-0 font-semibold text-moss">{k}</dt>}
-                  <dd className="text-moss/80">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-
-          <div className="mt-6"><PromiseStrip compact /></div>
-          <p className="mt-4 text-xs text-moss/50">Colours may look a little different on your screen because of lighting and display settings.</p>
+          {/* Information */}
+          <div className="mt-6 divide-y divide-linen border-y border-linen">
+            {product.description && (
+              <Acc id="about" title="Description" open={openTab} setOpen={setOpenTab}>
+                <p className="whitespace-pre-line leading-relaxed text-moss/85">{product.description}</p>
+              </Acc>
+            )}
+            {details.length > 0 && (
+              <Acc id="details" title="Details" open={openTab} setOpen={setOpenTab}>
+                <dl className="grid gap-y-2 text-sm">
+                  {details.map(([k, v], i) => (
+                    <div key={i} className="flex gap-4">
+                      {k && <dt className="w-28 shrink-0 font-semibold text-bark">{k}</dt>}
+                      <dd className="text-moss/85">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Acc>
+            )}
+            <Acc id="delivery" title="Delivery & exchange" open={openTab} setOpen={setOpenTab}>
+              <ul className="list-disc space-y-1.5 pl-5 text-sm text-moss/85">
+                <li>Island-wide delivery in 2–5 working days{settings.delivery_fee ? `, ${money(settings.delivery_fee, cur)}` : ""}{settings.free_delivery_over ? ` (free over ${money(settings.free_delivery_over, cur)})` : ""}.</li>
+                <li>Pay cash on delivery or by bank transfer. We confirm everything with you on WhatsApp.</li>
+                <li>Exchanges within 7 days for unused items with tags.</li>
+              </ul>
+              <Link href="/info/delivery-returns" className="mt-2 inline-block text-sm font-semibold text-gold underline underline-offset-4">Full delivery & returns policy</Link>
+            </Acc>
+            <Acc id="care" title="Care" open={openTab} setOpen={setOpenTab}>
+              <p className="text-sm text-moss/85">{careText(cat?.name, parent?.name)}</p>
+              <p className="mt-2 text-xs text-moss/50">Colours may look a little different on your screen because of lighting and display settings.</p>
+            </Acc>
+          </div>
         </div>
       </div>
 
@@ -240,12 +295,14 @@ export function ProductView() {
       )}
       <div className="-mx-4 sm:-mx-6"><RecentlyViewed exclude={product.id} /></div>
 
-      {/* Sticky mobile bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-linen bg-cream/95 p-3 backdrop-blur md:hidden">
-        <div className="flex gap-2">
-          <button onClick={orderNow} aria-label="Order on WhatsApp" className="btn-wa grid h-12 w-12 shrink-0 place-items-center rounded-full"><WhatsAppIcon /></button>
-          <button onClick={addBag} disabled={!product.in_stock} className="flex h-12 flex-1 items-center justify-center gap-2 btn-buy rounded-full text-sm font-bold active:scale-[0.98]">
-            <BagIcon /> {product.in_stock ? `Add to bag · ${money(product.price * qty, cur)}` : "Sold out"}
+      {/* Sticky mobile bar: two equal buttons */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-linen bg-white/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur md:hidden">
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={orderNow} className="btn-wa flex h-12 items-center justify-center gap-2 rounded-xl text-sm font-bold active:scale-[0.98]">
+            <WhatsAppIcon className="h-5 w-5" /> {product.in_stock ? "Order now" : "Ask us"}
+          </button>
+          <button onClick={addBag} disabled={!product.in_stock} className="btn-buy flex h-12 items-center justify-center gap-2 rounded-xl text-sm font-bold active:scale-[0.98]">
+            <BagIcon className="h-5 w-5" /> {product.in_stock ? "Add to cart" : "Sold out"}
           </button>
         </div>
       </div>
@@ -265,4 +322,53 @@ export function ProductView() {
       )}
     </div>
   );
+}
+
+function IconBtn({ label, onClick, active, children }: { label: string; onClick: () => void; active?: boolean; children: React.ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={`grid h-11 w-11 place-items-center rounded-full bg-white ring-1 ring-linen transition hover:ring-bark ${active ? "text-sale" : "text-bark"}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Acc({ id, title, open, setOpen, children }: { id: string; title: string; open: string | null; setOpen: (v: string | null) => void; children: React.ReactNode }) {
+  const isOpen = open === id;
+  return (
+    <div>
+      <button onClick={() => setOpen(isOpen ? null : id)} aria-expanded={isOpen} className="flex w-full items-center justify-between py-4 text-left">
+        <span className="font-serif text-lg text-bark">{title}</span>
+        <span className={`grid h-7 w-7 place-items-center rounded-full bg-paper text-bark transition ${isOpen ? "rotate-45" : ""}`} aria-hidden="true">+</span>
+      </button>
+      {isOpen && <div className="pb-5">{children}</div>}
+    </div>
+  );
+}
+
+/** "Tue 9 Dec – Fri 12 Dec": 2 to 5 working days from today. */
+function deliveryWindow(from: Date) {
+  const add = (n: number) => {
+    const d = new Date(from);
+    let left = n;
+    while (left > 0) {
+      d.setDate(d.getDate() + 1);
+      if (d.getDay() !== 0) left--; // skip Sundays
+    }
+    return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  };
+  return `${add(2)} – ${add(5)}`;
+}
+
+function careText(cat?: string, parent?: string) {
+  const c = `${parent ?? ""} ${cat ?? ""}`.toLowerCase();
+  if (/jewel|ring|necklace|earring|bracelet|anklet/.test(c))
+    return "Keep away from water, perfume and lotions. Wipe gently with a soft dry cloth and store in a pouch or box so pieces don't scratch.";
+  if (/cloth|dress|top|tee|shirt|kids|little|romper|cardigan|men/.test(c))
+    return "Machine wash cold on a gentle cycle with similar colours, or hand wash. Dry in the shade and iron on low heat.";
+  return "Store in a cool, dry place and clean gently by hand. Ask us on WhatsApp if you're unsure how to care for it.";
 }

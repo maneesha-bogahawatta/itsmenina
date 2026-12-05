@@ -3,7 +3,7 @@ import Link from "next/link";
 export const metadata = { title: "How to order" };
 
 const STEPS = [
-  ["Fill your bag", "Tap the little bag on anything you love, choose the size or colour and how many you would like."],
+  ["Fill your cart", "Tap Add to cart on anything you love, choose the size or colour and how many you would like."],
   ["Checkout on WhatsApp", "Add your name and delivery address. WhatsApp opens with your whole order and an order number written for you. Just press send."],
   ["We chat and confirm", "We will reply to confirm availability, delivery address, delivery charges and payment."],
   ["Your parcel floats to you", "We pack it with care and send it on its way. Check its progress anytime on the Track order page. 🌼"],
