@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { supabase, IMAGE_BUCKET } from "@/lib/supabase";
 import { money, slugify } from "@/lib/format";
+import { chartImage } from "@/lib/sizeCharts";
 import { ProductImage } from "@/components/ProductImage";
 import type { Product } from "@/lib/types";
 import type { AdminData } from "./page";
@@ -316,10 +317,10 @@ function SizeGuidePicker({ data, value, onChange }: { data: AdminData; value: st
       {on && (
         <div className="flex flex-wrap items-center gap-3">
           <select className={`${inputCls} flex-1`} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
-            {guides.map((g) => <option key={g.slug} value={g.slug}>{g.title}</option>)}
+            {guides.map((g) => <option key={g.slug} value={g.slug}>{g.title}{chartImage(g.body) ? " (picture)" : ""}</option>)}
             {value && !guides.some((g) => g.slug === value) && <option value={value}>{value} (missing)</option>}
           </select>
-          <span className="text-xs text-moss/60">Edit guides in Info pages</span>
+          <span className="text-xs text-moss/60">Add, edit or remove charts in Info pages → Size charts</span>
         </div>
       )}
     </div>

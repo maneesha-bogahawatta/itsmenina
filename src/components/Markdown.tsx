@@ -1,4 +1,4 @@
-/* Tiny, safe markdown: ## headings, paragraphs, - lists, | tables |, **bold**. No raw HTML. */
+/* Tiny, safe markdown: ## headings, paragraphs, - lists, | tables |, **bold**, ![alt](https://image). No raw HTML. */
 function inline(text: string) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
   return parts.map((p, i) => (p.startsWith("**") && p.endsWith("**") ? <strong key={i}>{p.slice(2, -2)}</strong> : p));
@@ -18,7 +18,15 @@ export function Markdown({ text }: { text: string }) {
           rest = rest.slice(1);
         }
         if (!rest.length) return <div key={i}>{out}</div>;
-        if (rest.every((l) => l.trim().startsWith("|"))) {
+        const img = rest.length === 1 ? rest[0].trim().match(/^!\[([^\]]*)\]\((https:\/\/[^)\s]+)\)$/) : null;
+        if (img) {
+          out.push(
+            <a key="img" href={img[2]} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-2xl bg-white ring-1 ring-linen" title="Open full size">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={img[2]} alt={img[1] || "Size chart"} className="h-auto w-full" loading="lazy" />
+            </a>,
+          );
+        } else if (rest.every((l) => l.trim().startsWith("|"))) {
           const rows = rest.filter((l) => !/^\|\s*-/.test(l.trim())).map((l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim()));
           out.push(
             <div key="t" className="overflow-x-auto rounded-2xl ring-1 ring-linen">

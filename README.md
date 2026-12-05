@@ -161,4 +161,4 @@ Stack: Next.js 16 (App Router), Tailwind CSS 4, Supabase JS. Data is read in the
 Run `supabase/updates/02_size_guides.sql` once in Supabase → SQL Editor. It adds ready-made guides (Men's shirts with standard Sri Lankan sizes, Women's clothing, Rings) and an on/off switch on every product.
 
 - **Turn it on for a product:** Admin → Products → edit → "Show a size guide on this product", then pick the guide (Men's shirts is the default).
-- **Edit a guide or make a new one:** Admin → Info pages. "＋ New size guide" creates one; extra guides can be deleted there.
+- **Add, edit or remove size charts:** Admin → Info pages → Size charts. "＋ Add size chart" makes a new one. Each chart is either a **Table** (type it, or start from a standard chart: men's shirts, men's trousers, women's clothing, kids' clothing, rings) or a **Picture** (upload a photo or image of your own chart; it is shrunk for fast loading and stored in Supabase Storage). "Delete chart" removes the chart, its picture file, and switches it off on any product that used it.
