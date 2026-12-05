@@ -45,7 +45,7 @@ export function Sheet({
       ? `right-0 top-0 h-full w-full max-w-md ${shown ? "translate-x-0" : "translate-x-full"}`
       : side === "left"
         ? `left-0 top-0 h-full w-[86%] max-w-sm ${shown ? "translate-x-0" : "-translate-x-full"}`
-        : `inset-x-0 bottom-0 max-h-[92vh] rounded-t-[2rem] sm:inset-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-lg sm:-translate-x-1/2 sm:rounded-[2rem] ${shown ? "translate-y-0 sm:-translate-y-1/2 sm:opacity-100" : "translate-y-full sm:-translate-y-[45%] sm:opacity-0"}`;
+        : `inset-x-0 bottom-0 max-h-[92vh] rounded-t-[2rem] sm:inset-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-lg sm:-translate-x-1/2 sm:rounded-2xl ${shown ? "translate-y-0 sm:-translate-y-1/2 sm:opacity-100" : "translate-y-full sm:-translate-y-[45%] sm:opacity-0"}`;
 
   return (
     <div className={`fixed inset-0 z-[60] transition-[visibility] duration-300 ${open ? "visible" : "pointer-events-none invisible"}`} aria-hidden={!open}>

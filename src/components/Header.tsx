@@ -45,22 +45,22 @@ export function Header() {
   const depts = DEPARTMENTS.filter((d) => deptCategories(categories, d.key).some((c) => c.audience === d.key));
   const hasOffers = products.some((p) => p.compare_at_price && p.compare_at_price > p.price);
 
-  const navLink = "relative whitespace-nowrap py-5 text-[14px] font-bold text-moss transition hover:text-gold";
+  const navLink = "relative whitespace-nowrap py-6 text-[13.5px] font-bold uppercase tracking-wide text-bark transition hover:text-olive";
 
   return (
     <>
       <Ticker items={[settings.announcement, "Cash on delivery island-wide", "New drops every week", "Order easily on WhatsApp"].filter(Boolean) as string[]} />
       <header
-        className={`sticky top-0 z-40 transition-all ${scrolled ? "bg-cream/92 shadow-[0_6px_24px_-16px_rgba(0,0,0,0.45)] backdrop-blur-md" : "bg-cream"}`}
+        className={`sticky top-0 z-40 transition-all ${scrolled ? "bg-white/95 shadow-[0_6px_24px_-16px_rgba(0,0,0,0.35)] backdrop-blur-md" : "bg-white border-b border-linen"}`}
         onMouseLeave={() => setMega(null)}
       >
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-3 sm:px-6 lg:h-[72px]">
+        <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-3 px-3 sm:px-6 lg:h-[78px]">
           <div className="flex items-center gap-1 lg:hidden">
-            <button className="grid h-10 w-10 place-items-center rounded-full text-moss hover:bg-paper" onClick={() => setMenu(true)} aria-label="Open menu">
+            <button className="grid h-11 w-11 place-items-center rounded-full text-bark hover:bg-paper" onClick={() => setMenu(true)} aria-label="Open menu">
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M4 7h16M4 12h11M4 17h16" /></svg>
             </button>
-            <button onClick={() => setSearchOpen((s) => !s)} className="grid h-10 w-10 place-items-center rounded-full text-moss hover:bg-paper" aria-label="Search">
-              <SearchIcon />
+            <button onClick={() => setSearchOpen((s) => !s)} className="grid h-11 w-11 place-items-center rounded-full text-bark hover:bg-paper" aria-label="Search">
+              <SearchIcon className="h-6 w-6" />
             </button>
           </div>
 
@@ -68,38 +68,41 @@ export function Header() {
             <Logo name={settings.store_name} />
           </Link>
 
-          <nav className="hidden flex-1 items-center gap-5 lg:flex xl:gap-6">
+          <nav className="hidden items-center gap-5 lg:flex xl:gap-7">
             {depts.map((d) => (
               <Link key={d.key} href={`/shop?for=${d.key}`} onMouseEnter={() => setMega(d.key)} onFocus={() => setMega(d.key)} className={`${navLink} ${mega === d.key ? "text-gold" : ""}`}>
                 {d.label}
-                <span className={`absolute inset-x-0 bottom-3 h-px origin-left bg-gold transition-transform ${mega === d.key ? "scale-x-100" : "scale-x-0"}`} />
+                <span className={`absolute inset-x-0 bottom-4 h-0.5 origin-left bg-honey transition-transform ${mega === d.key ? "scale-x-100" : "scale-x-0"}`} />
               </Link>
             ))}
-            <Link href="/new-arrivals" onMouseEnter={() => setMega(null)} className={navLink}>New in</Link>
-            {hasOffers && <Link href="/offers" onMouseEnter={() => setMega(null)} className="whitespace-nowrap rounded-full bg-honey px-3 py-1.5 text-[13px] font-extrabold text-bark transition hover:-rotate-2 hover:scale-105">SALE %</Link>}
+            <Link href="/new-arrivals" onMouseEnter={() => setMega(null)} className={navLink}>New arrivals</Link>
+            {hasOffers && <Link href="/offers" onMouseEnter={() => setMega(null)} className="whitespace-nowrap py-6 text-[13.5px] font-extrabold uppercase tracking-wide text-sale transition hover:opacity-80">Offers</Link>}
             <Link href="/collabs" onMouseEnter={() => setMega(null)} className={navLink}>Collabs</Link>
-            <Link href="/story" onMouseEnter={() => setMega(null)} className={navLink}>Our story</Link>
+            
           </nav>
 
-          <div className="flex items-center gap-0.5">
-            <div className="hidden w-60 2xl:block"><SearchBox /></div>
-            <button onClick={() => setSearchOpen((s) => !s)} className="hidden h-10 w-10 place-items-center rounded-full text-moss hover:bg-paper lg:grid 2xl:hidden" aria-label="Search">
-              <SearchIcon />
+          <div className="hidden min-w-0 flex-1 justify-center px-4 xl:flex"><div className="w-full max-w-md"><SearchBox /></div></div>
+
+          <div className="flex items-center gap-1 sm:gap-2">
+            <button onClick={() => setSearchOpen((s) => !s)} className="hidden lg:block xl:hidden" aria-label="Search">
+              <IconLabel label="Search"><SearchIcon className="h-6 w-6" /></IconLabel>
             </button>
-            <Link href="/track-order" className="hidden h-10 items-center whitespace-nowrap rounded-full px-3 text-xs font-semibold text-moss hover:bg-paper xl:flex">Track order</Link>
-            <Link href="/favourites" className="relative hidden h-10 w-10 place-items-center rounded-full text-moss hover:bg-paper sm:grid" aria-label="Favourites">
-              <Heart />
-              {favs.length > 0 && <Dot n={favs.length} />}
+            <Link href="/track-order" className="hidden md:block" aria-label="Track order">
+              <IconLabel label="Track order">
+                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+              </IconLabel>
             </Link>
-            <button onClick={() => setCartOpen(true)} className="relative grid h-10 w-10 place-items-center rounded-full text-moss hover:bg-paper" aria-label={`Open bag, ${count} items`}>
-              <BagIcon className="h-[22px] w-[22px]" />
-              {count > 0 && <Dot n={count} />}
+            <Link href="/favourites" className="hidden sm:block" aria-label="Wishlist">
+              <IconLabel label="Wishlist" count={favs.length}><Heart className="h-6 w-6" /></IconLabel>
+            </Link>
+            <button onClick={() => setCartOpen(true)} aria-label={`Open bag, ${count} items`}>
+              <IconLabel label="Bag" count={count}><BagIcon className="h-6 w-6" /></IconLabel>
             </button>
           </div>
         </div>
 
         {searchOpen && (
-          <div className="mx-auto max-w-6xl px-3 pb-4 sm:px-6 2xl:hidden fade-up">
+          <div className="mx-auto max-w-[1320px] px-3 pb-4 sm:px-6 xl:hidden fade-up">
             <SearchBox autoFocus onDone={() => setSearchOpen(false)} />
           </div>
         )}
@@ -117,7 +120,7 @@ export function Header() {
         <nav className="px-5 pb-8">
           {depts.map((d) => (
             <div key={d.key} className="border-b border-linen">
-              <button onClick={() => setOpenDept(openDept === d.key ? null : d.key)} className="flex w-full items-center justify-between py-4 font-serif text-2xl text-bark">
+              <button onClick={() => setOpenDept(openDept === d.key ? null : d.key)} className="flex w-full items-center justify-between py-4 text-lg font-bold uppercase tracking-wide text-bark">
                 {d.label}
                 <ChevronIcon dir={openDept === d.key ? "up" : "down"} className="h-5 w-5 text-moss/60" />
               </button>
@@ -137,7 +140,7 @@ export function Header() {
             </div>
           ))}
           {[
-            ["/new-arrivals", "New in"],
+            ["/new-arrivals", "New arrivals"],
             ...(hasOffers ? [["/offers", "Offers"]] : []),
             ["/collabs", "Brand collabs"],
             ["/story", "Nina's story"],
@@ -145,9 +148,9 @@ export function Header() {
             ["/track-order", "Track my order"],
             ["/contact", "Contact us"],
           ].map(([href, label]) => (
-            <Link key={href} href={href} className="block border-b border-linen py-4 font-serif text-xl text-moss">{label}</Link>
+            <Link key={href} href={href} className="block border-b border-linen py-4 text-[15px] font-semibold uppercase tracking-wide text-bark">{label}</Link>
           ))}
-          <p className="mt-6 font-serif text-sm text-gold">{settings.tagline}</p>
+          
         </nav>
       </Sheet>
     </>
@@ -157,12 +160,12 @@ export function Header() {
 function Ticker({ items }: { items: string[] }) {
   const row = [...items, ...items];
   return (
-    <div className="overflow-hidden bg-gradient-to-r from-gold via-[#ff5e9a] to-olive py-2 text-[12px] font-semibold text-white">
-      <div className="marquee flex w-max gap-10 whitespace-nowrap">
+    <div className="overflow-hidden bg-gold py-2.5 text-[12.5px] font-semibold text-white">
+      <div className="marquee flex w-max gap-12 whitespace-nowrap">
         {[...row, ...row].map((t, i) => (
-          <span key={i} className="flex items-center gap-10">
+          <span key={i} className="flex items-center gap-12">
             {t}
-            <span className="text-honey">✦</span>
+            <span className="text-honey">●</span>
           </span>
         ))}
       </div>
@@ -170,9 +173,19 @@ function Ticker({ items }: { items: string[] }) {
   );
 }
 
+function IconLabel({ label, count, children }: { label: string; count?: number; children: React.ReactNode }) {
+  return (
+    <span className="relative flex min-w-12 flex-col items-center gap-0.5 rounded-lg px-1.5 py-1 text-bark transition hover:bg-paper">
+      {children}
+      <span className="hidden text-[10.5px] font-semibold text-moss/70 lg:block">{label}</span>
+      {!!count && count > 0 && <Dot n={count} />}
+    </span>
+  );
+}
+
 function Dot({ n }: { n: number }) {
   return (
-    <span className="absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-white ring-2 ring-cream">{n}</span>
+    <span className="absolute right-1 top-0 grid h-[19px] min-w-[19px] place-items-center rounded-full bg-sale px-1 text-[10px] font-bold text-white ring-2 ring-white">{n}</span>
   );
 }
 
@@ -189,7 +202,7 @@ function MegaPanel({ dept }: { dept: string }) {
     .slice(0, 2);
 
   return (
-    <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto] gap-10 px-6 py-8">
+    <div className="mx-auto grid max-w-[1320px] grid-cols-[1fr_auto] gap-10 px-6 py-8">
       <div className="grid grid-cols-3 gap-8">
         {tops.map((c) => (
           <div key={c.id}>

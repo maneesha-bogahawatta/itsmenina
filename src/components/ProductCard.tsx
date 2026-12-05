@@ -21,11 +21,11 @@ export function Badges({ product }: { product: Product }) {
   const onSale = product.compare_at_price && product.compare_at_price > product.price;
   const off = onSale ? Math.round((1 - product.price / product.compare_at_price!) * 100) : 0;
   return (
-    <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5">
-      {!product.in_stock && <span className="rounded-full bg-bark/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">Sold out</span>}
-      {product.in_stock && product.is_new && <span className="rounded-full bg-mint px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-sm">New</span>}
-      {onSale && <span className="rounded-full bg-honey px-2.5 py-1 text-[11px] font-extrabold text-bark shadow-sm">−{off}% OFF</span>}
-      {product.collab_brand && <span className="rounded-full bg-olive px-2.5 py-1 text-[10px] font-semibold text-cream">× {product.collab_brand}</span>}
+    <div className="pointer-events-none absolute left-0 top-3 flex flex-col items-start gap-1.5">
+      {!product.in_stock && <span className="bg-bark px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white">Sold out</span>}
+      {product.in_stock && product.is_new && <span className="bg-gold px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white">New</span>}
+      {onSale && <span className="bg-sale px-2.5 py-1 text-[11px] font-bold text-white">−{off}%</span>}
+      {product.collab_brand && <span className="bg-honey px-2.5 py-1 text-[11px] font-bold text-bark">× {product.collab_brand}</span>}
     </div>
   );
 }
@@ -38,6 +38,7 @@ export function ProductCard({ product }: { product: Product }) {
   const fav = has(product.id);
   const onSale = product.compare_at_price && product.compare_at_price > product.price;
   const needsOptions = product.sizes.length > 0 || product.colors.length > 0;
+  const cur = settings.currency ?? "Rs.";
 
   const quickAdd = () => {
     if (!product.in_stock) return;
@@ -45,18 +46,11 @@ export function ProductCard({ product }: { product: Product }) {
     else addToCart({ product_id: product.id, qty: 1 });
   };
 
-  const price = (
-    <p className="mt-1 text-[15px] font-extrabold text-gold">
-      {money(product.price, settings.currency ?? "Rs.")}
-      {onSale && <span className="ml-2 text-xs font-normal text-moss/45 line-through">{money(product.compare_at_price, settings.currency ?? "Rs.")}</span>}
-    </p>
-  );
-
   return (
-    <div className="group">
+    <div className="group flex h-full flex-col overflow-hidden rounded-xl border border-linen bg-white transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-20px_rgba(17,21,34,0.35)]">
       <div className="relative">
         <Link href={`/product/${product.slug}`} className="block" tabIndex={-1} aria-hidden="true">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[1.6rem] bg-paper shadow-[0_10px_30px_-16px_rgba(61,61,34,0.45)]">
+          <div className="relative aspect-[3/4] overflow-hidden bg-paper">
             <div className="h-full w-full transition duration-700 ease-out group-hover:scale-[1.04]">
               <ProductImage src={product.images[0]} alt={product.name} seed={product.id} />
             </div>
@@ -64,39 +58,42 @@ export function ProductCard({ product }: { product: Product }) {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={product.images[1]} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-0 transition duration-500 group-hover:opacity-100" />
             )}
-            <Badges product={product} />
-            {product.sizes.length > 0 && (
-              <div className="pointer-events-none absolute bottom-3 left-3 right-14 hidden translate-y-2 flex-wrap gap-1 opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100 md:flex">
-                {product.sizes.slice(0, 6).map((s) => (
-                  <span key={s} className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-moss">{s}</span>
-                ))}
-              </div>
-            )}
           </div>
         </Link>
+        <Badges product={product} />
         <button
           onClick={() => toggle(product.id)}
-          aria-label={fav ? "Remove from favourites" : "Save to favourites"}
-          className={`absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/85 shadow-sm backdrop-blur transition hover:scale-110 active:scale-95 ${fav ? "text-[#c0605a]" : "text-moss"}`}
+          aria-label={fav ? "Remove from wishlist" : "Add to wishlist"}
+          className={`absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-white shadow-md transition hover:scale-110 active:scale-95 ${fav ? "text-sale" : "text-moss"}`}
         >
-          <Heart filled={fav} className="h-[18px] w-[18px]" />
+          <Heart filled={fav} className="h-5 w-5" />
         </button>
-        {product.in_stock && (
-          <button
-            onClick={quickAdd}
-            aria-label={`Add ${product.name} to bag`}
-            className="absolute bottom-3 right-3 grid h-11 w-11 place-items-center rounded-full bg-gold text-white shadow-[0_8px_20px_-6px_rgba(255,61,127,0.8)] transition hover:scale-110 hover:bg-[#e8286b] active:scale-95"
-          >
-            <BagIcon className="h-[18px] w-[18px]" />
-            <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-honey text-[11px] font-extrabold leading-none text-bark">+</span>
-          </button>
-        )}
       </div>
-      <Link href={`/product/${product.slug}`} className="mt-3 block px-1">
-        {cat && <p className="truncate text-[10px] uppercase tracking-[0.18em] text-olive/80">{cat.name}</p>}
-        <h3 className="mt-0.5 line-clamp-2 font-serif text-[1.1rem] leading-snug text-bark group-hover:text-gold">{product.name}</h3>
-        {price}
-      </Link>
+      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+        <button
+          onClick={quickAdd}
+          disabled={!product.in_stock}
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-gold/80 text-[13px] font-bold uppercase tracking-wide text-gold transition hover:bg-gold hover:text-white disabled:border-linen disabled:text-moss/40 disabled:hover:bg-transparent"
+        >
+          <BagIcon className="h-[18px] w-[18px]" />
+          {!product.in_stock ? "Sold out" : needsOptions ? "Select options" : "Add to bag"}
+        </button>
+        {product.sizes.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap justify-center gap-1">
+            {product.sizes.slice(0, 6).map((s) => (
+              <span key={s} className="min-w-7 border border-linen px-1.5 py-0.5 text-center text-[11px] text-moss/70">{s}</span>
+            ))}
+          </div>
+        )}
+        <Link href={`/product/${product.slug}`} className="mt-3 flex flex-1 flex-col">
+          {cat && <p className="truncate text-[11px] font-semibold uppercase tracking-[0.12em] text-moss/45">{cat.name}</p>}
+          <h3 className="mt-0.5 line-clamp-2 text-[15px] font-semibold leading-snug text-bark group-hover:text-olive sm:text-base">{product.name}</h3>
+          <p className="mt-auto pt-2 text-[17px] font-extrabold text-sale">
+            {money(product.price, cur)}
+            {onSale && <span className="ml-2 text-xs font-medium text-moss/40 line-through">{money(product.compare_at_price, cur)}</span>}
+          </p>
+        </Link>
+      </div>
       {needsOptions && quick && <QuickAdd product={product} open onClose={() => setQuick(false)} />}
     </div>
   );
@@ -107,7 +104,7 @@ export function ProductGridSkeleton({ count = 4 }: { count?: number }) {
     <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="animate-pulse">
-          <div className="aspect-[4/5] rounded-[1.6rem] bg-linen" />
+          <div className="aspect-[3/4] rounded-xl bg-linen" />
           <div className="mt-3 h-3 w-1/3 rounded bg-linen" />
           <div className="mt-2 h-4 w-2/3 rounded bg-linen" />
         </div>
@@ -118,7 +115,7 @@ export function ProductGridSkeleton({ count = 4 }: { count?: number }) {
 
 export function ProductGrid({ products }: { products: Product[] }) {
   return (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
       {products.map((p) => <ProductCard key={p.id} product={p} />)}
     </div>
   );

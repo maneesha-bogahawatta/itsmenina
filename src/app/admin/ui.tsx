@@ -35,7 +35,7 @@ export function Btn({
   ...rest
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" }) {
   const v = {
-    primary: "bg-gold text-cream hover:bg-[#e8286b]",
+    primary: "bg-gold text-cream hover:bg-[#0f172e]",
     ghost: "bg-white text-moss ring-1 ring-linen hover:ring-gold",
     danger: "bg-white text-[#a6483f] ring-1 ring-[#e7c3bd] hover:bg-[#fbeeec]",
   }[variant];

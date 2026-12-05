@@ -8,13 +8,13 @@
 create table if not exists public.settings (
   id int primary key default 1 check (id = 1),
   store_name text not null default 'itsmenina',
-  tagline text default 'Cute finds for Nina fans',
+  tagline text default 'Jewellery, clothing & accessories',
   whatsapp_number text default '94770000000',
   currency text default 'Rs.',
-  hero_title text default 'Cute styles, happy smiles',
-  hero_subtitle text default 'Sparkly jewellery and fun outfits for girls, plus cool picks for boys. Loved by the Nina stories fam.',
+  hero_title text default 'New season styles',
+  hero_subtitle text default 'Jewellery, clothing and accessories for women, men and kids. Delivered island-wide with cash on delivery.',
   hero_image_url text,
-  announcement text default 'Free island-wide delivery over Rs. 7,500 💖',
+  announcement text default 'Free island-wide delivery over Rs. 7,500',
   tiktok_url text default 'https://www.tiktok.com/',
   instagram_url text,
   messenger_url text,
@@ -25,8 +25,8 @@ create table if not exists public.settings (
   delivery_fee numeric(12,2) default 400,
   free_delivery_over numeric(12,2) default 7500,
   popup_enabled boolean default true,
-  popup_title text default 'Want 10% off? 💖',
-  popup_text text default 'Join the itsmenina club and get 10% off your first order.',
+  popup_title text default 'Want 10% off?',
+  popup_text text default 'Sign up and get 10% off your first order.',
   discount_code text default 'WISH10',
   about_text text default 'itsmenina started with the Nina stories on TikTok, and the fam kept asking where to get Nina''s cute looks. So here they are! Fun jewellery, comfy clothes and little treats, picked by Nina and shipped to your door.',
   updated_at timestamptz default now()
@@ -306,9 +306,9 @@ on conflict (slug) do nothing;
 -- ---------- Starter categories (edit any time in the admin page) ----------
 insert into public.categories (name, slug, audience, description, sort_order) values
   ('Jewellery',     'jewellery',     'girls',    'Dainty pieces that catch the light', 1),
-  ('Girls'' Clothes','girls-clothes', 'girls',    'Soft, comfy and dreamy outfits',      2),
+  ('Women''s Clothing','girls-clothes', 'girls',    'Dresses, tops and everyday outfits',      2),
   ('Accessories',   'accessories',   'everyone', 'Clips, bags and little extras',       3),
-  ('Boys'' Corner', 'boys-corner',   'boys',     'Cool, calm picks for the boys',       4),
+  ('Men & Boys', 'boys-corner',   'boys',     'Tees, caps and everyday picks',       4),
   ('Little Ones',   'little-ones',   'kids',     'Tiny outfits and soft toys',          5)
 on conflict (slug) do nothing;
 

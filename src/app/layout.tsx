@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit, Nunito } from "next/font/google";
+import { Outfit, Inter } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store";
 
@@ -9,7 +9,7 @@ const display = Outfit({
   weight: ["500", "600", "700", "800"],
 });
 
-const nunito = Nunito({
+const nunito = Inter({
   variable: "--font-nunito",
   subsets: ["latin"],
 });
@@ -21,19 +21,19 @@ const siteUrl =
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "itsmenina — cute jewellery & clothes for girls and boys",
+    default: "itsmenina — jewellery, clothes & accessories online",
     template: "%s · itsmenina",
   },
   description:
-    "Jewellery, clothes and tiny treasures for the fans of Nina stories. Order easily on WhatsApp.",
+    "Jewellery, clothing and accessories for women, men and kids. Order easily on WhatsApp.",
   openGraph: {
     title: "itsmenina",
-    description: "Little treasures, softly made. For the fans of Nina stories.",
+    description: "Jewellery, clothing and accessories. Order easily on WhatsApp.",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ff3d7f",
+  themeColor: "#1f2a44",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

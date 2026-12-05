@@ -41,7 +41,7 @@ export function ContactForm({ kind = "contact" }: { kind?: "contact" | "collab" 
         required
       />
       {!form.email && !form.phone && <p className="text-xs text-moss/60">Please leave an email or phone number so we can reply.</p>}
-      <button disabled={state === "sending"} className="rounded-full bg-gold px-6 py-3.5 text-sm font-semibold text-cream hover:bg-[#e8286b] disabled:opacity-60">
+      <button disabled={state === "sending"} className="rounded-full bg-gold px-6 py-3.5 text-sm font-semibold text-cream hover:bg-[#0f172e] disabled:opacity-60">
         {state === "sending" ? "Sending…" : "Send message"}
       </button>
       {state === "error" && <p className="text-sm text-[#b0584f]">Something went wrong. Please try again or message us on WhatsApp.</p>}

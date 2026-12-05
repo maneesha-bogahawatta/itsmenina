@@ -59,7 +59,7 @@ export function CartDrawer() {
             <div className="flex justify-between text-sm text-moss"><span>Subtotal</span><span className="font-semibold">{money(subtotal, cur)}</span></div>
             <div className="flex justify-between text-sm text-moss"><span>Delivery</span><span>{fee ? money(fee, cur) : "Free"}</span></div>
             <div className="flex justify-between font-serif text-xl text-bark"><span>Total</span><span>{money(subtotal + fee, cur)}</span></div>
-            <Link href="/checkout" onClick={() => setCartOpen(false)} className="flex h-12 w-full items-center justify-center rounded-full bg-gold text-sm font-bold text-cream transition hover:bg-[#e8286b] active:scale-[0.98]">
+            <Link href="/checkout" onClick={() => setCartOpen(false)} className="flex h-12 w-full items-center justify-center rounded-full bg-gold text-sm font-bold text-cream transition hover:bg-[#0f172e] active:scale-[0.98]">
               Checkout on WhatsApp
             </Link>
             <button onClick={() => setCartOpen(false)} className="w-full text-center text-xs font-semibold text-moss/70 hover:text-gold">Keep shopping</button>
@@ -70,7 +70,7 @@ export function CartDrawer() {
       {lines.length === 0 ? (
         <div className="flex h-full flex-col items-center justify-center p-10 text-center">
           <Sparkle className="h-20 w-20 text-olive/60" />
-          <p className="mt-4 font-serif text-2xl text-moss">Your bag is empty… for now 👀</p>
+          <p className="mt-4 font-serif text-2xl text-moss">Your bag is empty</p>
           <p className="mt-1 text-sm text-moss/60">Tap the little bag on anything you love.</p>
           <Link href="/shop" onClick={() => setCartOpen(false)} className="mt-6 rounded-full bg-gold px-6 py-3 text-sm font-semibold text-cream">Start shopping</Link>
         </div>

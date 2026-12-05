@@ -6,7 +6,7 @@ export const metadata = { title: "Offers" };
 
 export default function Page() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-16"><ProductGridSkeleton count={8} /></div>}>
+    <Suspense fallback={<div className="mx-auto max-w-[1320px] px-4 py-16"><ProductGridSkeleton count={8} /></div>}>
       <ShopView preset="sale" />
     </Suspense>
   );

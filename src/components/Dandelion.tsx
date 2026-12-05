@@ -65,20 +65,16 @@ export function FloatingSeeds({ className = "text-white/70" }: { className?: str
   );
 }
 
-/** The itsmenina logo: a sunny dandelion badge + playful wordmark. */
+/** The itsmenina logo: a dandelion badge + clean wordmark. */
 export function Logo({ name = "itsmenina", size = "md", light = false }: { name?: string; size?: "sm" | "md" | "lg"; light?: boolean }) {
-  const badge = { sm: "h-8 w-8", md: "h-10 w-10", lg: "h-12 w-12" }[size];
-  const text = { sm: "text-xl", md: "text-[1.6rem]", lg: "text-3xl" }[size];
-  const split = name.toLowerCase().endsWith("nina") ? [name.slice(0, -4), name.slice(-4)] : [name, ""];
+  const badge = { sm: "h-8 w-8", md: "h-11 w-11", lg: "h-12 w-12" }[size];
+  const text = { sm: "text-xl", md: "text-[1.7rem]", lg: "text-3xl" }[size];
   return (
-    <span className="inline-flex items-center gap-2">
-      <span className={`grid ${badge} shrink-0 place-items-center rounded-full bg-gradient-to-br from-honey to-[#ffb020] shadow-[0_6px_16px_-6px_rgba(255,176,32,0.8)]`}>
-        <DandelionMark className="h-[78%] w-[78%] text-white" />
+    <span className="inline-flex items-center gap-2.5">
+      <span className={`grid ${badge} shrink-0 place-items-center rounded-full bg-honey`}>
+        <DandelionMark className="h-[80%] w-[80%] text-white" />
       </span>
-      <span className={`font-serif ${text} font-extrabold leading-none tracking-tight ${light ? "text-white" : "text-bark"}`}>
-        {split[0]}
-        <span className="text-gold">{split[1]}</span>
-      </span>
+      <span className={`font-serif ${text} font-extrabold leading-none tracking-tight ${light ? "text-white" : "text-bark"}`}>{name.toLowerCase()}</span>
     </span>
   );
 }

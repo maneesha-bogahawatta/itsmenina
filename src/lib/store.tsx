@@ -6,8 +6,8 @@ import { defaultSettings, demoBanners, demoCategories, demoPages, demoProducts }
 import type { Banner, CartItem, Category, InfoPage, Product, Settings } from "./types";
 
 export const DEPARTMENTS = [
-  { key: "girls", label: "For her" },
-  { key: "boys", label: "For him" },
+  { key: "girls", label: "Women" },
+  { key: "boys", label: "Men" },
   { key: "kids", label: "Kids" },
 ] as const;
 

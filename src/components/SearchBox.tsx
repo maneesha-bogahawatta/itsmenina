@@ -43,8 +43,8 @@ export function SearchBox({ autoFocus, onDone }: { autoFocus?: boolean; onDone?:
           autoFocus={autoFocus}
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search necklaces, dresses, clips…"
-          className="w-full rounded-full bg-white py-3 pl-11 pr-4 text-sm ring-1 ring-linen outline-none transition focus:ring-2 focus:ring-gold"
+          placeholder="Search for products, categories and more…"
+          className="w-full rounded-lg border border-linen bg-paper py-3 pl-11 pr-4 text-sm outline-none transition focus:border-gold focus:bg-white"
           aria-label="Search products"
         />
       </form>

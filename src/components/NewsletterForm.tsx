@@ -16,7 +16,7 @@ export function NewsletterForm({ dark = false }: { dark?: boolean }) {
   };
 
   if (state === "done")
-    return <p className={`font-serif text-lg ${dark ? "text-honey" : "text-gold"}`}>Yay, you&apos;re in! Check your inbox soon 💖</p>;
+    return <p className={`font-serif text-lg ${dark ? "text-honey" : "text-gold"}`}>Thanks! You&apos;re on the list.</p>;
 
   return (
     <form onSubmit={submit} className="flex w-full max-w-md flex-col gap-2 sm:flex-row">
@@ -30,7 +30,7 @@ export function NewsletterForm({ dark = false }: { dark?: boolean }) {
       />
       <button
         disabled={state === "sending"}
-        className={`whitespace-nowrap rounded-full px-6 py-3 text-sm font-extrabold transition hover:-translate-y-0.5 disabled:opacity-60 ${dark ? "bg-honey text-bark" : "bg-gold text-white hover:bg-[#e8286b]"}`}
+        className={`whitespace-nowrap rounded-full px-6 py-3 text-sm font-extrabold transition hover:-translate-y-0.5 disabled:opacity-60 ${dark ? "bg-honey text-bark" : "bg-gold text-white hover:bg-[#0f172e]"}`}
       >
         {state === "sending" ? "Sending…" : "Get my 10% off"}
       </button>

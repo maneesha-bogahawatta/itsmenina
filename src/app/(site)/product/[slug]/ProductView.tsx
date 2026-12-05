@@ -50,12 +50,12 @@ export function ProductView() {
     return [...same, ...more].slice(0, 10);
   }, [product, products, categories]);
 
-  if (loading) return <div className="mx-auto grid max-w-6xl animate-pulse gap-8 px-4 py-10 md:grid-cols-2"><div className="aspect-[4/5] rounded-[2rem] bg-linen" /><div className="space-y-4"><div className="h-10 w-2/3 rounded bg-linen" /><div className="h-6 w-1/4 rounded bg-linen" /></div></div>;
+  if (loading) return <div className="mx-auto grid max-w-[1320px] animate-pulse gap-8 px-4 py-10 md:grid-cols-2"><div className="aspect-[4/5] rounded-2xl bg-linen" /><div className="space-y-4"><div className="h-10 w-2/3 rounded bg-linen" /><div className="h-6 w-1/4 rounded bg-linen" /></div></div>;
   if (!product)
     return (
       <div className="py-24 text-center">
         <Sparkle className="mx-auto h-20 w-20 text-olive/60" />
-        <p className="mt-4 font-serif text-3xl text-moss">Oops, this item is gone 🙈</p>
+        <p className="mt-4 font-serif text-3xl text-moss">Sorry, this item is no longer available</p>
         <Link href="/shop" className="mt-4 inline-block font-semibold text-gold">Back to the shop →</Link>
       </div>
     );
@@ -102,7 +102,7 @@ export function ProductView() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-28 pt-5 sm:px-6 md:pb-10">
+    <div className="mx-auto max-w-[1320px] px-4 pb-28 pt-5 sm:px-6 md:pb-10">
       <nav className="mb-5 text-xs text-moss/60">
         <Link href="/" className="hover:text-gold">Home</Link><span className="mx-1.5">/</span>
         <Link href="/shop" className="hover:text-gold">Shop</Link>
@@ -126,7 +126,7 @@ export function ProductView() {
             <div className="relative min-w-0 flex-1">
               <div
                 id="gallery"
-                className="no-scrollbar flex aspect-[4/5] snap-x snap-mandatory overflow-x-auto rounded-[2rem] bg-paper shadow-[0_14px_44px_-20px_rgba(61,61,34,0.5)]"
+                className="no-scrollbar flex aspect-[4/5] snap-x snap-mandatory overflow-x-auto rounded-2xl bg-paper shadow-[0_14px_44px_-20px_rgba(61,61,34,0.5)]"
                 onScroll={(e) => setImg(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
               >
                 {images.map((src, i) => (
@@ -182,7 +182,7 @@ export function ProductView() {
 
           <div className="mt-7 hidden flex-col gap-3 md:flex">
             <div className="flex gap-3">
-              <button onClick={addBag} disabled={!product.in_stock} className="flex h-13 flex-1 items-center justify-center gap-2 rounded-full bg-gold py-3.5 text-sm font-bold text-cream transition hover:bg-[#e8286b] active:scale-[0.98] disabled:opacity-40">
+              <button onClick={addBag} disabled={!product.in_stock} className="flex h-13 flex-1 items-center justify-center gap-2 rounded-full bg-gold py-3.5 text-sm font-bold text-cream transition hover:bg-[#0f172e] active:scale-[0.98] disabled:opacity-40">
                 <BagIcon /> Add to bag
               </button>
               <button onClick={() => toggle(product.id)} aria-label="Save to favourites" className={`grid h-[52px] w-[52px] place-items-center rounded-full bg-white ring-1 ring-linen transition hover:ring-gold ${has(product.id) ? "text-[#c0605a]" : "text-moss"}`}>

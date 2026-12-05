@@ -157,7 +157,7 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-10 pt-6 sm:px-6">
+    <div className="mx-auto max-w-[1320px] px-4 pb-10 pt-6 sm:px-6">
       <nav className="text-xs text-moss/60">
         <Link href="/" className="hover:text-gold">Home</Link>
         <span className="mx-1.5">/</span>
@@ -170,7 +170,7 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
       <header className="mt-4 text-center">
         <h1 className="font-serif text-5xl text-bark sm:text-6xl">{title}</h1>
         {activeCat?.description && <p className="mt-2 text-moss/70">{activeCat.description}</p>}
-        {preset === "sale" && <p className="mt-2 text-moss/70">Fan favourites at sweet prices, only while stocks last 🎉</p>}
+        {preset === "sale" && <p className="mt-2 text-moss/70">Fan favourites at sweet prices, only while stocks last</p>}
       </header>
 
       {subCats.length > 0 && (
@@ -198,7 +198,7 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
               Filters{activeCount > 0 && <span className="grid h-5 w-5 place-items-center rounded-full bg-gold text-[10px] text-white">{activeCount}</span>}
             </button>
-            <p className="hidden text-sm text-moss/60 lg:block">{loading ? "…" : `${list.length} ${list.length === 1 ? "treasure" : "treasures"}`}</p>
+            <p className="hidden text-sm text-moss/60 lg:block">{loading ? "…" : `${list.length} ${list.length === 1 ? "product" : "products"}`}</p>
             <label className="flex items-center gap-2 text-sm text-moss/70">
               <span className="hidden sm:inline">Sort by</span>
               <select value={sort} onChange={(e) => setParams({ sort: e.target.value === "new" ? null : e.target.value })} className="rounded-full bg-white px-4 py-2.5 font-semibold text-moss ring-1 ring-linen outline-none">
@@ -222,7 +222,7 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
           ) : (
             <div className="py-20 text-center">
               <Sparkle className="mx-auto h-20 w-20 text-olive/60" />
-              <p className="mt-4 font-serif text-2xl text-moss">Nothing here yet. New goodies are coming soon ✨</p>
+              <p className="mt-4 font-serif text-2xl text-moss">No products found. Try another filter.</p>
               {activeCount > 0 ? (
                 <button onClick={clearAll} className="mt-4 text-sm font-semibold text-gold">Clear filters →</button>
               ) : (

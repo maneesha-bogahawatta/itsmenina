@@ -118,7 +118,7 @@ function Dashboard({ email }: { email: string }) {
   const newOrders = data.orders.filter((o) => o.status === "new").length;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-20 pt-4 sm:px-6">
+    <div className="mx-auto max-w-[1320px] px-4 pb-20 pt-4 sm:px-6">
       <header className="flex items-center justify-between gap-3 py-3">
         <Link href="/" className="flex items-center gap-1.5 text-moss">
           <DandelionMark className="h-9 w-9 text-olive" />

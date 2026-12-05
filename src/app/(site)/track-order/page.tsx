@@ -57,12 +57,12 @@ export default function TrackOrderPage() {
       <form onSubmit={submit} className="mt-8 grid gap-3">
         <input className={`${input} uppercase`} required placeholder="Order number" value={no} onChange={(e) => setNo(e.target.value)} />
         <input className={input} required type="tel" placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        <button disabled={busy} className="h-13 rounded-full bg-gold py-3.5 text-sm font-bold text-cream transition hover:bg-[#e8286b] disabled:opacity-60">{busy ? "Looking…" : "Track order"}</button>
+        <button disabled={busy} className="h-13 rounded-full bg-gold py-3.5 text-sm font-bold text-cream transition hover:bg-[#0f172e] disabled:opacity-60">{busy ? "Looking…" : "Track order"}</button>
       </form>
       {err && <p className="mt-5 rounded-2xl bg-paper p-4 text-center text-sm text-moss">{err}</p>}
 
       {res && (
-        <div className="mt-8 rounded-[1.75rem] bg-white p-6 ring-1 ring-linen fade-up">
+        <div className="mt-8 rounded-xl bg-white p-6 ring-1 ring-linen fade-up">
           <div className="flex items-baseline justify-between">
             <p className="font-serif text-2xl text-bark">{res.order_no}</p>
             <p className="text-xs text-moss/60">{new Date(res.created_at).toLocaleDateString()}</p>

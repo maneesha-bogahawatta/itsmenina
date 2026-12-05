@@ -61,7 +61,7 @@ export default function CheckoutPage() {
         
         <Sparkle className="mx-auto h-20 w-20 text-olive" />
         <p className="mt-3 text-xs uppercase tracking-[0.3em] text-gold">Order {done.order_no}</p>
-        <h1 className="mt-2 font-serif text-5xl text-bark">Order sent! 🎉</h1>
+        <h1 className="mt-2 font-serif text-5xl text-bark">Order sent!</h1>
         <p className="mt-3 text-moss/75">We&apos;re opening WhatsApp with your order written for you. Just press <b>send</b> and we&apos;ll confirm everything in the chat.</p>
         <a href={done.link} className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-7 py-4 text-sm font-bold text-white shadow-lg shadow-[#25D366]/30">
           <WhatsAppIcon /> Open WhatsApp
@@ -76,27 +76,27 @@ export default function CheckoutPage() {
     return (
       <div className="py-24 text-center">
         <Sparkle className="mx-auto h-20 w-20 text-olive/60" />
-        <p className="mt-4 font-serif text-3xl text-moss">Your bag is empty… for now 👀</p>
+        <p className="mt-4 font-serif text-3xl text-moss">Your bag is empty</p>
         <Link href="/shop" className="mt-6 inline-block rounded-full bg-gold px-6 py-3 text-sm font-semibold text-cream">Start shopping</Link>
       </div>
     );
 
   const input = "w-full rounded-2xl bg-white px-4 py-3.5 text-[15px] ring-1 ring-linen outline-none transition focus:ring-2 focus:ring-gold";
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
+    <div className="mx-auto max-w-[1320px] px-4 pt-8 sm:px-6">
       <h1 className="font-serif text-5xl text-bark">Checkout</h1>
       <p className="mt-1 text-moss/70">No payment here. We confirm your order and payment with you on WhatsApp.</p>
 
       <form onSubmit={submit} className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[1.2fr_1fr]">
         <div className="space-y-6">
-          <section className="rounded-[1.75rem] bg-white/70 p-5 ring-1 ring-linen sm:p-7">
+          <section className="rounded-xl bg-white/70 p-5 ring-1 ring-linen sm:p-7">
             <h2 className="font-serif text-2xl text-bark">Your details</h2>
             <div className="mt-4 grid gap-3">
               <input className={input} required autoComplete="name" placeholder="Full name" value={form.name} onChange={set("name")} />
               <input className={input} required type="tel" autoComplete="tel" inputMode="tel" placeholder="Phone / WhatsApp number" value={form.phone} onChange={set("phone")} />
             </div>
           </section>
-          <section className="rounded-[1.75rem] bg-white/70 p-5 ring-1 ring-linen sm:p-7">
+          <section className="rounded-xl bg-white/70 p-5 ring-1 ring-linen sm:p-7">
             <h2 className="font-serif text-2xl text-bark">Delivery address</h2>
             <div className="mt-4 grid gap-3">
               <textarea className={`${input} min-h-24`} required autoComplete="street-address" placeholder="House number, street, area" value={form.address} onChange={set("address")} />
@@ -107,7 +107,7 @@ export default function CheckoutPage() {
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-[1.75rem] bg-paper p-5 sm:p-7">
+          <div className="rounded-xl bg-paper p-5 sm:p-7">
             <h2 className="font-serif text-2xl text-bark">Your bag</h2>
             <div className="mt-4 space-y-4">
               {lines.map((l) => (

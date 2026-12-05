@@ -3,13 +3,13 @@ import type { Banner, Category, InfoPage, Product, Settings } from "./types";
 // Shown only until Supabase is connected, so the site never looks empty.
 export const defaultSettings: Settings = {
   store_name: "itsmenina",
-  tagline: "Cute finds for Nina fans",
+  tagline: "Jewellery, clothing & accessories",
   whatsapp_number: "94770000000",
   currency: "Rs.",
-  hero_title: "Cute styles, happy smiles",
-  hero_subtitle: "Sparkly jewellery and fun outfits for girls, plus cool picks for boys. Loved by the Nina stories fam.",
+  hero_title: "New season styles",
+  hero_subtitle: "Jewellery, clothing and accessories for women, men and kids. Delivered island-wide with cash on delivery.",
   hero_image_url: null,
-  announcement: "Free island-wide delivery over Rs. 7,500 💖",
+  announcement: "Free island-wide delivery over Rs. 7,500",
   tiktok_url: "https://www.tiktok.com/",
   instagram_url: null,
   about_text:
@@ -22,8 +22,8 @@ export const defaultSettings: Settings = {
   delivery_fee: 400,
   free_delivery_over: 7500,
   popup_enabled: true,
-  popup_title: "Want 10% off? 💖",
-  popup_text: "Join the itsmenina club and get 10% off your first order.",
+  popup_title: "Want 10% off?",
+  popup_text: "Sign up and get 10% off your first order.",
   discount_code: "WISH10",
 };
 
@@ -33,9 +33,9 @@ const c = (id: string, name: string, slug: string, audience: Category["audience"
 
 export const demoCategories: Category[] = [
   c("c1", "Jewellery", "jewellery", "girls", 1, null, "Dainty pieces that catch the light"),
-  c("c2", "Girls' Clothes", "girls-clothes", "girls", 2, null, "Soft, comfy and dreamy outfits"),
+  c("c2", "Women's Clothing", "girls-clothes", "girls", 2, null, "Dresses, tops and everyday outfits"),
   c("c3", "Accessories", "accessories", "everyone", 3, null, "Clips, bags and little extras"),
-  c("c4", "Boys' Corner", "boys-corner", "boys", 4, null, "Cool, calm picks for the boys"),
+  c("c4", "Men & Boys", "boys-corner", "boys", 4, null, "Tees, caps and everyday picks"),
   c("c5", "Little Ones", "little-ones", "kids", 5, null, "Tiny outfits and soft toys"),
   c("c11", "Necklaces", "necklaces", "girls", 1, "c1"),
   c("c12", "Earrings", "earrings", "girls", 2, "c1"),
@@ -51,7 +51,7 @@ const p = (id: string, name: string, category_id: string, price: number, extra: 
   name,
   slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
   description:
-    "A cute favourite from the itsmenina collection. Comfy, pretty and made to be shown off!",
+    "A favourite from the itsmenina collection. Comfortable, good quality and easy to style.",
   price,
   compare_at_price: null,
   category_id,
@@ -87,9 +87,9 @@ export const demoProducts: Product[] = [
 ];
 
 export const demoBanners: Banner[] = [
-  { id: "b1", title: "Cute styles, happy smiles", subtitle: "Sparkly jewellery and fun outfits for girls, plus cool picks for boys. Loved by the Nina stories fam.", image_url: null, link_url: "/shop", button_text: "Shop now", sort_order: 1, active: true },
-  { id: "b2", title: "Fresh drops are here!", subtitle: "New jewellery and outfits landed this week. Grab yours before they sell out!", image_url: null, link_url: "/new-arrivals", button_text: "Shop new in", sort_order: 2, active: true },
-  { id: "b3", title: "Sale is ON 🎉", subtitle: "Fan favourites at sweet prices, only while stocks last.", image_url: null, link_url: "/offers", button_text: "Shop offers", sort_order: 3, active: true },
+  { id: "b1", title: "New season styles", subtitle: "Jewellery, clothing and accessories for women, men and kids. Delivered island-wide with cash on delivery.", image_url: null, link_url: "/shop", button_text: "Shop now", sort_order: 1, active: true },
+  { id: "b2", title: "Fresh arrivals", subtitle: "New jewellery and clothing added every week.", image_url: null, link_url: "/new-arrivals", button_text: "Shop new in", sort_order: 2, active: true },
+  { id: "b3", title: "Offers are on", subtitle: "Selected favourites at special prices, while stocks last.", image_url: null, link_url: "/offers", button_text: "Shop offers", sort_order: 3, active: true },
 ];
 
 export const demoPages: InfoPage[] = [

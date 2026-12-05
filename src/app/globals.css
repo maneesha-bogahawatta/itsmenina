@@ -1,23 +1,24 @@
 @import "tailwindcss";
 
 @theme {
-  /* Bright itsmenina palette (names kept so every page picks it up) */
-  --color-cream: #fffaf6;   /* page background */
-  --color-paper: #fff0f6;   /* soft pink surfaces */
-  --color-linen: #f5dfe9;   /* borders */
-  --color-gold: #ff3d7f;    /* primary: candy pink */
-  --color-honey: #ffc83d;   /* sunny yellow (dandelion yellow) */
-  --color-olive: #7b5cff;   /* violet accent */
-  --color-moss: #2b2340;    /* ink text */
-  --color-bark: #1a1427;    /* darkest ink */
-  --color-blush: #ffd6e5;
-  --color-mint: #19c3a3;
-  --color-sky: #4da8ff;
-  --color-peach: #ff9a62;
-  --color-lilac: #ece5ff;
-  --color-lemon: #fff3c4;
-  --color-mintsoft: #dbf7ef;
-  --color-skysoft: #e1f0ff;
+  /* Clean retail palette (names kept so every page picks it up) */
+  --color-cream: #ffffff;   /* page background */
+  --color-paper: #f4f5f7;   /* light grey surfaces */
+  --color-linen: #e4e6eb;   /* borders */
+  --color-gold: #1f2a44;    /* primary: deep navy (buttons, links) */
+  --color-honey: #f5b301;   /* brand yellow (dandelion) */
+  --color-olive: #2f6fde;   /* blue accent */
+  --color-moss: #2a3040;    /* body ink */
+  --color-bark: #111522;    /* headings */
+  --color-blush: #fde8e8;
+  --color-sale: #e03e3e;    /* sale / price red */
+  --color-mint: #12a37a;
+  --color-sky: #2f8fe0;
+  --color-peach: #f08a4b;
+  --color-lilac: #eef1fb;
+  --color-lemon: #fff6d9;
+  --color-mintsoft: #eaf6f1;
+  --color-skysoft: #eaf2fd;
   --font-serif: var(--font-display), system-ui, sans-serif;
   --font-sans: var(--font-nunito), system-ui, sans-serif;
 }
