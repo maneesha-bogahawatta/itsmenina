@@ -172,7 +172,12 @@ export function ProductView() {
                 <Heart filled={has(product.id)} />
               </IconBtn>
               <IconBtn label="Share" onClick={share}>
-                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="18" cy="5" r="2.5" />
+                  <circle cx="6" cy="12" r="2.5" />
+                  <circle cx="18" cy="19" r="2.5" />
+                  <path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" />
+                </svg>
               </IconBtn>
             </div>
           </div>
