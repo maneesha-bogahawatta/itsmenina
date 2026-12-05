@@ -69,10 +69,10 @@ export function HeroSlider() {
           <h1 className="mt-5 font-serif text-[2.6rem] leading-[1.02] tracking-[-0.03em] text-bark sm:text-6xl lg:text-[4.6rem]">{s.title}</h1>
           {s.subtitle && <p className="mt-5 max-w-md text-base text-moss/75 sm:text-lg">{s.subtitle}</p>}
           <div className="mt-7 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-            <Link href={s.link_url || "/shop"} className="whitespace-nowrap rounded-lg bg-gold px-3 py-4 text-center text-[13px] sm:px-8 sm:text-sm font-bold uppercase tracking-wide text-white transition hover:bg-[#0f172e]">
+            <Link href={s.link_url || "/shop"} className="whitespace-nowrap btn-buy rounded-lg px-3 py-4 text-center text-[13px] sm:px-8 sm:text-sm font-bold uppercase tracking-wide transition">
               {s.button_text || "Shop now"} →
             </Link>
-            <Link href="/shop?for=boys" className="whitespace-nowrap rounded-lg border-2 border-gold bg-white px-3 py-[14px] text-center text-[13px] sm:px-7 sm:text-sm font-bold uppercase tracking-wide text-gold transition hover:bg-gold hover:text-white">
+            <Link href="/shop?for=boys" className="whitespace-nowrap btn-nav-outline rounded-lg px-3 py-4 text-center text-[13px] sm:px-7 sm:text-sm font-bold uppercase tracking-wide transition">
               Shop men &amp; boys
             </Link>
           </div>

@@ -58,7 +58,7 @@ export function SignupPopup() {
               ) : (
                 <p className="mt-2 text-sm text-moss/75">Thanks for signing up!</p>
               )}
-              <button onClick={close} className="mt-5 h-12 w-full rounded-full bg-gold text-sm font-bold text-cream">Start shopping</button>
+              <button onClick={close} className="btn-nav mt-5 h-12 w-full rounded-full text-sm font-bold transition">Start shopping</button>
             </>
           ) : (
             <>
@@ -67,7 +67,7 @@ export function SignupPopup() {
               <form onSubmit={submit} className="mt-5 grid gap-2.5">
                 <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" className="rounded-full bg-white px-5 py-3 text-sm ring-1 ring-linen outline-none focus:ring-2 focus:ring-gold" />
                 <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="WhatsApp number (optional)" className="rounded-full bg-white px-5 py-3 text-sm ring-1 ring-linen outline-none focus:ring-2 focus:ring-gold" />
-                <button disabled={state === "sending"} className="h-12 rounded-full bg-gold text-sm font-extrabold text-white transition hover:bg-[#0f172e] disabled:opacity-60">
+                <button disabled={state === "sending"} className="btn-signup h-12 rounded-full text-sm font-extrabold transition disabled:opacity-60">
                   {state === "sending" ? "Sending…" : "Unlock my gift"}
                 </button>
               </form>

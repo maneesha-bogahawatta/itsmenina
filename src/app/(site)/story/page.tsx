@@ -26,7 +26,7 @@ export default function StoryPage() {
         </p>
         <div className="mt-10 flex flex-wrap gap-3">
           {settings.tiktok_url && (
-            <a href={settings.tiktok_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full bg-gold px-6 py-3 text-sm font-semibold text-cream hover:bg-[#0f172e]">
+            <a href={settings.tiktok_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 btn-nav rounded-full px-6 py-3 text-sm font-semibold transition">
               <TikTokIcon className="h-4 w-4" /> Follow the stories
             </a>
           )}

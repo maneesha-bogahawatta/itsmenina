@@ -193,7 +193,7 @@ export function ProductView() {
 
           <div className="mt-7 hidden flex-col gap-3 md:flex">
             <div className="flex gap-3">
-              <button onClick={addBag} disabled={!product.in_stock} className="flex h-13 flex-1 items-center justify-center gap-2 rounded-full bg-gold py-3.5 text-sm font-bold text-cream transition hover:bg-[#0f172e] active:scale-[0.98] disabled:opacity-40">
+              <button onClick={addBag} disabled={!product.in_stock} className="flex h-13 flex-1 items-center justify-center gap-2 btn-buy rounded-full py-3.5 text-sm font-bold transition active:scale-[0.98]">
                 <BagIcon /> Add to bag
               </button>
               <button onClick={() => toggle(product.id)} aria-label="Save to favourites" className={`grid h-[52px] w-[52px] place-items-center rounded-full bg-white ring-1 ring-linen transition hover:ring-gold ${has(product.id) ? "text-[#c0605a]" : "text-moss"}`}>
@@ -203,7 +203,7 @@ export function ProductView() {
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
               </button>
             </div>
-            <button onClick={orderNow} className="flex items-center justify-center gap-2 rounded-full bg-[#25D366] py-3.5 text-sm font-bold text-white shadow-lg shadow-[#25D366]/25 transition hover:brightness-95 active:scale-[0.98]">
+            <button onClick={orderNow} className="flex items-center justify-center gap-2 btn-wa rounded-full py-3.5 text-sm font-bold shadow-lg shadow-[#25D366]/25 transition active:scale-[0.98]">
               <WhatsAppIcon /> {product.in_stock ? "Order just this on WhatsApp" : "Ask about a restock"}
             </button>
             {copied && <p className="text-xs text-olive">Link copied!</p>}
@@ -243,8 +243,8 @@ export function ProductView() {
       {/* Sticky mobile bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-linen bg-cream/95 p-3 backdrop-blur md:hidden">
         <div className="flex gap-2">
-          <button onClick={orderNow} aria-label="Order on WhatsApp" className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#25D366] text-white"><WhatsAppIcon /></button>
-          <button onClick={addBag} disabled={!product.in_stock} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-gold text-sm font-bold text-cream active:scale-[0.98] disabled:opacity-40">
+          <button onClick={orderNow} aria-label="Order on WhatsApp" className="btn-wa grid h-12 w-12 shrink-0 place-items-center rounded-full"><WhatsAppIcon /></button>
+          <button onClick={addBag} disabled={!product.in_stock} className="flex h-12 flex-1 items-center justify-center gap-2 btn-buy rounded-full text-sm font-bold active:scale-[0.98]">
             <BagIcon /> {product.in_stock ? `Add to bag · ${money(product.price * qty, cur)}` : "Sold out"}
           </button>
         </div>

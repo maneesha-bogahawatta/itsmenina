@@ -57,7 +57,7 @@ export default function TrackOrderPage() {
       <form onSubmit={submit} className="mt-8 grid gap-3">
         <input className={`${input} uppercase`} required placeholder="Order number" value={no} onChange={(e) => setNo(e.target.value)} />
         <input className={input} required type="tel" placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        <button disabled={busy} className="h-13 rounded-full bg-gold py-3.5 text-sm font-bold text-cream transition hover:bg-[#0f172e] disabled:opacity-60">{busy ? "Looking…" : "Track order"}</button>
+        <button disabled={busy} className="btn-nav h-13 rounded-full py-3.5 text-sm font-bold transition disabled:opacity-60">{busy ? "Looking…" : "Track order"}</button>
       </form>
       {err && <p className="mt-5 rounded-2xl bg-paper p-4 text-center text-sm text-moss">{err}</p>}
 
@@ -91,7 +91,7 @@ export default function TrackOrderPage() {
             <p className="mt-3 text-right text-sm text-[#1d9b50]">Coupon discount −{money(Number(res.discount), settings.currency ?? "Rs.")}</p>
           )}
           <p className="mt-1 text-right font-serif text-xl text-bark">Total {money(res.total, settings.currency ?? "Rs.")}</p>
-          <a href={plainWhatsappLink(settings, `Hi! A question about my order ${res.order_no}`)} target="_blank" rel="noreferrer" className="mt-5 flex items-center justify-center gap-2 rounded-full bg-[#25D366] py-3 text-sm font-bold text-white">
+          <a href={plainWhatsappLink(settings, `Hi! A question about my order ${res.order_no}`)} target="_blank" rel="noreferrer" className="mt-5 flex items-center justify-center gap-2 btn-wa rounded-full py-3 text-sm font-bold transition">
             <WhatsAppIcon /> Ask about this order
           </a>
         </div>

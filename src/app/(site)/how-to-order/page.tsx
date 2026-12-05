@@ -26,7 +26,7 @@ export default function HowToOrder() {
         ))}
       </ol>
       <div className="mt-10 text-center">
-        <Link href="/shop" className="rounded-full bg-gold px-7 py-3.5 text-sm font-semibold text-cream hover:bg-[#0f172e]">Start shopping</Link>
+        <Link href="/shop" className="btn-nav rounded-full px-7 py-3.5 text-sm font-semibold transition">Start shopping</Link>
       </div>
     </div>
   );

@@ -131,7 +131,7 @@ export default function CheckoutPage() {
         <p className="mt-3 text-xs uppercase tracking-[0.3em] text-gold">Order {done.order_no}</p>
         <h1 className="mt-2 font-serif text-5xl text-bark">Order sent!</h1>
         <p className="mt-3 text-moss/75">We&apos;re opening WhatsApp with your order written for you. Just press <b>send</b> and we&apos;ll confirm everything in the chat.</p>
-        <a href={done.link} className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-7 py-4 text-sm font-bold text-white shadow-lg shadow-[#25D366]/30">
+        <a href={done.link} className="mt-7 inline-flex items-center gap-2 btn-wa rounded-full px-7 py-4 text-sm font-bold shadow-lg shadow-[#25D366]/30">
           <WhatsAppIcon /> Open WhatsApp
         </a>
         <p className="mt-6 text-sm text-moss/60">
@@ -145,7 +145,7 @@ export default function CheckoutPage() {
       <div className="py-24 text-center">
         <Sparkle className="mx-auto h-20 w-20 text-olive/60" />
         <p className="mt-4 font-serif text-3xl text-moss">Your bag is empty</p>
-        <Link href="/shop" className="mt-6 inline-block rounded-full bg-gold px-6 py-3 text-sm font-semibold text-cream">Start shopping</Link>
+        <Link href="/shop" className="btn-nav mt-6 inline-block rounded-full px-6 py-3 text-sm font-semibold transition">Start shopping</Link>
       </div>
     );
 
@@ -216,7 +216,7 @@ export default function CheckoutPage() {
                     onChange={(e) => { setCode(e.target.value); setCouponErr(""); }}
                     onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (code.trim()) applyCode(); } }}
                   />
-                  <button type="button" onClick={applyCode} disabled={!code.trim() || checking} className="rounded-xl bg-gold px-5 text-sm font-bold text-white disabled:opacity-50">
+                  <button type="button" onClick={applyCode} disabled={!code.trim() || checking} className="btn-nav rounded-xl px-5 text-sm font-bold transition disabled:opacity-50">
                     {checking ? "…" : "Apply"}
                   </button>
                 </div>
@@ -233,7 +233,7 @@ export default function CheckoutPage() {
               <div className="flex justify-between pt-1 font-serif text-2xl text-bark"><span>Total</span><span>{money(subtotal - discount + fee, cur)}</span></div>
             </div>
             {err && <p className="mt-4 rounded-xl bg-[#fbeeec] p-3 text-sm text-[#a6483f]">{err}</p>}
-            <button disabled={busy} className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] text-[15px] font-bold text-white shadow-lg shadow-[#25D366]/30 transition hover:brightness-95 active:scale-[0.98] disabled:opacity-60">
+            <button disabled={busy} className="mt-5 flex h-14 w-full items-center justify-center gap-2 btn-wa rounded-full text-[15px] font-bold shadow-lg shadow-[#25D366]/30 transition active:scale-[0.98] disabled:opacity-60">
               <WhatsAppIcon /> {busy ? "Preparing your order…" : "Send order on WhatsApp"}
             </button>
             <p className="mt-3 text-center text-xs text-moss/60">Cash on delivery or bank transfer · confirmed in chat</p>

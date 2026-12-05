@@ -5,13 +5,13 @@
   --color-cream: #ffffff;   /* page background */
   --color-paper: #f4f5f7;   /* light grey surfaces */
   --color-linen: #e4e6eb;   /* borders */
-  --color-gold: #1f2a44;    /* primary: deep navy (buttons, links) */
-  --color-honey: #f5b301;   /* brand yellow (dandelion) */
+  --color-gold: #1e2a44;    /* primary: deep navy (buttons, links) */
+  --color-honey: #f4b400;   /* brand yellow (dandelion) */
   --color-olive: #2f6fde;   /* blue accent */
   --color-moss: #2a3040;    /* body ink */
   --color-bark: #111522;    /* headings */
   --color-blush: #fde8e8;
-  --color-sale: #e03e3e;    /* sale / price red */
+  --color-sale: #e11d48;    /* sale / price red */
   --color-mint: #12a37a;
   --color-sky: #2f8fe0;
   --color-peach: #f08a4b;
@@ -111,3 +111,26 @@ body {
   100% { opacity: 0; transform: translateY(-4px); }
 }
 .delta-sup { display: inline-block; animation: deltaSup 1.8s ease-out forwards; }
+
+/* ---------- Button colour system (all pass WCAG AA contrast) ----------
+   buy    : coral  #FF6B35, dark text (6.4:1)  — Add to bag, Checkout
+   wa     : green  #25D366, dark text (9.2:1)  — anything that opens WhatsApp
+   sale   : ruby   #E11D48, white text (4.7:1) — offers only
+   signup : gold   #F4B400, navy text (7.7:1)  — newsletter / 10% off
+   nav    : navy   #1E2A44, white text (14:1)  — secondary / navigation, gold on hover */
+.btn-buy { background: #ff6b35; color: #111522; }
+.btn-buy:hover { background: #f25a22; }
+.btn-buy:disabled { background: #ffd3c2; color: #6b6f7a; }
+.btn-buy-outline { background: #fff; color: #111522; box-shadow: inset 0 0 0 2px #ff6b35; }
+.btn-buy-outline:hover { background: #ff6b35; }
+.btn-buy-outline:disabled { box-shadow: inset 0 0 0 1px var(--color-linen); color: #9aa0ab; background: #fff; }
+.btn-wa { background: #25d366; color: #0b2a17; }
+.btn-wa:hover { background: #1fc15c; }
+.btn-sale { background: #e11d48; color: #fff; }
+.btn-sale:hover { background: #be123c; }
+.btn-signup { background: #f4b400; color: #1e2a44; }
+.btn-signup:hover { background: #e3a700; }
+.btn-nav { background: #1e2a44; color: #fff; }
+.btn-nav:hover { background: #f4b400; color: #1e2a44; }
+.btn-nav-outline { background: #fff; color: #1e2a44; box-shadow: inset 0 0 0 2px #1e2a44; }
+.btn-nav-outline:hover { background: #f4b400; box-shadow: inset 0 0 0 2px #f4b400; }

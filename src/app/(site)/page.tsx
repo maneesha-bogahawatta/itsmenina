@@ -99,7 +99,7 @@ export default function Home() {
                   <TikTokIcon className="h-4 w-4" /> Watch on TikTok
                 </a>
               )}
-              <Link href="/story" className="whitespace-nowrap rounded-lg px-3 py-3.5 text-center text-[13px] sm:px-5 sm:text-sm font-bold uppercase tracking-wide text-white ring-2 ring-white/40 transition hover:bg-white/10">Our story</Link>
+              <Link href="/story" className="whitespace-nowrap rounded-lg px-3 py-3.5 text-center text-[13px] sm:px-5 sm:text-sm font-bold uppercase tracking-wide text-white ring-2 ring-white/40 transition hover:bg-honey hover:text-bark hover:ring-honey">Our story</Link>
             </div>
           </div>
           <div className="relative grid grid-cols-2 gap-3">
@@ -146,7 +146,7 @@ export default function Home() {
             ) : (
               <p className="mx-auto mt-4 max-w-lg text-moss/80">We are planning gentle collaborations with brands we adore. Are you a brand that fits Nina&apos;s world?</p>
             )}
-            <Link href="/collabs" className="mt-8 inline-block rounded-lg bg-gold px-7 py-3.5 text-sm font-bold uppercase tracking-wide text-white hover:bg-[#0f172e]">
+            <Link href="/collabs" className="btn-nav mt-8 inline-block rounded-lg px-7 py-3.5 text-sm font-bold uppercase tracking-wide transition">
               {brands.length ? "See all collabs" : "Collaborate with us"}
             </Link>
           </div>
@@ -175,7 +175,7 @@ export default function Home() {
 
       {/* NEWSLETTER */}
       <section className="mx-auto max-w-[1320px] px-4 pt-12 sm:px-6 sm:pt-20">
-        <div className="relative overflow-hidden rounded-2xl bg-honey px-5 py-10 text-center text-bark sm:px-6 sm:py-16">
+        <div className="relative overflow-hidden rounded-2xl bg-lemon px-5 py-10 text-center text-bark ring-1 ring-honey/40 sm:px-6 sm:py-16">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-bark/60">Newsletter</p>
           <h2 className="mt-2 font-serif text-[2rem] leading-tight sm:text-5xl">Sign up &amp; get 10% off</h2>
           <p className="mx-auto mt-3 max-w-md text-bark/70">Be the first to know about new arrivals, restocks and offers.</p>

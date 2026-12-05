@@ -17,7 +17,7 @@ export default function ContactPage() {
           href={plainWhatsappLink(settings, `Hi ${settings.store_name}!`)}
           target="_blank"
           rel="noreferrer"
-          className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3.5 text-sm font-bold text-white shadow-lg"
+          className="mt-6 inline-flex items-center gap-2 btn-wa rounded-full px-6 py-3.5 text-sm font-bold shadow-lg transition"
         >
           <WhatsAppIcon /> Chat on WhatsApp
         </a>

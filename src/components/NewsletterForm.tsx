@@ -30,7 +30,7 @@ export function NewsletterForm({ dark = false }: { dark?: boolean }) {
       />
       <button
         disabled={state === "sending"}
-        className={`whitespace-nowrap rounded-full px-6 py-3 text-sm font-extrabold transition hover:-translate-y-0.5 disabled:opacity-60 ${dark ? "bg-honey text-bark" : "bg-gold text-white hover:bg-[#0f172e]"}`}
+        className={`whitespace-nowrap rounded-full px-6 py-3 text-sm font-extrabold transition hover:-translate-y-0.5 disabled:opacity-60 btn-signup`}
       >
         {state === "sending" ? "Sending…" : "Get my 10% off"}
       </button>
