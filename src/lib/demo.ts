@@ -4,7 +4,7 @@ import type { Banner, Category, InfoPage, Product, Settings } from "./types";
 export const defaultSettings: Settings = {
   store_name: "itsmenina",
   tagline: "Jewellery, clothing & accessories",
-  whatsapp_number: "94770000000",
+  whatsapp_number: "94704884193",
   currency: "Rs.",
   hero_title: "New season styles",
   hero_subtitle: "Jewellery, clothing and accessories for women, men and kids. Delivered island-wide with cash on delivery.",

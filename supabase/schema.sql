@@ -9,7 +9,7 @@ create table if not exists public.settings (
   id int primary key default 1 check (id = 1),
   store_name text not null default 'itsmenina',
   tagline text default 'Jewellery, clothing & accessories',
-  whatsapp_number text default '94770000000',
+  whatsapp_number text default '94704884193',
   currency text default 'Rs.',
   hero_title text default 'New season styles',
   hero_subtitle text default 'Jewellery, clothing and accessories for women, men and kids. Delivered island-wide with cash on delivery.',

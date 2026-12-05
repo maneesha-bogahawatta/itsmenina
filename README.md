@@ -1,17 +1,16 @@
-# itsmenina 🌼
+# itsmenina
 
-A calm, dandelion-themed online shop for the fans of the Nina stories.
-Customers browse jewellery, clothes and treasures, fill a **shopping bag**, and check out
-on **WhatsApp**: the whole order, their delivery details and an order number (like `NN-1024`)
-are written for them. The order is also saved in your admin page, and customers can follow it
-on the **Track order** page.
+Online store for **itsmenina**: jewellery, clothing and accessories for women, men and kids.
+Customers fill a **shopping bag** and check out on **WhatsApp** (0704 884 193). The order, their
+delivery details and an order number (like `NN-1024`) are written for them. Every order is also saved
+in the admin page, and customers can follow it on the **Track order** page.
 
 **Everything runs on free plans:**
 
 | Part | Service | What it does |
 |------|---------|--------------|
 | Website | Next.js on **Vercel** (free) | The shop your customers see |
-| Database | **Supabase** (free) | Products, categories, leads, order taps |
+| Database | **Supabase** (free) | Products, categories, orders, leads |
 | Photos | Supabase Storage (1 GB free) | Product photos (auto-shrunk on upload) |
 | Admin login | Supabase Auth | Only you can open `/admin` |
 
@@ -19,48 +18,95 @@ Until Supabase is connected the site shows sample products, so you can preview i
 
 ---
 
-## Setup (about 20 minutes, no coding)
+# Setup guide (step by step, about 30 minutes)
 
-### 1. Create the database (Supabase)
-1. Go to <https://supabase.com>, sign up free, and click **New project**. Name it `itsmenina`, pick a strong database password (save it somewhere), and choose the region closest to you (e.g. *Mumbai* or *Singapore*).
-2. When it is ready, open **SQL Editor → New query**.
-3. Open the file [`supabase/schema.sql`](supabase/schema.sql) from this project, copy **all** of it, paste it in, and press **Run**. You should see "Success".
+You will do three things: **A.** create the database, **B.** put the site online, **C.** make yourself admin.
+Optional **D.** shows how to run it on your own computer to watch changes as they are made.
 
-### 2. Copy your two keys
-In Supabase click **Connect** (top of the page) or **Project Settings → API Keys** and copy:
-- **Project URL** (looks like `https://abcd.supabase.co`)
-- **Publishable key** (starts with `sb_publishable_`; older projects call it the *anon public* key)
+## A. Create the database (Supabase)
 
-### 3. Put the website online (Vercel)
-1. Go to <https://vercel.com>, click **Sign up → Continue with GitHub**.
-2. Click **Add New → Project**, find the `itsmenina` repository and click **Import**.
-3. Open **Environment Variables** and add:
-   - `NEXT_PUBLIC_SUPABASE_URL` = your Project URL
-   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = your Publishable key
-4. Click **Deploy**. In about a minute you get a link like `itsmenina.vercel.app` 🎉
+1. Go to <https://supabase.com> → **Start your project** → sign up (GitHub sign-in is easiest).
+2. If asked, create an **organization** (any name, Free plan).
+3. Click **New project**:
+   - **Name:** `itsmenina`
+   - **Database password:** click *Generate a password* and save it somewhere safe (you rarely need it).
+   - **Region:** *South Asia (Mumbai)* or *Southeast Asia (Singapore)*.
+   - Click **Create new project** and wait 1–2 minutes until it finishes setting up.
+4. In the left sidebar open **SQL Editor** → **New query** (or the **+** button).
+5. Open [`supabase/schema.sql`](supabase/schema.sql) on GitHub, click the **Copy raw file** button (two squares icon, top right of the file),
+   paste everything into the SQL Editor and click **Run** (bottom right). You should see *Success. No rows returned*.
+   This creates every table, the security rules, the order-number system, the photo storage bucket and the starter categories.
+   It is safe to run again later.
+6. Get your two keys: click **Connect** at the top of the page (or **Project Settings → API Keys**) and copy:
+   - **Project URL**, looks like `https://abcdefgh.supabase.co`
+   - **Publishable key**, starts with `sb_publishable_` (older projects call it the *anon public* key)
 
-### 4. Make yourself the admin
-1. Open `your-link.vercel.app/admin`, click **First time? Create your admin account**, and sign up with your email and a password. Confirm the email Supabase sends you.
-2. Back in Supabase → **SQL Editor**, run this (with your email):
+   Keep these two handy for step B. (Never share the *secret* / *service_role* key with anyone; this site does not need it.)
+
+## B. Put the website online (Vercel)
+
+1. Go to <https://vercel.com/signup> → **Continue with GitHub** and sign in as the account that owns the `itsmenina` repository.
+2. Click **Add New… → Project**. Find **itsmenina** in the list and click **Import**.
+   (If it is not listed, click *Adjust GitHub App Permissions* and give Vercel access to the repository.)
+3. Leave the framework as **Next.js**. Open **Environment Variables** and add two:
+
+   | Key | Value |
+   |-----|-------|
+   | `NEXT_PUBLIC_SUPABASE_URL` | your Project URL |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | your Publishable key |
+
+4. Click **Deploy** and wait about 1–2 minutes. You get a link like `https://itsmenina.vercel.app`. That is your live shop.
+5. From now on, every change pushed to GitHub goes live on its own about a minute later.
+
+## C. Make yourself the admin
+
+1. Open `https://YOUR-LINK.vercel.app/admin` → **First time? Create your admin account** → enter your email and a password.
+2. Open the confirmation email from Supabase and click the link.
+3. Back in Supabase → **SQL Editor** → **New query**, paste this with **your** email and click **Run**:
    ```sql
    insert into public.admins (email) values ('you@example.com');
    ```
-3. Refresh `/admin` and you're in.
-4. *(Recommended)* In Supabase → **Authentication → Sign In / Providers**, turn **off** "Allow new users to sign up", so nobody else can create accounts.
+4. Go back to `/admin`, sign in, and you are in.
+5. Lock the door: Supabase → **Authentication → Sign In / Providers** → turn **off** *Allow new users to sign up* → **Save**.
+6. In **/admin → Settings**, check the WhatsApp number (`94704884193`, already filled in), delivery fee, contact details and TikTok link.
+7. Add your shop:
+   - **Categories:** rename, reorder, add sub-categories and cover photos.
+   - **Products → + Add product:** photos, price, sale price, sizes, colours. Tick *New arrival* / *Best seller* to show it on the home page.
+   - **Banners:** 2–3 wide photos for the sliding banner on the home page.
+8. Put the shop link in your TikTok bio. 🎉
 
-### 5. Fill in your shop
-In `/admin`:
-- **Settings** → set your WhatsApp number (country code, no `+`, e.g. `94771234567`), delivery fee, contact details, TikTok link.
-- **Categories** → rename, reorder, add cover photos.
-- **Products** → **+ Add product**, add photos, price, sizes, colours. Tick *New arrival* / *Best seller* to show it on the home page rows.
-- **Banners** → add 2–3 wide photos for the sliding home banner.
+## D. (Optional) Run it on your own computer
 
-Put your shop link in your TikTok bio and you're live 🌼
+Use this to see the site on your laptop and follow progress as changes are made.
+
+1. Install **Node.js 22 LTS** from <https://nodejs.org> (download the LTS installer and click through it).
+2. Install **Git** from <https://git-scm.com/downloads> (Mac users can skip; it asks to install the first time you use it).
+3. Open **Terminal** (Mac) or **PowerShell** (Windows) and run these one by one:
+   ```bash
+   git clone https://github.com/maneesha-bogahawatta/itsmenina.git
+   cd itsmenina
+   npm install
+   ```
+4. *(Optional, to use your real database)* make a copy of `.env.example` named `.env.local` and paste in your two keys.
+   Without it you see the sample products, which is fine for previewing the design.
+5. Start it:
+   ```bash
+   npm run dev
+   ```
+   Open <http://localhost:3000> in your browser. Press `Ctrl + C` in the terminal to stop it.
+6. To get the latest changes later: stop it, run `git pull`, then `npm install` and `npm run dev` again.
+
+## Day-to-day
+
+- **Products, prices, banners, delivery fee, info pages:** change anytime in `/admin`. No code, changes show instantly.
+- **Orders:** in **/admin → Orders**, move each one through New → Confirmed → Packed → Shipped → Delivered. Customers see the status on Track order.
+- **Design changes or new features:** ask Claude; they are pushed to GitHub and go live by themselves.
+- **Supabase free projects pause after 7 days with no visits.** If that happens, open Supabase and click **Restore**. A shop with visitors stays awake.
 
 ---
 
 ## What customers get
-- Sliding home banners, New arrivals / Best sellers with For her · For him · Kids tabs, a row per department, brand collabs, promise strip
+- Sliding home banners, New arrivals / Best sellers with Women · Men · Kids tabs, a row per department, brand collabs, promise strip
 - Mega menu with categories and sub-categories, live search suggestions
 - Shop filters: department, category tree, price slider, size, colour, in stock, on offer, sorting (phones get a slide-up filter drawer)
 - Product page: photo gallery with zoom, stock ("Only 3 left"), product code, size guide popup, details table, "You may also like", "Recently viewed"
@@ -75,7 +121,7 @@ Put your shop link in your TikTok bio and you're live 🌼
 - **Banners**: the sliding photos at the top of the home page.
 - **Info pages**: edit the Size guide, Delivery & returns, FAQ, Privacy and Terms text.
 - **Products**: add / edit / delete, multiple photos, reorder photos, sale price, sizes, colours, details, product code, stock left, new arrival, best seller, sold out, hide, brand collab.
-- **Categories**: main and sub-categories, for girls, boys, kids or everyone; order and cover photos.
+- **Categories**: main and sub-categories, for women, men, kids or everyone; order and cover photos.
 - **Leads**: newsletter signups, contact messages, brand collab requests. Mark as contacted/done, download CSV.
 - **Settings**: WhatsApp number, delivery fee and free-delivery amount, announcement bar, signup popup and discount code, contact details and opening hours, social links (TikTok, Instagram, Messenger), story text.
 
@@ -83,13 +129,8 @@ Put your shop link in your TikTok bio and you're live 🌼
 Buy a domain (e.g. `itsmenina.com`, about $10/year), then in Vercel → Project → **Settings → Domains** add it and follow the two DNS steps shown.
 
 ## Growing later
-- More products / visitors: free plans cover thousands of visitors a month. Supabase free projects pause after 7 days with no visits, so the shop being visited keeps it awake.
-- Online payments, delivery tracking, or a real cart can be added later on the same stack.
+- Free plans cover thousands of visitors a month.
+- Online card payments, courier tracking and more can be added later on the same stack.
 
 ## For developers
-```bash
-cp .env.example .env.local   # fill in your keys (optional, demo mode works without)
-npm install
-npm run dev                  # http://localhost:3000
-```
-Stack: Next.js 16 (App Router), Tailwind CSS 4, Supabase JS. Data is read in the browser with the public key; Row Level Security in `supabase/schema.sql` makes everything except reading the catalog and submitting leads admin-only.
+Stack: Next.js 16 (App Router), Tailwind CSS 4, Supabase JS. Data is read in the browser with the public key; Row Level Security in `supabase/schema.sql` makes everything except reading the catalog, placing orders, tracking and submitting leads admin-only.
