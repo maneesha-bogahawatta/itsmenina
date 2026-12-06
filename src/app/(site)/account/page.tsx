@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { GoogleSignIn } from "@/components/GoogleSignIn";
+import { JOIN_EMAIL_KEY, MemberTicket } from "@/components/MembersClub";
 import { supabase } from "@/lib/supabase";
 import { firstName, safeNext, useAuth, type Profile } from "@/lib/auth";
 import { useStore } from "@/lib/store";
@@ -72,6 +73,17 @@ function SignedOut({ next }: { next: string | null }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [sent, setSent] = useState("");
+  // Came from the homepage "join" box: open on Create account, with their email filled in.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("mode") !== "signup") return;
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setMode("signup");
+    try {
+      const saved = sessionStorage.getItem(JOIN_EMAIL_KEY);
+      if (saved) { setEmail(saved); sessionStorage.removeItem(JOIN_EMAIL_KEY); }
+    } catch { /* ignore */ }
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
   const back = () => `${window.location.origin}/account${next ? `?next=${encodeURIComponent(next)}` : ""}`;
 
   const social = async (provider: "google" | "facebook") => {
@@ -291,6 +303,17 @@ function SignedIn({ next }: { next: string | null }) {
 
       {!accountsReady && (
         <p className="mt-6 rounded-xl bg-[#fff7ed] p-4 text-sm text-[#9a3412]">Accounts are still being set up. You&apos;re signed in, but saving details and seeing orders will work once the store finishes its update.</p>
+      )}
+
+      {settings.discount_code && (
+        <section className="mt-8 grid items-center gap-6 rounded-2xl bg-lemon p-6 ring-1 ring-honey/40 sm:grid-cols-[1fr_auto] sm:p-8">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-bark/60">Member perk</p>
+            <h2 className="mt-1 font-serif text-2xl text-bark sm:text-3xl">Your 10% off code</h2>
+            <p className="mt-2 max-w-sm text-sm text-moss/75">Add this code at checkout while signed in to save 10%.</p>
+          </div>
+          <div className="w-[300px] max-w-full justify-self-center"><MemberTicket code={settings.discount_code} locked={false} /></div>
+        </section>
       )}
 
       <div className="mt-8 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">

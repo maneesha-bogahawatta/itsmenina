@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { DEPARTMENTS, aboutText, inDepartment, useStore } from "@/lib/store";
-import { NewsletterForm } from "@/components/NewsletterForm";
+import { MembersClub } from "@/components/MembersClub";
 import { TikTokIcon } from "@/components/Icons";
 import { SectionTitle } from "@/components/SectionTitle";
 import { HeroSlider } from "@/components/HeroSlider";
@@ -173,13 +173,10 @@ export default function Home() {
 
       <RecentlyViewed />
 
-      {/* NEWSLETTER */}
+      {/* MEMBERS CLUB */}
       <section className="mx-auto max-w-[1320px] px-4 pt-12 sm:px-6 sm:pt-20">
-        <div className="relative overflow-hidden rounded-2xl bg-lemon px-5 py-10 text-center text-bark ring-1 ring-honey/40 sm:px-6 sm:py-16">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-bark/60">Newsletter</p>
-          <h2 className="mt-2 font-serif text-[2rem] leading-tight sm:text-5xl">Sign up &amp; get 10% off</h2>
-          <p className="mx-auto mt-3 max-w-md text-bark/70">Be the first to know about new arrivals, restocks and offers.</p>
-          <div className="mt-7 flex justify-center"><NewsletterForm /></div>
+        <div className="relative overflow-hidden rounded-2xl bg-lemon px-5 py-10 text-bark ring-1 ring-honey/40 sm:px-10 sm:py-14 lg:px-16">
+          <MembersClub />
         </div>
       </section>
     </>
