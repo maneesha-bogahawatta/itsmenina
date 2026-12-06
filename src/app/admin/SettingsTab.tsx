@@ -58,6 +58,11 @@ export function SettingsTab({ data, reload }: { data: AdminData; reload: () => P
           <>
             <p className="text-xs text-moss/60">Email sign-in is always on. Switch these on only after setting them up in Supabase (see the setup guide), or the buttons won&apos;t work.</p>
             <Toggle checked={!!s.auth_google} onChange={(v) => setS({ ...s, auth_google: v })} label="Show “Continue with Google”" />
+            {"google_client_id" in s && (
+              <Field label="Google Client ID" hint="optional, makes Google show your shop instead of supabase.co">
+                <input className={inputCls} value={s.google_client_id ?? ""} onChange={set("google_client_id")} placeholder="1234…apps.googleusercontent.com" />
+              </Field>
+            )}
             <Toggle checked={!!s.auth_facebook} onChange={(v) => setS({ ...s, auth_facebook: v })} label="Show “Continue with Facebook”" />
           </>
         ) : (

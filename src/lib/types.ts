@@ -25,6 +25,7 @@ export type Settings = {
   discount_code: string | null;
   auth_google?: boolean | null;
   auth_facebook?: boolean | null;
+  google_client_id?: string | null;
 };
 
 export type Banner = {

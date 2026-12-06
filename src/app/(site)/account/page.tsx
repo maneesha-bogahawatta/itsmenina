@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { GoogleSignIn } from "@/components/GoogleSignIn";
 import { supabase } from "@/lib/supabase";
 import { firstName, safeNext, useAuth, type Profile } from "@/lib/auth";
 import { useStore } from "@/lib/store";
@@ -78,6 +79,9 @@ function SignedOut({ next }: { next: string | null }) {
     const { error } = await supabase!.auth.signInWithOAuth({ provider, options: { redirectTo: back() } });
     if (error) setErr(niceError(error.message));
   };
+
+  const afterSocial = useCallback(() => { if (next) router.push(next); }, [next, router]);
+  const socialError = useCallback((m: string) => setErr(niceError(m)), []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -156,7 +160,10 @@ function SignedOut({ next }: { next: string | null }) {
 
             {mode !== "forgot" && anySocial && (
               <div className="mt-5 space-y-2.5">
-                {settings.auth_google && (
+                {settings.auth_google && settings.google_client_id?.trim() && (
+                  <GoogleSignIn clientId={settings.google_client_id.trim()} onDone={afterSocial} onError={socialError} />
+                )}
+                {settings.auth_google && !settings.google_client_id?.trim() && (
                   <button onClick={() => social("google")} className="flex h-12 w-full items-center justify-center gap-3 rounded-xl bg-white text-sm font-semibold text-bark ring-1 ring-linen transition hover:bg-paper">
                     <GoogleIcon /> Continue with Google
                   </button>
