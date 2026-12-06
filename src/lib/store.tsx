@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { supabase } from "./supabase";
-import { defaultSettings, demoBanners, demoCategories, demoPages, demoProducts } from "./demo";
+import { defaultSettings, demoOnlySettings, demoBanners, demoCategories, demoPages, demoProducts } from "./demo";
 import type { Banner, CartItem, Category, InfoPage, Product, Settings } from "./types";
 
 export const DEPARTMENTS = [
@@ -53,7 +53,7 @@ export function normaliseProduct(x: Product): Product {
 }
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [settings, setSettings] = useState<Settings>(defaultSettings);
+  const [settings, setSettings] = useState<Settings>(supabase ? defaultSettings : { ...defaultSettings, ...demoOnlySettings });
   const [categories, setCategories] = useState<Category[]>(supabase ? [] : demoCategories);
   const [products, setProducts] = useState<Product[]>(supabase ? [] : demoProducts);
   const [banners, setBanners] = useState<Banner[]>(supabase ? [] : demoBanners);
@@ -239,6 +239,9 @@ export async function placeOrder(input: {
   notes: string;
   items: CartItem[];
   coupon?: string | null;
+  /** Only sent once the payments update (08 SQL) is installed. */
+  payment?: "cod" | "bank" | null;
+  slip?: string | null;
 }): Promise<{ data: PlacedOrder | null; error: string | null }> {
   if (!supabase) {
     await new Promise((r) => setTimeout(r, 600));
@@ -253,6 +256,7 @@ export async function placeOrder(input: {
     p_items: input.items.map((i) => ({ product_id: i.product_id, qty: i.qty, size: i.size ?? null, color: i.color ?? null })),
     // Only sent when a code is used, so ordering keeps working even before the coupon SQL is installed.
     ...(input.coupon ? { p_coupon: input.coupon } : {}),
+    ...(input.payment ? { p_payment: input.payment, p_slip: input.slip ?? null } : {}),
   });
   if (error) return { data: null, error: error.message };
   const row = Array.isArray(data) ? data[0] : data;
@@ -260,6 +264,57 @@ export async function placeOrder(input: {
     data: { order_no: row.order_no, total: Number(row.total), delivery_fee: Number(row.delivery_fee), discount: Number(row.discount ?? 0) },
     error: null,
   };
+}
+
+export const SLIP_BUCKET = "payment-slips";
+const SLIP_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "application/pdf": "pdf",
+};
+const SLIP_MAX = 5 * 1024 * 1024;
+
+/** Phone photos are often 3-8 MB: shrink big JPG/PNG/WebP photos before upload (keeps slips readable). */
+async function shrinkPhoto(file: File): Promise<File> {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 1.5 * 1024 * 1024) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+    return blob && blob.size < file.size ? new File([blob], "slip.jpg", { type: "image/jpeg" }) : file;
+  } catch {
+    return file;
+  }
+}
+
+/** Uploads a payment slip to private storage. Returns its path (only admins can open it). */
+export async function uploadSlip(original: File): Promise<{ path: string | null; error: string | null }> {
+  // Some phones leave the type empty for HEIC photos.
+  const type = original.type || (/\.hei[cf]$/i.test(original.name) ? "image/heic" : "");
+  if (!SLIP_TYPES[type]) return { path: null, error: "Please upload a photo (JPG, PNG, HEIC) or a PDF of your slip." };
+  const file = type === original.type ? await shrinkPhoto(original) : original;
+  if (file.size > SLIP_MAX) return { path: null, error: "This file is too big. Please upload a file under 5 MB, or a screenshot." };
+  const ext = SLIP_TYPES[file.type || type];
+  const path = `slips/${crypto.randomUUID()}.${ext}`;
+  if (!supabase) {
+    await new Promise((r) => setTimeout(r, 700));
+    return { path, error: null };
+  }
+  const { error } = await supabase.storage.from(SLIP_BUCKET).upload(path, file, { upsert: false, contentType: file.type || type, cacheControl: "3600" });
+  if (error) return { path: null, error: /bucket not found/i.test(error.message) ? "Slip upload is not switched on yet. Please contact us on WhatsApp." : "Upload failed. Please check your connection and try again." };
+  return { path, error: null };
+}
+
+/** Admin: removes slip files waiting in the clean-up list (files can only be deleted through Storage). */
+export async function emptySlipTrash() {
+  if (!supabase) return;
+  const { data } = await supabase.from("slip_trash").select("path").limit(100);
+  const paths = (data ?? []).map((r: { path: string }) => r.path);
+  if (!paths.length) return;
+  const { error } = await supabase.storage.from(SLIP_BUCKET).remove(paths);
+  if (!error) await supabase.from("slip_trash").delete().in("path", paths);
 }
 
 export type CouponPreview = { code: string; discount: number; label: string };

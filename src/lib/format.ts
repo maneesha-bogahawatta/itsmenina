@@ -63,6 +63,7 @@ export function orderWhatsappText(
   subtotal: number,
   deliveryFee: number,
   coupon?: { code: string; discount: number; label?: string } | null,
+  payment?: "cod" | "bank" | null,
 ) {
   const discount = coupon?.discount ?? 0;
   const cur = settings.currency ?? "Rs.";
@@ -100,7 +101,14 @@ export function orderWhatsappText(
     `City: ${order.city}`,
   ];
   if (order.notes.trim()) out.push(`Note: ${order.notes.trim()}`);
-  out.push(``, `Payment: cash on delivery or bank transfer`, `Track this order: ${siteUrl()}/track-order`);
+  const total = m(subtotal - discount + deliveryFee);
+  const pay =
+    payment === "bank"
+      ? [`*Payment: Bank deposit*`, `I've paid ${total} and uploaded my payment slip with this order. Please confirm when you receive it.`]
+      : payment === "cod"
+        ? [`*Payment: Cash on delivery*`, `I'll pay ${total} when my parcel arrives.`]
+        : [`Payment: cash on delivery or bank transfer`];
+  out.push(``, ...pay, ``, `Track this order: ${siteUrl()}/track-order`);
   return out.join("\n");
 }
 

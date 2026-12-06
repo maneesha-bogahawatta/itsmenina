@@ -6,7 +6,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { DandelionMark } from "@/components/Dandelion";
 import type { Banner, Category, Coupon, InfoPage, Lead, Order, OrderClick, Product, Settings } from "@/lib/types";
-import { normaliseProduct } from "@/lib/store";
+import { normaliseProduct, emptySlipTrash } from "@/lib/store";
 import { BannersTab } from "./BannersTab";
 import { PagesTab } from "./PagesTab";
 import { Btn, Card, Field, inputCls } from "./ui";
@@ -142,6 +142,8 @@ function Dashboard({ email }: { email: string }) {
       pages: (pg.data ?? []) as InfoPage[],
     });
     setLoading(false);
+    // Remove payment slip files that are due for deletion (privacy clean-up).
+    emptySlipTrash().catch(() => {});
   }, []);
 
   useEffect(() => {

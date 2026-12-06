@@ -12,6 +12,8 @@ import { Sparkle } from "@/components/Sparkle";
 import { WhatsAppIcon } from "@/components/Icons";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { PaymentPicker, paymentMethods, type Slip } from "@/components/PaymentPicker";
+import type { PaymentMethod } from "@/lib/types";
 
 const supabaseConnected = !!supabase;
 
@@ -53,6 +55,15 @@ export default function CheckoutPage() {
   const cur = settings.currency ?? "Rs.";
   const fee = deliveryFor(settings, subtotal);
   const discount = coupon ? Math.min(coupon.discount, subtotal) : 0;
+  const total = subtotal - discount + fee;
+
+  // Payment: methods come from the admin settings. One method = chosen for them.
+  const methods = paymentMethods(settings);
+  const paymentsOn = settings.cod_enabled !== undefined;
+  const [pickedMethod, setPickedMethod] = useState<PaymentMethod | null>(null);
+  const method: PaymentMethod | null = methods.length === 1 ? methods[0] : pickedMethod && methods.includes(pickedMethod) ? pickedMethod : null;
+  const [slip, setSlip] = useState<Slip | null>(null);
+  const payBlock = !paymentsOn ? "" : !methods.length ? "paused" : !method ? "Choose how you want to pay" : method === "bank" && !slip ? "Upload your payment slip to continue" : "";
 
   // The bag changed after a code was applied: check it again so the discount stays right.
   const bagKey = lines.map((l) => `${l.key}:${l.qty}`).join("|");
@@ -112,10 +123,17 @@ export default function CheckoutPage() {
     e.preventDefault();
     setErr("");
     if (cleanPhone(form.phone).length < 9) return setErr("Please enter a phone number we can reach you on.");
+    if (payBlock) return setErr(payBlock === "paused" ? "Online ordering is paused right now." : `${payBlock}.`);
     setBusy(true);
-    const { data, error } = await placeOrder({ ...form, items: lines, coupon: coupon?.code ?? null });
+    const { data, error } = await placeOrder({
+      ...form,
+      items: lines,
+      coupon: coupon?.code ?? null,
+      ...(paymentsOn && method ? { payment: method, slip: method === "bank" ? slip?.path ?? null : null } : {}),
+    });
     setBusy(false);
     if (error || !data) {
+      if (/slip/i.test(error ?? "")) setSlip(null);
       if (coupon && /code/i.test(error ?? "")) {
         setCoupon(null);
         setCouponErr(error ?? "");
@@ -131,6 +149,7 @@ export default function CheckoutPage() {
       subtotal,
       supabaseConnected ? data.delivery_fee : fee,
       coupon ? { code: coupon.code, discount: realDiscount, label: coupon.label } : null,
+      paymentsOn ? method : null,
     );
     const link = `https://wa.me/${cleanPhone(settings.whatsapp_number)}?text=${encodeURIComponent(text)}`;
     // Fill any blanks in the customer's saved details for next time.
@@ -183,7 +202,7 @@ export default function CheckoutPage() {
   return (
     <div className="mx-auto max-w-[1320px] px-4 pt-8 sm:px-6">
       <h1 className="font-serif text-5xl text-bark">Checkout</h1>
-      <p className="mt-1 text-moss/70">No payment here. We confirm your order and payment with you on WhatsApp.</p>
+      <p className="mt-1 text-moss/70">{paymentsOn ? "Choose how to pay, then send your order on WhatsApp. We confirm everything in the chat." : "No payment here. We confirm your order and payment with you on WhatsApp."}</p>
 
       <form onSubmit={submit} className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[1.2fr_1fr]">
         <div className="space-y-6">
@@ -206,6 +225,7 @@ export default function CheckoutPage() {
               </label>
             </div>
           </section>
+          <PaymentPicker settings={settings} total={total} method={method} onMethod={setPickedMethod} slip={slip} onSlip={setSlip} />
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
@@ -269,13 +289,16 @@ export default function CheckoutPage() {
                 <div className="flex justify-between text-[#1d9b50]"><span>Coupon {coupon?.code}</span><span>−{money(discount, cur)}</span></div>
               )}
               <div className="flex justify-between"><span>Delivery</span><span>{fee ? money(fee, cur) : "Free"}</span></div>
-              <div className="flex justify-between pt-1 font-serif text-2xl text-bark"><span>Total</span><span>{money(subtotal - discount + fee, cur)}</span></div>
+              <div className="flex justify-between pt-1 font-serif text-2xl text-bark"><span>Total</span><span>{money(total, cur)}</span></div>
+              {paymentsOn && method && (
+                <div className="flex justify-between text-xs text-moss/70"><span>Payment</span><span className="font-semibold">{method === "bank" ? (slip ? "Bank deposit · slip uploaded ✓" : "Bank deposit · slip needed") : "Cash on delivery"}</span></div>
+              )}
             </div>
             {err && <p className="mt-4 rounded-xl bg-[#fbeeec] p-3 text-sm text-[#a6483f]">{err}</p>}
-            <button disabled={busy} className="mt-5 flex h-14 w-full items-center justify-center gap-2 btn-wa rounded-full text-[15px] font-bold shadow-lg shadow-[#25D366]/30 transition active:scale-[0.98] disabled:opacity-60">
-              <WhatsAppIcon /> {busy ? "Preparing your order…" : "Send order on WhatsApp"}
+            <button disabled={busy || !!payBlock} className="mt-5 flex h-14 w-full items-center justify-center gap-2 btn-wa rounded-full text-[15px] font-bold shadow-lg shadow-[#25D366]/30 transition active:scale-[0.98] disabled:opacity-60">
+              <WhatsAppIcon /> {busy ? "Preparing your order…" : payBlock && payBlock !== "paused" ? payBlock : "Send order on WhatsApp"}
             </button>
-            <p className="mt-3 text-center text-xs text-moss/60">Cash on delivery or bank transfer · confirmed in chat</p>
+            <p className="mt-3 text-center text-xs text-moss/60">{method === "bank" ? "Bank deposit · we check your slip and confirm in chat" : method === "cod" ? "Cash on delivery · confirmed in chat" : "Cash on delivery or bank deposit · confirmed in chat"}</p>
             <p className="mt-2 text-center text-[11px] leading-snug text-moss/55">By placing your order you agree to our <Link href="/info/terms" className="underline">Terms</Link> and <Link href="/info/privacy" className="underline">Privacy policy</Link>. We use your details only to deliver your order.</p>
           </div>
         </aside>

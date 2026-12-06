@@ -48,6 +48,27 @@ export function SettingsTab({ data, reload }: { data: AdminData; reload: () => P
           <Field label="Free delivery over" hint="empty = never"><input className={inputCls} inputMode="decimal" value={s.free_delivery_over ?? ""} onChange={(e) => setS({ ...s, free_delivery_over: e.target.value === "" ? null : Number(e.target.value) })} /></Field>
         </div>
         <Field label="Top announcement bar" hint="leave empty to hide"><input className={inputCls} value={s.announcement ?? ""} onChange={set("announcement")} /></Field>
+        <h3 className="pt-2 font-serif text-2xl text-bark">Payments</h3>
+        {"cod_enabled" in s ? (
+          <>
+            <Toggle checked={!!s.cod_enabled} onChange={(v) => setS({ ...s, cod_enabled: v })} label="Accept cash on delivery (COD)" />
+            <Toggle checked={!!s.bank_enabled} onChange={(v) => setS({ ...s, bank_enabled: v })} label="Accept bank deposit (customer uploads the slip)" />
+            {s.bank_enabled && (
+              <div className="grid gap-3 rounded-xl bg-paper p-3 sm:grid-cols-2">
+                <Field label="Bank"><input className={inputCls} value={s.bank_name ?? ""} onChange={set("bank_name")} placeholder="e.g. Commercial Bank" /></Field>
+                <Field label="Branch"><input className={inputCls} value={s.bank_branch ?? ""} onChange={set("bank_branch")} placeholder="e.g. Malabe" /></Field>
+                <Field label="Account name"><input className={inputCls} value={s.bank_account_name ?? ""} onChange={set("bank_account_name")} /></Field>
+                <Field label="Account number" hint="required"><input className={inputCls} value={s.bank_account_no ?? ""} onChange={set("bank_account_no")} /></Field>
+                <p className="text-xs text-moss/60 sm:col-span-2">Customers see these details at checkout when they choose bank deposit.</p>
+              </div>
+            )}
+            {!s.cod_enabled && !(s.bank_enabled && s.bank_account_no) && (
+              <p className="rounded-xl bg-[#fbeeec] p-3 text-xs font-medium text-[#a6483f]">With no payment method on, customers can&apos;t place orders. Turn on at least one (bank deposit needs an account number).</p>
+            )}
+          </>
+        ) : (
+          <p className="text-xs text-moss/60">Run <code>supabase/updates/08_payments.sql</code> in Supabase to turn on payment choices (COD and bank deposit).</p>
+        )}
         <h3 className="pt-2 font-serif text-2xl text-bark">Signup popup</h3>
         <Toggle checked={!!s.popup_enabled} onChange={(v) => setS({ ...s, popup_enabled: v })} label="Show the popup to new visitors" />
         <Field label="Popup title"><input className={inputCls} value={s.popup_title ?? ""} onChange={set("popup_title")} /></Field>

@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { cleanPhone, money } from "@/lib/format";
-import type { Order, OrderStatus } from "@/lib/types";
+import type { Order, OrderStatus, PaymentStatus } from "@/lib/types";
+import { SLIP_BUCKET } from "@/lib/store";
 import type { AdminData } from "./page";
 import { Btn, Card, downloadCsv, inputCls, timeAgo } from "./ui";
 
@@ -15,6 +16,45 @@ export const STATUSES: { key: OrderStatus; label: string; cls: string }[] = [
   { key: "delivered", label: "Delivered", cls: "bg-[#d9ecd9] text-[#2f6a35]" },
   { key: "cancelled", label: "Cancelled", cls: "bg-[#f3dcd8] text-[#8a3a31]" },
 ];
+
+export const PAY_STATUS: Record<PaymentStatus, { label: string; cls: string }> = {
+  unpaid: { label: "Not paid yet", cls: "bg-paper text-moss/70" },
+  checking: { label: "Check slip", cls: "bg-[#fef3c7] text-[#92400e]" },
+  paid: { label: "Paid", cls: "bg-[#d9ecd9] text-[#2f6a35]" },
+  problem: { label: "Slip problem", cls: "bg-[#f3dcd8] text-[#8a3a31]" },
+};
+
+/** Opens a private slip with a short-lived link (only admins can create one). */
+async function slipUrl(path: string) {
+  const { data } = await supabase!.storage.from(SLIP_BUCKET).createSignedUrl(path, 300);
+  return data?.signedUrl ?? null;
+}
+
+function SlipPreview({ path }: { path: string }) {
+  const [url, setUrl] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    slipUrl(path).then((u) => { if (alive) setUrl(u); });
+    return () => { alive = false; };
+  }, [path]);
+  const pdf = path.endsWith(".pdf");
+  const heic = /\.hei[cf]$/.test(path);
+  if (url === undefined) return <div className="h-40 animate-pulse rounded-xl bg-paper" />;
+  if (!url) return <p className="text-xs text-sale">Could not open the slip. It may have been deleted.</p>;
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="group block">
+      {pdf || heic ? (
+        <span className="flex items-center gap-2 rounded-xl bg-paper p-3 text-sm font-semibold text-gold underline">📄 Open slip ({pdf ? "PDF" : "HEIC photo"}) ↗</span>
+      ) : (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={url} alt="Payment slip" className="max-h-72 w-full rounded-xl bg-paper object-contain ring-1 ring-linen" />
+          <span className="mt-1 block text-xs font-semibold text-gold group-hover:underline">Open full size ↗</span>
+        </>
+      )}
+    </a>
+  );
+}
 
 export function OrdersTab({
   data,
@@ -31,11 +71,14 @@ export function OrdersTab({
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [view, setView] = useState<"orders" | "taps">("orders");
+  const [slipsOnly, setSlipsOnly] = useState(false);
+  const toCheck = data.orders.filter((o) => o.payment_status === "checking").length;
   const cur = data.settings?.currency ?? "Rs.";
 
   const list = data.orders.filter(
     (o) =>
       (!filter || o.status === filter) &&
+      (!slipsOnly || o.payment_status === "checking") &&
       (!q || [o.order_no, o.customer_name, o.phone, o.city].join(" ").toLowerCase().includes(q.toLowerCase())),
   );
 
@@ -62,6 +105,17 @@ export function OrdersTab({
     }
     reload();
   };
+  const setPayment = async (o: Order, to: PaymentStatus) => {
+    if (o.payment_status === to) return;
+    const from = o.payment_status;
+    patchOrder(o.id, { payment_status: to });
+    flash(`${o.order_no}: ${PAY_STATUS[to].label}`);
+    const { error } = await supabase!.from("orders").update({ payment_status: to, updated_at: new Date().toISOString() }).eq("id", o.id);
+    if (error) {
+      patchOrder(o.id, { payment_status: from });
+      flash(`Could not update ${o.order_no}. Please try again.`, true, 3500);
+    }
+  };
   const saveNote = async (o: Order, admin_note: string) => {
     await supabase!.from("orders").update({ admin_note }).eq("id", o.id);
   };
@@ -83,6 +137,8 @@ export function OrdersTab({
         coupon: o.discount_code ?? "",
         discount: o.discount,
         total: o.total,
+        payment: o.payment_method === "bank" ? "Bank deposit" : o.payment_method === "cod" ? "Cash on delivery" : "",
+        payment_status: o.payment_status ? PAY_STATUS[o.payment_status].label : "",
         notes: o.notes,
       })),
     );
@@ -100,6 +156,11 @@ export function OrdersTab({
         <>
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="no-scrollbar flex gap-2 overflow-x-auto">
+              {toCheck > 0 || slipsOnly ? (
+                <button onClick={() => setSlipsOnly(!slipsOnly)} className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold ${slipsOnly ? "bg-[#92400e] text-white" : "bg-[#fef3c7] text-[#92400e] ring-1 ring-[#fcd34d]"}`}>
+                  🏦 Slips to check ({toCheck})
+                </button>
+              ) : null}
               <Chip active={!filter} onClick={() => setFilter("")}>All</Chip>
               {STATUSES.map((s) => (
                 <Chip key={s.key} active={filter === s.key} onClick={() => setFilter(s.key)}>
@@ -131,6 +192,11 @@ export function OrdersTab({
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-serif text-lg text-bark">{o.order_no}</span>
                         <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${st.cls}`}>{st.label}</span>
+                        {o.payment_method && (
+                          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${o.payment_method === "bank" ? PAY_STATUS[o.payment_status ?? "checking"].cls : o.payment_status === "paid" ? PAY_STATUS.paid.cls : "bg-paper text-moss/70"}`}>
+                            {o.payment_method === "bank" ? `🏦 Bank · ${PAY_STATUS[o.payment_status ?? "checking"].label}` : `💵 COD${o.payment_status === "paid" ? " · Paid" : ""}`}
+                          </span>
+                        )}
                         <span className="text-xs text-moss/50">{timeAgo(o.created_at)}</span>
                       </div>
                       <p className="truncate text-sm text-moss/80">{o.customer_name} · {o.city} · {o.items.reduce((s, i) => s + i.qty, 0)} items</p>
@@ -167,6 +233,28 @@ export function OrdersTab({
                           </p>
                           <p className="whitespace-pre-line text-moss/80">{[o.address, o.city].filter(Boolean).join(", ")}</p>
                           {o.notes && <p className="rounded-xl bg-cream p-2.5 text-moss">“{o.notes}”</p>}
+                          {o.payment_method && (
+                            <div className="rounded-xl bg-paper p-3">
+                              <p className="text-xs font-semibold uppercase tracking-wider text-moss/60">Payment</p>
+                              <p className="mt-0.5 font-semibold text-bark">
+                                {o.payment_method === "bank" ? "🏦 Bank deposit" : "💵 Cash on delivery"} · <span className="font-normal">{PAY_STATUS[o.payment_status ?? "unpaid"].label}</span>
+                                {o.paid_at && <span className="text-xs font-normal text-moss/60"> ({new Date(o.paid_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })})</span>}
+                              </p>
+                              {o.payment_method === "bank" && (
+                                <div className="mt-2">
+                                  {o.payment_slip ? <SlipPreview path={o.payment_slip} /> : <p className="text-xs text-moss/60">The slip has been deleted (privacy clean-up).</p>}
+                                  <p className="mt-2 text-xs text-moss/60">Check the amount <b>{money(o.total, cur)}</b> reached your account before confirming.</p>
+                                </div>
+                              )}
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                {(o.payment_method === "bank" ? (["checking", "paid", "problem"] as PaymentStatus[]) : (["unpaid", "paid"] as PaymentStatus[])).map((k) => (
+                                  <button key={k} onClick={() => setPayment(o, k)} className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${o.payment_status === k ? PAY_STATUS[k].cls + " ring-2 ring-moss/30" : "bg-white text-moss/60 hover:text-moss"}`}>
+                                    {k === "paid" ? (o.payment_method === "bank" ? "✓ Payment received" : "✓ Cash received") : k === "problem" ? "Problem with slip" : PAY_STATUS[k].label}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                           <textarea defaultValue={o.admin_note ?? ""} onBlur={(e) => saveNote(o, e.target.value)} placeholder="Private note (tracking number, payment received…)" className={`${inputCls} min-h-16`} />
                         </div>
                       </div>

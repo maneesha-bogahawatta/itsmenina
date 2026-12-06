@@ -15,7 +15,7 @@ const STEPS: { key: OrderStatus; label: string }[] = [
   { key: "delivered", label: "Delivered" },
 ];
 
-type Result = { order_no: string; status: OrderStatus; items: OrderLine[]; total: number; discount?: number; created_at: string; updated_at: string };
+type Result = { order_no: string; status: OrderStatus; items: OrderLine[]; total: number; discount?: number; created_at: string; updated_at: string; payment_method?: string | null; payment_status?: string | null };
 
 export default function TrackOrderPage() {
   const { settings } = useStore();
@@ -91,6 +91,14 @@ export default function TrackOrderPage() {
             <p className="mt-3 text-right text-sm text-[#1d9b50]">Coupon discount −{money(Number(res.discount), settings.currency ?? "Rs.")}</p>
           )}
           <p className="mt-1 text-right font-serif text-xl text-bark">Total {money(res.total, settings.currency ?? "Rs.")}</p>
+          {res.payment_method && (
+            <p className="mt-1 text-right text-sm text-moss/75">
+              {res.payment_method === "bank" ? "Bank deposit" : "Cash on delivery"} ·{" "}
+              <b className={res.payment_status === "paid" ? "text-[#1d9b50]" : res.payment_status === "problem" ? "text-sale" : "text-bark"}>
+                {res.payment_status === "paid" ? "Paid ✓" : res.payment_status === "checking" ? "Checking your slip" : res.payment_status === "problem" ? "Problem with slip, we'll message you" : "Pay on delivery"}
+              </b>
+            </p>
+          )}
           <a href={plainWhatsappLink(settings, `Hi! A question about my order ${res.order_no}`)} target="_blank" rel="noreferrer" className="mt-5 flex items-center justify-center gap-2 btn-wa rounded-full py-3 text-sm font-bold transition">
             <WhatsAppIcon /> Ask about this order
           </a>

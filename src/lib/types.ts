@@ -27,6 +27,13 @@ export type Settings = {
   auth_facebook?: boolean | null;
   google_client_id?: string | null;
   privacy_version?: string | null;
+  /** Payments (08 SQL). Undefined until that update is installed. */
+  cod_enabled?: boolean;
+  bank_enabled?: boolean;
+  bank_name?: string | null;
+  bank_branch?: string | null;
+  bank_account_name?: string | null;
+  bank_account_no?: string | null;
 };
 
 export type Banner = {
@@ -54,6 +61,9 @@ export type OrderStatus = "new" | "confirmed" | "packed" | "shipped" | "delivere
 
 export type OrderLine = { product_id: string; name: string; sku: string | null; price: number; qty: number; size?: string | null; color?: string | null };
 
+export type PaymentMethod = "cod" | "bank";
+export type PaymentStatus = "unpaid" | "checking" | "paid" | "problem";
+
 export type Order = {
   id: string;
   order_no: string;
@@ -69,6 +79,10 @@ export type Order = {
   discount_code: string | null;
   coupon_id: string | null;
   user_id?: string | null;
+  payment_method?: PaymentMethod;
+  payment_status?: PaymentStatus;
+  payment_slip?: string | null;
+  paid_at?: string | null;
   total: number;
   status: OrderStatus;
   admin_note: string | null;
