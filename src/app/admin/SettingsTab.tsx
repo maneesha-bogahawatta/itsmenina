@@ -68,6 +68,15 @@ export function SettingsTab({ data, reload }: { data: AdminData; reload: () => P
         ) : (
           <p className="text-xs text-moss/60">Run <code>supabase/updates/04_customer_accounts.sql</code> in Supabase to turn on customer accounts.</p>
         )}
+        <h3 className="pt-2 font-serif text-2xl text-bark">Privacy</h3>
+        {"privacy_version" in s ? (
+          <Field label="Privacy policy version" hint="change it (e.g. 1.0 → 1.1) after editing the policy, and everyone is asked to agree again">
+            <input className={inputCls} value={s.privacy_version ?? ""} onChange={set("privacy_version")} placeholder="1.0" />
+          </Field>
+        ) : (
+          <p className="text-xs text-moss/60">Run <code>supabase/updates/07_privacy.sql</code> in Supabase to turn on privacy records.</p>
+        )}
+        <p className="text-xs text-moss/60">Edit the policy text in Info pages → Privacy policy.</p>
         <h3 className="pt-2 font-serif text-2xl text-bark">Contact details</h3>
         <Field label="Phone"><input className={inputCls} value={s.contact_phone ?? ""} onChange={set("contact_phone")} /></Field>
         <Field label="Email"><input className={inputCls} value={s.contact_email ?? ""} onChange={set("contact_email")} /></Field>

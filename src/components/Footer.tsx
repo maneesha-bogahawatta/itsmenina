@@ -71,6 +71,7 @@ export function Footer() {
             <FLink href="/info/faq">FAQ</FLink>
             <FLink href="/how-to-order">How to order</FLink>
             <FLink href="/favourites">My favourites</FLink>
+            <FLink href="/info/privacy">Privacy policy</FLink>
           </Col>
           <Col title="Say hello" wide>
             <FLink href="/story">Nina&apos;s story</FLink>

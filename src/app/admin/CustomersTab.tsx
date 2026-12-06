@@ -1,14 +1,42 @@
 "use client";
 
 import { useState } from "react";
+import { supabase } from "@/lib/supabase";
+import type { Profile } from "@/lib/auth";
 import { money } from "@/lib/format";
 import type { AdminData } from "./page";
 import { Btn, Card, downloadCsv, timeAgo } from "./ui";
 
-export function CustomersTab({ data }: { data: AdminData }) {
+export function CustomersTab({ data, reload }: { data: AdminData; reload: () => Promise<void> }) {
   const [q, setQ] = useState("");
   const [onlyUpdates, setOnlyUpdates] = useState(false);
   const cur = data.settings?.currency ?? "Rs.";
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const exportOne = (c: Profile) => {
+    const phoneKey = (c.phone ?? "").replace(/\D/g, "").slice(-9);
+    const out = {
+      exported_at: new Date().toISOString(),
+      profile: c,
+      orders: data.orders.filter((o) => o.user_id === c.id),
+      messages: data.leads.filter((l) => (c.email && l.email?.toLowerCase() === c.email.toLowerCase()) || (phoneKey.length === 9 && (l.phone ?? "").replace(/\D/g, "").endsWith(phoneKey))),
+    };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+    a.download = `customer-data-${(c.email ?? c.id).replace(/[^a-z0-9]+/gi, "-")}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  const eraseOne = async (c: Profile) => {
+    const typed = prompt(`Delete all data for ${c.full_name || c.email}?\n\nThis deletes their account, saved details and messages. Their orders stay for accounting but without name, phone or address. This can't be undone.\n\nType DELETE to confirm.`);
+    if (typed?.trim().toUpperCase() !== "DELETE") return;
+    setBusyId(c.id);
+    const { error } = await supabase!.rpc("admin_delete_customer", { p_user: c.id });
+    setBusyId(null);
+    if (error) return alert(/function|schema cache/i.test(error.message) ? "Run supabase/updates/07_privacy.sql in Supabase first." : error.message);
+    reload();
+  };
 
   if (!data.customersReady)
     return (
@@ -88,7 +116,7 @@ export function CustomersTab({ data }: { data: AdminData }) {
         <p className="py-16 text-center text-moss/60">{customers.length ? "No customers match." : "No customers yet. They appear here when someone creates an account."}</p>
       ) : (
         <div className="overflow-x-auto rounded-2xl bg-white ring-1 ring-linen">
-          <table className="w-full min-w-[720px] text-sm">
+          <table className="w-full min-w-[860px] text-sm">
             <thead className="bg-paper text-left text-xs uppercase tracking-wide text-moss/60">
               <tr>
                 <th className="px-4 py-3">Customer</th>
@@ -97,6 +125,7 @@ export function CustomersTab({ data }: { data: AdminData }) {
                 <th className="px-4 py-3">Orders</th>
                 <th className="px-4 py-3">Updates</th>
                 <th className="px-4 py-3">Joined</th>
+                <th className="px-4 py-3 text-right">Data</th>
               </tr>
             </thead>
             <tbody>
@@ -109,7 +138,11 @@ export function CustomersTab({ data }: { data: AdminData }) {
                     <td className="px-4 py-3">{c.city || "—"}</td>
                     <td className="px-4 py-3">{s ? <>{s.count} · {money(s.spent, cur)}</> : "—"}</td>
                     <td className="px-4 py-3">{c.wants_updates ? <span className="rounded-full bg-[#dcfce7] px-2 py-0.5 text-xs font-semibold text-[#166534]">Yes</span> : <span className="text-xs text-moss/50">No</span>}</td>
-                    <td className="px-4 py-3 text-xs text-moss/60">{c.created_at ? timeAgo(c.created_at) : ""}</td>
+                    <td className="px-4 py-3 text-xs text-moss/60">{c.created_at ? timeAgo(c.created_at) : ""}{c.policy_version && <span className="block">Policy v{c.policy_version}</span>}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                      <button onClick={() => exportOne(c)} className="rounded-full px-3 py-1.5 text-xs font-semibold text-moss ring-1 ring-linen hover:ring-gold">Download</button>
+                      <button onClick={() => eraseOne(c)} disabled={busyId === c.id} className="ml-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-[#a6483f] ring-1 ring-[#f1c9c4] hover:bg-[#fbeeec] disabled:opacity-50">{busyId === c.id ? "…" : "Delete"}</button>
+                    </td>
                   </tr>
                 );
               })}

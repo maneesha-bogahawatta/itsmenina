@@ -26,6 +26,7 @@ export type Settings = {
   auth_google?: boolean | null;
   auth_facebook?: boolean | null;
   google_client_id?: string | null;
+  privacy_version?: string | null;
 };
 
 export type Banner = {

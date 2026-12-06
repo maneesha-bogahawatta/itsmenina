@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { saveLead } from "@/lib/store";
 
@@ -19,7 +20,8 @@ export function NewsletterForm({ dark = false }: { dark?: boolean }) {
     return <p className={`font-serif text-lg ${dark ? "text-honey" : "text-gold"}`}>Thanks! You&apos;re on the list.</p>;
 
   return (
-    <form onSubmit={submit} className="flex w-full max-w-md flex-col gap-2 sm:flex-row">
+    <form onSubmit={submit} className="w-full max-w-md">
+      <div className="flex w-full flex-col gap-2 sm:flex-row">
       <input
         type="email"
         required
@@ -34,6 +36,8 @@ export function NewsletterForm({ dark = false }: { dark?: boolean }) {
       >
         {state === "sending" ? "Sending…" : "Get my 10% off"}
       </button>
+      </div>
+      <p className={`mt-2 text-[11px] leading-snug ${dark ? "text-white/60" : "text-moss/55"}`}>News and offers by email. Unsubscribe any time. <Link href="/info/privacy" className="underline">Privacy policy</Link></p>
       {state === "error" && <p className="text-xs text-red-400">Something went wrong, please try again.</p>}
     </form>
   );

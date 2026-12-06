@@ -191,7 +191,7 @@ function Dashboard({ email }: { email: string }) {
           {tab === "home" && <DashboardTab data={data} go={setTab} />}
           {tab === "products" && <ProductsTab data={data} reload={load} />}
           {tab === "categories" && <CategoriesTab data={data} reload={load} />}
-          {tab === "customers" && <CustomersTab data={data} />}
+          {tab === "customers" && <CustomersTab data={data} reload={load} />}
           {tab === "admins" && <AdminsTab data={data} reload={load} me={email} />}
           {tab === "leads" && <LeadsTab data={data} reload={load} />}
           {tab === "orders" && (

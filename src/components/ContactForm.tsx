@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { saveLead } from "@/lib/store";
 
@@ -45,6 +46,7 @@ export function ContactForm({ kind = "contact" }: { kind?: "contact" | "collab" 
         {state === "sending" ? "Sending…" : "Send message"}
       </button>
       {state === "error" && <p className="text-sm text-[#b0584f]">Something went wrong. Please try again or message us on WhatsApp.</p>}
+      <p className="text-[11px] text-moss/55">We only use your details to reply to you. See our <Link href="/info/privacy" className="underline">Privacy policy</Link>.</p>
     </form>
   );
 }

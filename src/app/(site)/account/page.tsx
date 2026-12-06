@@ -68,7 +68,7 @@ function SignedOut({ next }: { next: string | null }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [updates, setUpdates] = useState(true);
+  const [updates, setUpdates] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [sent, setSent] = useState("");
@@ -97,7 +97,7 @@ function SignedOut({ next }: { next: string | null }) {
       const { data, error } = await supabase!.auth.signUp({
         email: email.trim(),
         password,
-        options: { emailRedirectTo: back(), data: { full_name: name.trim(), wants_updates: updates } },
+        options: { emailRedirectTo: back(), data: { full_name: name.trim(), wants_updates: updates, policy_version: settings.privacy_version || "1.0" } },
       });
       setBusy(false);
       if (error) return setErr(niceError(error.message));
@@ -200,7 +200,7 @@ function SignedOut({ next }: { next: string | null }) {
               {mode === "signup" && (
                 <label className="flex items-start gap-2.5 pt-1 text-sm text-moss/80">
                   <input type="checkbox" checked={updates} onChange={(e) => setUpdates(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#1e2a44]" />
-                  Tell me about new stock and offers
+                  <span>Yes, send me news about new stock and offers <span className="block text-xs text-moss/55">Optional. You can stop any time in My account.</span></span>
                 </label>
               )}
               {err && <p className="rounded-xl bg-[#fbeeec] p-3 text-sm text-[#a6483f]">{err}</p>}
@@ -209,9 +209,9 @@ function SignedOut({ next }: { next: string | null }) {
               </button>
               {mode === "forgot" && <button type="button" onClick={() => setMode("signin")} className="w-full text-sm font-semibold text-moss/70">Back to sign in</button>}
             </form>
-            {mode === "signup" && (
+            {mode !== "forgot" && (
               <p className="mt-4 text-center text-xs text-moss/55">
-                By creating an account you agree to our <Link href="/info/terms" className="underline">terms</Link> and <Link href="/info/privacy" className="underline">privacy policy</Link>.
+                By {mode === "signup" ? "creating an account" : "signing in"} you agree to our <Link href="/info/terms" className="underline">terms</Link> and <Link href="/info/privacy" className="underline">privacy policy</Link>.
               </p>
             )}
             <p className="mt-4 text-center text-xs text-moss/55"><Link href="/shop" className="font-semibold text-gold">Continue as a guest →</Link></p>
@@ -322,6 +322,7 @@ function SignedIn({ next }: { next: string | null }) {
           )}
         </section>
       </div>
+      <PrivacyCard orders={orders} />
     </Shell>
   );
 }
@@ -332,7 +333,7 @@ function Details({ profile, onSaved, disabled }: { profile: Profile | null; onSa
     phone: profile?.phone ?? "",
     address: profile?.address ?? "",
     city: profile?.city ?? "",
-    wants_updates: profile?.wants_updates ?? true,
+    wants_updates: profile?.wants_updates ?? false,
   });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -385,5 +386,56 @@ function FacebookIcon() {
     <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
       <path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.89v2.25h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07z" />
     </svg>
+  );
+}
+
+function PrivacyCard({ orders }: { orders: MyOrder[] | null }) {
+  const { user, profile, accountsReady, signOut } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  const download = () => {
+    const data = {
+      exported_at: new Date().toISOString(),
+      account: { email: user?.email, created_at: user?.created_at, sign_in_method: user?.app_metadata?.provider },
+      profile,
+      orders: orders ?? [],
+      saved_on_this_device: (() => {
+        try { return JSON.parse(localStorage.getItem("itsmenina:customer") ?? "null"); } catch { return null; }
+      })(),
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "my-itsmenina-data.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  const remove = async () => {
+    const typed = prompt("This permanently deletes your account, saved details and messages. Your past orders stay in our accounting records but without your name, phone or address.\n\nType DELETE to confirm.");
+    if (typed?.trim().toUpperCase() !== "DELETE") return;
+    setBusy(true);
+    setErr("");
+    const { error } = await supabase!.rpc("delete_my_account");
+    setBusy(false);
+    if (error) return setErr(/function|schema cache/i.test(error.message) ? "Deleting accounts isn't switched on yet. Please email contactnina00@gmail.com and we'll do it for you." : error.message);
+    try { ["itsmenina:customer", "itsmenina:last-order"].forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
+    await signOut();
+    alert("Your account has been deleted.");
+  };
+
+  return (
+    <section className="mt-6 rounded-2xl bg-white p-5 ring-1 ring-linen sm:p-6">
+      <h2 className="font-serif text-xl text-bark">Privacy &amp; your data</h2>
+      <p className="mt-1 text-sm text-moss/70">
+        You can download everything we hold about you, or delete your account. Read our <Link href="/info/privacy" className="font-semibold text-gold underline underline-offset-2">Privacy policy</Link> for details.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button onClick={download} className="rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-moss ring-1 ring-linen hover:ring-gold">Download my data</button>
+        <button onClick={remove} disabled={busy || !accountsReady} className="rounded-full px-5 py-2.5 text-sm font-semibold text-[#a6483f] ring-1 ring-[#f1c9c4] hover:bg-[#fbeeec] disabled:opacity-50">{busy ? "Deleting…" : "Delete my account"}</button>
+      </div>
+      {err && <p className="mt-3 rounded-xl bg-[#fbeeec] p-3 text-sm text-[#a6483f]">{err}</p>}
+    </section>
   );
 }

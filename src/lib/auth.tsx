@@ -12,6 +12,7 @@ export type Profile = {
   address: string | null;
   city: string | null;
   wants_updates: boolean;
+  policy_version?: string | null;
   created_at?: string;
   updated_at?: string;
 };

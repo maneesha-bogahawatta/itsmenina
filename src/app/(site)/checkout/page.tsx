@@ -43,6 +43,7 @@ export default function CheckoutPage() {
   };
   const [form, setForm] = useState({ name: "", phone: "", address: "", city: "", notes: "" });
   const [busy, setBusy] = useState(false);
+  const [remember, setRemember] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<{ order_no: string; link: string } | null>(null);
   const [code, setCode] = useState("");
@@ -85,7 +86,7 @@ export default function CheckoutPage() {
     try {
       const s = JSON.parse(localStorage.getItem(SAVED) ?? "null");
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (s) setForm((f) => ({ ...f, ...s, notes: "" }));
+      if (s) { setForm((f) => ({ ...f, ...s, notes: "" })); setRemember(true); }
     } catch { /* ignore */ }
   }, []);
 
@@ -141,7 +142,9 @@ export default function CheckoutPage() {
         city: profile.city || form.city,
       }).eq("id", profile.id).then(() => {});
     }
-    localStorage.setItem(SAVED, JSON.stringify({ name: form.name, phone: form.phone, address: form.address, city: form.city }));
+    // Only keep details on this device if the customer asked us to (shared phones/computers).
+    if (remember) localStorage.setItem(SAVED, JSON.stringify({ name: form.name, phone: form.phone, address: form.address, city: form.city }));
+    else localStorage.removeItem(SAVED);
     localStorage.setItem("itsmenina:last-order", JSON.stringify({ order_no: data.order_no, phone: form.phone }));
     if (quick) sessionStorage.removeItem(EXPRESS_KEY);
     else clearCart();
@@ -197,6 +200,10 @@ export default function CheckoutPage() {
               <textarea className={`${input} min-h-24`} required autoComplete="street-address" placeholder="House number, street, area" value={form.address} onChange={set("address")} />
               <input className={input} required autoComplete="address-level2" placeholder="City / town" value={form.city} onChange={set("city")} />
               <textarea className={`${input} min-h-20`} placeholder="Anything we should know? (optional, e.g. gift note)" value={form.notes} onChange={set("notes")} />
+              <label className="flex items-start gap-2.5 pt-1 text-sm text-moss/80">
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#1e2a44]" />
+                <span>Remember my details on this device <span className="block text-xs text-moss/55">Don&apos;t tick this on a shared phone or computer.</span></span>
+              </label>
             </div>
           </section>
         </div>
@@ -269,6 +276,7 @@ export default function CheckoutPage() {
               <WhatsAppIcon /> {busy ? "Preparing your order…" : "Send order on WhatsApp"}
             </button>
             <p className="mt-3 text-center text-xs text-moss/60">Cash on delivery or bank transfer · confirmed in chat</p>
+            <p className="mt-2 text-center text-[11px] leading-snug text-moss/55">By placing your order you agree to our <Link href="/info/terms" className="underline">Terms</Link> and <Link href="/info/privacy" className="underline">Privacy policy</Link>. We use your details only to deliver your order.</p>
           </div>
         </aside>
       </form>

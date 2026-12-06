@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { saveLead, useStore } from "@/lib/store";
 import { Sparkle } from "./Sparkle";
+import Link from "next/link";
+import { agreedVersion } from "./PrivacyNotice";
 
 const KEY = "itsmenina:popup-seen";
 
@@ -18,9 +20,16 @@ export function SignupPopup() {
   useEffect(() => {
     if (loading || !settings.popup_enabled || pathname.startsWith("/checkout")) return;
     if (localStorage.getItem(KEY)) return;
-    const t = setTimeout(() => setOpen(true), 9000);
-    return () => clearTimeout(t);
-  }, [loading, settings.popup_enabled, pathname]);
+    // Wait until the privacy notice has been answered, so two popups never stack.
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const arm = () => {
+      if (t || agreedVersion() !== (settings.privacy_version || "1.0")) return;
+      t = setTimeout(() => setOpen(true), 9000);
+    };
+    arm();
+    window.addEventListener("itsmenina:privacy", arm);
+    return () => { if (t) clearTimeout(t); window.removeEventListener("itsmenina:privacy", arm); };
+  }, [loading, settings.popup_enabled, settings.privacy_version, pathname]);
 
   const close = () => {
     localStorage.setItem(KEY, "1");
@@ -70,6 +79,7 @@ export function SignupPopup() {
                 <button disabled={state === "sending"} className="btn-signup h-12 rounded-full text-sm font-extrabold transition disabled:opacity-60">
                   {state === "sending" ? "Sending…" : "Unlock my gift"}
                 </button>
+                <p className="text-[11px] leading-snug text-moss/55">By signing up you agree to get news and offers from us. Unsubscribe any time. See our <Link href="/info/privacy" className="underline">Privacy policy</Link>.</p>
               </form>
               <button onClick={close} className="mt-3 text-xs text-moss/50 hover:text-moss">No thanks</button>
             </>
