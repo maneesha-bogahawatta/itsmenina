@@ -116,3 +116,16 @@ export function deliveryFor(settings: Settings, subtotal: number) {
   if (settings.free_delivery_over != null && subtotal >= settings.free_delivery_over) return 0;
   return settings.delivery_fee ?? 0;
 }
+
+export const NINA_TIKTOK = "https://www.tiktok.com/@nina_0_0_";
+
+/**
+ * The shop's TikTok profile link. Uses the admin setting when it points at a profile,
+ * otherwise Nina's page. A normal https link opens the TikTok app on phones that have it.
+ */
+export function tiktokLink(s: { tiktok_url: string | null }) {
+  let u = (s.tiktok_url ?? "").trim();
+  if (/^@[\w.]+$/.test(u)) u = `https://www.tiktok.com/${u}`;
+  else if (u && !/^https?:\/\//i.test(u)) u = `https://${u}`;
+  return /tiktok\.com\/@[\w.]+/i.test(u) ? u : NINA_TIKTOK;
+}

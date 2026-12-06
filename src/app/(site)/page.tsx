@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { DEPARTMENTS, aboutText, inDepartment, useStore } from "@/lib/store";
 import { MembersClub } from "@/components/MembersClub";
+import { tiktokLink } from "@/lib/format";
 import { TikTokIcon } from "@/components/Icons";
 import { SectionTitle } from "@/components/SectionTitle";
 import { HeroSlider } from "@/components/HeroSlider";
@@ -94,11 +95,9 @@ export default function Home() {
             <h2 className="mt-3 max-w-xl font-serif text-[2rem] leading-[1.1] sm:text-5xl">From the Nina stories to your wardrobe</h2>
             <p className="mt-4 max-w-lg text-white/85">{aboutText(settings)}</p>
             <div className="mt-7 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-              {settings.tiktok_url && (
-                <a href={settings.tiktok_url} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-honey px-3 py-3.5 text-[13px] sm:px-5 sm:text-sm font-bold uppercase tracking-wide text-bark transition hover:brightness-95">
+                              <a href={tiktokLink(settings)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-honey px-3 py-3.5 text-[13px] sm:px-5 sm:text-sm font-bold uppercase tracking-wide text-bark transition hover:brightness-95">
                   <TikTokIcon className="h-4 w-4" /> Watch on TikTok
                 </a>
-              )}
               <Link href="/story" className="whitespace-nowrap rounded-lg px-3 py-3.5 text-center text-[13px] sm:px-5 sm:text-sm font-bold uppercase tracking-wide text-white ring-2 ring-white/40 transition hover:bg-honey hover:text-bark hover:ring-honey">Our story</Link>
             </div>
           </div>

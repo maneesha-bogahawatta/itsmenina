@@ -15,7 +15,7 @@ create table if not exists public.settings (
   hero_subtitle text default 'Jewellery, clothing and accessories for women, men and kids. Delivered island-wide with cash on delivery.',
   hero_image_url text,
   announcement text default 'Free island-wide delivery over Rs. 7,500',
-  tiktok_url text default 'https://www.tiktok.com/',
+  tiktok_url text default 'https://www.tiktok.com/@nina_0_0_',
   instagram_url text,
   messenger_url text,
   contact_phone text,

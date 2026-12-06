@@ -104,7 +104,7 @@ export function SettingsTab({ data, reload }: { data: AdminData; reload: () => P
         <Field label="Address" hint="optional"><textarea className={`${inputCls} min-h-16`} value={s.address ?? ""} onChange={set("address")} /></Field>
         <Field label="Opening hours"><input className={inputCls} value={s.opening_hours ?? ""} onChange={set("opening_hours")} /></Field>
         <h3 className="pt-2 font-serif text-2xl text-bark">Social links</h3>
-        <Field label="TikTok link"><input className={inputCls} value={s.tiktok_url ?? ""} onChange={set("tiktok_url")} /></Field>
+        <Field label="TikTok link" hint="e.g. https://www.tiktok.com/@nina_0_0_ (empty = Nina's page)"><input className={inputCls} value={s.tiktok_url ?? ""} onChange={set("tiktok_url")} placeholder="https://www.tiktok.com/@nina_0_0_" /></Field>
         <Field label="Instagram link" hint="optional"><input className={inputCls} value={s.instagram_url ?? ""} onChange={set("instagram_url")} /></Field>
         <Field label="Facebook Messenger link" hint="optional, e.g. https://m.me/yourpage"><input className={inputCls} value={s.messenger_url ?? ""} onChange={set("messenger_url")} /></Field>
       </Card>

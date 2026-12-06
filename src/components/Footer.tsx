@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useStore } from "@/lib/store";
-import { money, plainWhatsappLink } from "@/lib/format";
+import { money, plainWhatsappLink, tiktokLink } from "@/lib/format";
 import { Logo } from "./Dandelion";
 import { CashIcon, ChatIcon, InstagramIcon, MessengerIcon, SwapIcon, TikTokIcon, TruckIcon, WhatsAppIcon } from "./Icons";
 
@@ -52,7 +52,7 @@ export function Footer() {
             </Link>
             <div className="mt-6 flex gap-3">
               <Social href={plainWhatsappLink(settings, `Hi ${settings.store_name}!`)} label="WhatsApp"><WhatsAppIcon /></Social>
-              {settings.tiktok_url && <Social href={settings.tiktok_url} label="TikTok"><TikTokIcon /></Social>}
+              <Social href={tiktokLink(settings)} label="TikTok"><TikTokIcon /></Social>
               {settings.instagram_url && <Social href={settings.instagram_url} label="Instagram"><InstagramIcon /></Social>}
               {settings.messenger_url && <Social href={settings.messenger_url} label="Messenger"><MessengerIcon /></Social>}
             </div>
@@ -109,7 +109,7 @@ function FLink({ href, children }: { href: string; children: React.ReactNode }) 
   return <li><Link href={href} className="text-white/70 transition hover:text-honey">{children}</Link></li>;
 }
 function Social({ href, label, children }: { href: string; label: string; children: React.ReactNode }) {
-  return <a href={href} target="_blank" rel="noreferrer" aria-label={label} className="grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white transition hover:bg-honey hover:text-bark">{children}</a>;
+  return <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white transition hover:bg-honey hover:text-bark">{children}</a>;
 }
 
 export function WhatsAppFloat() {

@@ -10,7 +10,7 @@ export const defaultSettings: Settings = {
   hero_subtitle: "Jewellery, clothing and accessories for women, men and kids. Delivered island-wide with cash on delivery.",
   hero_image_url: null,
   announcement: "Free island-wide delivery over Rs. 7,500",
-  tiktok_url: "https://www.tiktok.com/",
+  tiktok_url: "https://www.tiktok.com/@nina_0_0_",
   instagram_url: null,
   about_text:
     "It all started with the Nina stories on TikTok. You kept asking where to find the looks, so we opened a shop for them: jewellery, clothing and accessories for women, men and kids, chosen by Nina and delivered island-wide with cash on delivery.",

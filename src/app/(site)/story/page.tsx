@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { aboutText, useStore } from "@/lib/store";
 import { Sparkle } from "@/components/Sparkle";
+import { tiktokLink } from "@/lib/format";
 import { TikTokIcon } from "@/components/Icons";
 
 export default function StoryPage() {
@@ -25,11 +26,9 @@ export default function StoryPage() {
           Every piece in this shop is picked to make you smile: cute, comfy, fun to wear and easy on your pocket. Thank you for being part of Nina&apos;s world
         </p>
         <div className="mt-10 flex flex-wrap gap-3">
-          {settings.tiktok_url && (
-            <a href={settings.tiktok_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 btn-nav rounded-full px-6 py-3 text-sm font-semibold transition">
+                      <a href={tiktokLink(settings)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 btn-nav rounded-full px-6 py-3 text-sm font-semibold transition">
               <TikTokIcon className="h-4 w-4" /> Follow the stories
             </a>
-          )}
           <Link href="/shop" className="rounded-full px-6 py-3 text-sm font-semibold text-moss ring-1 ring-moss/30 hover:bg-white">Visit the shop</Link>
         </div>
       </article>
