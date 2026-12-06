@@ -6,7 +6,8 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { DandelionMark } from "@/components/Dandelion";
 import type { Banner, Category, Coupon, InfoPage, Lead, Order, OrderClick, Product, Settings } from "@/lib/types";
-import { normaliseProduct, emptySlipTrash } from "@/lib/store";
+import { normaliseProduct, emptySlipTrash, emptyFileTrash } from "@/lib/store";
+import { SuggestionsTab, type Suggestion } from "./SuggestionsTab";
 import { BannersTab } from "./BannersTab";
 import { PagesTab } from "./PagesTab";
 import { Btn, Card, Field, inputCls } from "./ui";
@@ -29,6 +30,7 @@ const TABS = [
   ["categories", "Categories"],
   ["banners", "Banners"],
   ["customers", "Customers"],
+  ["suggestions", "Suggestions"],
   ["leads", "Leads"],
   ["pages", "Info pages"],
   ["admins", "Admins"],
@@ -53,6 +55,8 @@ export type AdminData = {
   admins: AdminRow[];
   adminsManageReady: boolean;
   settings: Settings | null;
+  suggestions: Suggestion[];
+  suggestionsReady: boolean;
 };
 
 export default function AdminPage() {
@@ -96,12 +100,12 @@ export default function AdminPage() {
 
 function Dashboard({ email }: { email: string }) {
   const [tab, setTab] = useState<TabKey>("home");
-  const [data, setData] = useState<AdminData>({ products: [], categories: [], leads: [], clicks: [], orders: [], banners: [], pages: [], coupons: [], couponsReady: true, sizeGuideReady: true, colorImagesReady: true, customers: [], customersReady: true, admins: [], adminsManageReady: true, settings: null });
+  const [data, setData] = useState<AdminData>({ products: [], categories: [], leads: [], clicks: [], orders: [], banners: [], pages: [], coupons: [], couponsReady: true, sizeGuideReady: true, colorImagesReady: true, customers: [], customersReady: true, admins: [], adminsManageReady: true, settings: null, suggestions: [], suggestionsReady: true });
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     const sb = supabase!;
-    const [p, c, l, o, s, ord, b, pg, cp, sg, ci, cu, ad] = await Promise.all([
+    const [p, c, l, o, s, ord, b, pg, cp, sg, ci, cu, ad, sugg] = await Promise.all([
       sb.from("products").select("*").order("sort_order").order("created_at", { ascending: false }),
       sb.from("categories").select("*").order("sort_order"),
       sb.from("leads").select("*").order("created_at", { ascending: false }).limit(1000),
@@ -115,6 +119,7 @@ function Dashboard({ email }: { email: string }) {
       sb.from("products").select("color_images").limit(1),
       sb.from("profiles").select("*").order("created_at", { ascending: false }).limit(5000),
       sb.from("admins").select("*"),
+      sb.from("suggestions").select("*").order("created_at", { ascending: false }).limit(500),
     ]);
     setData({
       products: ((p.data ?? []) as Product[]).map(normaliseProduct),
@@ -140,10 +145,13 @@ function Dashboard({ email }: { email: string }) {
       adminsManageReady: !!ad.data?.length && "added_at" in ad.data[0],
       banners: (b.data ?? []) as Banner[],
       pages: (pg.data ?? []) as InfoPage[],
+      suggestions: (sugg.data ?? []) as Suggestion[],
+      suggestionsReady: !sugg.error,
     });
     setLoading(false);
     // Remove payment slip files that are due for deletion (privacy clean-up).
     emptySlipTrash().catch(() => {});
+    emptyFileTrash().catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -152,6 +160,7 @@ function Dashboard({ email }: { email: string }) {
   }, [load]);
 
   const newLeads = data.leads.filter((l) => l.status === "new").length;
+  const newSuggestions = data.suggestions.filter((x) => x.status === "new").length;
   const newOrders = data.orders.filter((o) => o.status === "new").length;
 
   return (
@@ -179,6 +188,9 @@ function Dashboard({ email }: { email: string }) {
             {k === "leads" && newLeads > 0 && (
               <span className="ml-1.5 rounded-full bg-gold px-1.5 py-0.5 text-[10px] text-white">{newLeads}</span>
             )}
+            {k === "suggestions" && newSuggestions > 0 && (
+              <span className="ml-1.5 rounded-full bg-honey px-1.5 py-0.5 text-[10px] text-bark">{newSuggestions}</span>
+            )}
             {k === "orders" && newOrders > 0 && (
               <span className="ml-1.5 rounded-full bg-[#25D366] px-1.5 py-0.5 text-[10px] text-white">{newOrders}</span>
             )}
@@ -196,6 +208,7 @@ function Dashboard({ email }: { email: string }) {
           {tab === "customers" && <CustomersTab data={data} reload={load} />}
           {tab === "admins" && <AdminsTab data={data} reload={load} me={email} />}
           {tab === "leads" && <LeadsTab data={data} reload={load} />}
+          {tab === "suggestions" && <SuggestionsTab data={data} reload={load} />}
           {tab === "orders" && (
             <OrdersTab
               data={data}

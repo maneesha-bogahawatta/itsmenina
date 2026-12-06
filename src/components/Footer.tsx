@@ -75,6 +75,7 @@ export function Footer() {
           </Col>
           <Col title="Say hello" wide>
             <FLink href="/story">Nina&apos;s story</FLink>
+            <FLink href="/suggestions">Suggestions</FLink>
             <FLink href="/contact">Contact us</FLink>
             {settings.contact_phone && <li className="text-white/70"><a href={`tel:${settings.contact_phone}`} className="hover:text-honey">{settings.contact_phone}</a></li>}
             {settings.contact_email && <li className="text-white/70"><a href={`mailto:${settings.contact_email}`} className="hover:text-honey">{settings.contact_email}</a></li>}

@@ -80,6 +80,10 @@ export function Header() {
             <Link href="/new-arrivals" onMouseEnter={() => setMega(null)} className={navLink}>New arrivals</Link>
             {hasOffers && <Link href="/offers" onMouseEnter={() => setMega(null)} className="whitespace-nowrap py-6 text-[13.5px] font-extrabold uppercase tracking-wide text-sale transition hover:opacity-80">Offers</Link>}
             <Link href="/collabs" onMouseEnter={() => setMega(null)} className={navLink}>Collabs</Link>
+            <Link href="/suggestions" onMouseEnter={() => setMega(null)} className={`${navLink} flex items-center gap-1`}>
+              Suggestions
+              <span className="relative flex h-2 w-2" aria-hidden="true"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-honey opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-honey" /></span>
+            </Link>
             
           </nav>
 
@@ -151,6 +155,7 @@ export function Header() {
             ["/new-arrivals", "New arrivals"],
             ...(hasOffers ? [["/offers", "Offers"]] : []),
             ["/collabs", "Brand collabs"],
+            ["/suggestions", "Suggestions 💡"],
             ["/story", "Nina's story"],
             ["/favourites", `My favourites${favs.length ? ` (${favs.length})` : ""}`],
             ["/account", user ? "My account" : "Sign in / Create account"],

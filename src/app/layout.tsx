@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit, Inter, Marcellus } from "next/font/google";
+import { Outfit, Inter, Marcellus, Caveat } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store";
 import { AuthProvider } from "@/lib/auth";
@@ -19,6 +19,14 @@ const brand = Marcellus({
 const nunito = Inter({
   variable: "--font-nunito",
   subsets: ["latin"],
+});
+
+// Handwriting, used only on the Suggestions notebook (not preloaded on other pages).
+const hand = Caveat({
+  variable: "--font-caveat",
+  subsets: ["latin"],
+  weight: ["500", "700"],
+  preload: false,
 });
 
 const siteUrl =
@@ -45,7 +53,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${brand.variable} ${nunito.variable} h-full antialiased`}>
+    <html lang="en" className={`${display.variable} ${brand.variable} ${nunito.variable} ${hand.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <StoreProvider><AuthProvider>{children}</AuthProvider></StoreProvider>
       </body>

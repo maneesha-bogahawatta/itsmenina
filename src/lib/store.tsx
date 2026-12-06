@@ -317,6 +317,54 @@ export async function emptySlipTrash() {
   if (!error) await supabase.from("slip_trash").delete().in("path", paths);
 }
 
+export const SUGGEST_BUCKET = "suggestion-photos";
+export type SuggestionTopic = "find" | "idea" | "question" | "feedback";
+
+/** Uploads a photo for a suggestion to private storage (only admins can open it). */
+export async function uploadSuggestionPhoto(original: File): Promise<{ path: string | null; error: string | null }> {
+  const type = original.type || (/\.hei[cf]$/i.test(original.name) ? "image/heic" : "");
+  const ext = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif" } as Record<string, string>)[type];
+  if (!ext) return { path: null, error: "Please add a photo (JPG, PNG or HEIC)." };
+  const file = type === original.type ? await shrinkPhoto(original) : original;
+  if (file.size > SLIP_MAX) return { path: null, error: "This photo is too big. Please use one under 5 MB, or a screenshot." };
+  const path = `s/${crypto.randomUUID()}.${file.type === "image/jpeg" ? "jpg" : ext}`;
+  if (!supabase) {
+    await new Promise((r) => setTimeout(r, 500));
+    return { path, error: null };
+  }
+  const { error } = await supabase.storage.from(SUGGEST_BUCKET).upload(path, file, { upsert: false, contentType: file.type || type, cacheControl: "3600" });
+  if (error) return { path: null, error: /bucket not found/i.test(error.message) ? "Photo upload isn't switched on yet. You can still send your note." : "Upload failed. Please try again." };
+  return { path, error: null };
+}
+
+export async function submitSuggestion(input: { topic: SuggestionTopic; message: string; name: string; contact: string; photos: string[] }): Promise<{ error: string | null }> {
+  if (!supabase) {
+    await new Promise((r) => setTimeout(r, 700));
+    return { error: null };
+  }
+  const { error } = await supabase.rpc("submit_suggestion", {
+    p_topic: input.topic,
+    p_message: input.message,
+    p_name: input.name || null,
+    p_contact: input.contact || null,
+    p_photos: input.photos,
+  });
+  if (error) return { error: /could not find the function|schema cache/i.test(error.message) ? "Suggestions are not switched on yet. Please message us on WhatsApp." : error.message };
+  return { error: null };
+}
+
+/** Admin: removes files waiting in the general clean-up list (suggestion photos). */
+export async function emptyFileTrash() {
+  if (!supabase) return;
+  const { data } = await supabase.from("file_trash").select("bucket,path").limit(200);
+  const rows = (data ?? []) as { bucket: string; path: string }[];
+  for (const bucket of [...new Set(rows.map((r) => r.bucket))]) {
+    const paths = rows.filter((r) => r.bucket === bucket).map((r) => r.path);
+    const { error } = await supabase.storage.from(bucket).remove(paths);
+    if (!error) await supabase.from("file_trash").delete().eq("bucket", bucket).in("path", paths);
+  }
+}
+
 export type CouponPreview = { code: string; discount: number; label: string };
 
 /** Checks a coupon code against the bag. The real check happens again when the order is placed. */
