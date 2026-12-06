@@ -21,7 +21,7 @@ export type Suggestion = {
 
 const TOPIC: Record<SuggestionTopic, { icon: string; label: string; cls: string }> = {
   find: { icon: "👗", label: "Find me something", cls: "bg-[#fce7f3] text-[#9d174d]" },
-  idea: { icon: "💡", label: "Idea", cls: "bg-[#fef3c7] text-[#92400e]" },
+  idea: { icon: "💬", label: "Note", cls: "bg-[#fef3c7] text-[#92400e]" },
   question: { icon: "❓", label: "Question", cls: "bg-[#e0e7ff] text-[#3730a3]" },
   feedback: { icon: "💛", label: "Feedback", cls: "bg-[#dcfce7] text-[#166534]" },
 };
