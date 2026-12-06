@@ -4,6 +4,7 @@ import { Footer, WhatsAppFloat } from "@/components/Footer";
 import { AddedToast, CartDrawer } from "@/components/CartDrawer";
 import { SignupPopup } from "@/components/SignupPopup";
 import { PrivacyNotice } from "@/components/PrivacyNotice";
+import { SuggestFloat } from "@/components/SuggestFloat";
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -17,6 +18,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <Footer />
       <Suspense fallback={null}>
         <WhatsAppFloat />
+        <SuggestFloat />
       </Suspense>
       <CartDrawer />
       <AddedToast />

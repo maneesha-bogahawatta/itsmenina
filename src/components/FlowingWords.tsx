@@ -3,14 +3,14 @@
 import { useEffect, useState } from "react";
 
 /** Splits text into what a reader sees as single letters (keeps Sinhala vowel signs with their letter). */
-function letters(text: string): string[] {
+export function letters(text: string): string[] {
   const Seg = (Intl as unknown as { Segmenter?: new (l?: string, o?: { granularity: string }) => { segment: (t: string) => Iterable<{ segment: string }> } }).Segmenter;
   if (Seg) return Array.from(new Seg(undefined, { granularity: "grapheme" }).segment(text), (s) => s.segment);
   return Array.from(text);
 }
 
 /** Groups letters into words (so lines only wrap between words), keeping each letter's position. */
-function words(chars: string[]): [string, number][][] {
+export function words(chars: string[]): [string, number][][] {
   const out: [string, number][][] = [[]];
   chars.forEach((c, k) => {
     if (c === " ") out.push([]);

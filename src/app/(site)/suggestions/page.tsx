@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { FlowingWords } from "@/components/FlowingWords";
 import { submitSuggestion, uploadSuggestionPhoto, type SuggestionTopic } from "@/lib/store";
 import { useAuth, firstName } from "@/lib/auth";
+import { SUGGEST_SEEN_KEY } from "@/components/SuggestFloat";
 
 const PHRASES = [
   { emoji: "👗", text: "Tell us the dress you're dreaming of…" },
@@ -54,6 +55,7 @@ export default function SuggestionsPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [today, setToday] = useState("");
   useEffect(() => {
+    try { localStorage.setItem(SUGGEST_SEEN_KEY, "1"); } catch { /* ignore */ }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setToday(new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long" }));
   }, []);
