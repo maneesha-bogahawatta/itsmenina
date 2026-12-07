@@ -7,16 +7,12 @@ import { useStore } from "@/lib/store";
 import { agreedVersion } from "./PrivacyNotice";
 import { letters, words } from "./FlowingWords";
 
-/** Short lines that flow out of the button. "අදහස්" comes back between each one. */
+/** Short lines that flow out of the button, one after another. */
 const LINES = [
   "Can't find it? Ask us 👗",
-  "අදහස්",
-  "Got an idea? Tell us 💡",
-  "අදහස්",
-  "We'll find it for you 🔍",
-  "අදහස්",
   "ඔබේ අදහස් කියන්න 💭",
-  "අදහස්",
+  "Got an idea? Tell us 💡",
+  "We'll find it for you 🔍",
 ];
 
 export const SUGGEST_SEEN_KEY = "itsmenina:suggest-seen";
@@ -151,7 +147,7 @@ export function SuggestFloat() {
   };
 
   if (hidden) return null;
-  const shown = still ? letters("අදහස්?") : chars.slice(0, n);
+  const shown = still ? letters("ඔබේ අදහස් කියන්න 💭") : chars.slice(0, n);
   const pillOpen = show && !quiet && shown.length > 0;
 
   return (
