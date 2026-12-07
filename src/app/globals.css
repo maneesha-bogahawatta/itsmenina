@@ -206,6 +206,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .cat-tile-card, .cat-tile-media, .cat-tile-bar { transition: none !important; animation: none !important; }
   .cat-tile:hover .cat-tile-card, .cat-tile:hover .cat-tile-media { transform: none; }
+}
+
 /* ---------- Header search + back button (only transform/opacity animate) ---------- */
 @keyframes hintIn { from { opacity: 0; transform: translateY(70%); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
 .hint-in { animation: hintIn .45s cubic-bezier(.2,.8,.2,1) both; }
