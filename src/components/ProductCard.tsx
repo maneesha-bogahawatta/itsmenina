@@ -74,10 +74,10 @@ export function ProductCard({ product }: { product: Product }) {
         </button>
       </div>
       <div className="flex flex-1 flex-col p-3.5 sm:p-4">
-        <Link href={`/product/${product.slug}`} className="block">
+        <Link href={`/product/${product.slug}`} className="block rounded-md no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bark">
           {/* Fixed-height rows so name, price, options and button line up across the row */}
           <p className="h-4 truncate text-[11px] font-medium uppercase leading-4 tracking-[0.1em] text-moss/50">{cat?.name ?? ""}</p>
-          <h3 className="mt-1 line-clamp-2 h-[2.6em] text-[15px] font-medium leading-[1.3] text-bark underline-offset-2 group-hover:underline sm:text-base">{product.name}</h3>
+          <h3 className="mt-1 line-clamp-2 h-[2.6em] text-[15px] font-medium leading-[1.3] text-bark sm:text-base">{product.name}</h3>
           <p className={`mt-2 flex h-7 items-baseline gap-x-2 overflow-hidden font-serif text-lg leading-7 ${onSale ? "text-sale" : "text-bark"}`}>
             {money(product.price, cur)}
             {onSale && <span className="truncate font-sans text-xs font-normal tracking-normal text-moss/45 line-through">{money(product.compare_at_price, cur)}</span>}
