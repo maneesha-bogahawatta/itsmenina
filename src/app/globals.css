@@ -190,13 +190,6 @@ body {
 @keyframes backRing { from { transform: scale(1); opacity: .5; } to { transform: scale(1.9); opacity: 0; } }
 .back-ring { position: absolute; inset: 0; border-radius: 9999px; background: var(--color-honey); pointer-events: none; animation: backRing .55s ease-out forwards; }
 
-/* A header row that folds away (grid 1fr → 0fr) while scrolling down. In the components layer so `hidden`/`lg:hidden` still win. */
-@layer components {
-  .tuck-row { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .3s ease, opacity .25s ease; }
-  .tuck-row[data-hidden="true"] { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
-  .tuck-row > * { min-height: 0; }
-}
-.tuck-row[data-hidden="true"] > * { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .hint-in, .search-pop, .back-pop, .back-whoosh, .back-ring { animation: none !important; }

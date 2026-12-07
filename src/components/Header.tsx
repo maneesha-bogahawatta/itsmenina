@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { DEPARTMENTS, useFavourites, useStore } from "@/lib/store";
 import { firstName, useAuth } from "@/lib/auth";
 import { Logo } from "./Dandelion";
 import { Heart } from "./ProductCard";
 import { BagIcon, ChevronIcon, SearchIcon } from "./Icons";
 import { SearchBar, SearchPill, preloadSearch } from "./search/SearchTrigger";
-import { BackButton } from "./BackButton";
+import { BackButton, installTrail } from "./BackButton";
 import { MegaPanel, MobileDeptMenu, deptCategories } from "./MegaMenu";
 import { Sheet } from "./Sheet";
 import { useCartLines } from "./CartDrawer";
@@ -26,42 +26,14 @@ export function Header() {
   const [menu, setMenu] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchUsed, setSearchUsed] = useState(false);
-  const [rowHidden, setRowHidden] = useState(false);
-  const tuck = useRef({ hidden: false, anchor: 0, lockUntil: 0 });
   const [mega, setMega] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [openDept, setOpenDept] = useState<string | null>("girls");
   const pathname = usePathname();
 
   useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 10);
-      // Tuck the extra header row away while scrolling down and bring it back on a real scroll up.
-      // Folding the row shifts the page by its own height, so ignore events for a moment after each
-      // change and ask for a clear 70px upward scroll before showing it again (no flicker loop).
-      const t = tuck.current;
-      if (performance.now() < t.lockUntil) {
-        t.anchor = y;
-        return;
-      }
-      const flip = (v: boolean) => {
-        t.hidden = v;
-        t.anchor = y;
-        t.lockUntil = performance.now() + 400;
-        setRowHidden(v);
-      };
-      if (y < 140) {
-        if (t.hidden) flip(false);
-        t.anchor = y;
-      } else if (!t.hidden) {
-        if (y > t.anchor + 12) flip(true);
-        else if (y < t.anchor) t.anchor = y;
-      } else {
-        if (y < t.anchor - 70) flip(false);
-        else if (y > t.anchor) t.anchor = y;
-      }
-    };
+    installTrail();
+    const onScroll = () => setScrolled(window.scrollY > 10);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -111,7 +83,7 @@ export function Header() {
     <>
       <Ticker items={[settings.announcement, "Cash on delivery island-wide", "New drops every week", "Order easily on WhatsApp"].filter(Boolean) as string[]} />
       <header
-        className={`sticky top-0 z-40 transition-all ${scrolled ? "bg-white/95 shadow-[0_6px_24px_-16px_rgba(0,0,0,0.35)] backdrop-blur-md" : "bg-white border-b border-linen"}`}
+        className={`sticky top-0 z-50 transition-all ${scrolled ? "bg-white/95 shadow-[0_6px_24px_-16px_rgba(0,0,0,0.35)] backdrop-blur-md" : "bg-white border-b border-linen"}`}
         onMouseLeave={() => setMega(null)}
       >
         <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-3 px-3 sm:px-6 lg:h-[78px]">
@@ -157,8 +129,8 @@ export function Header() {
         </div>
 
 
-        {/* Desktop: categories get their own row so the search bar above can breathe. It tucks away while scrolling down. */}
-        <div className="tuck-row hidden border-t border-linen/80 lg:grid" data-hidden={rowHidden && !mega}>
+        {/* Desktop: categories get their own row so the search bar above can breathe. Always visible. */}
+        <div className="hidden border-t border-linen/80 lg:block">
           <div>
               <nav className="mx-auto flex h-12 max-w-[1320px] items-center justify-center gap-7 px-6 xl:gap-10" aria-label="Main">
                 {depts.map((d) => (
@@ -179,9 +151,9 @@ export function Header() {
           </div>
         </div>
 
-        {/* Phones and tablets: a full-width search bar that is always one glance away */}
+        {/* Phones and tablets: a full-width search bar that stays visible while scrolling */}
         {!pathname.startsWith("/checkout") && (
-          <div className="tuck-row lg:hidden" data-hidden={rowHidden && !menu}>
+          <div className="lg:hidden">
             <div>
               <div className="mx-auto max-w-[1320px] px-3 pb-2.5 sm:px-6">
                 <SearchBar onOpen={openSearch} />

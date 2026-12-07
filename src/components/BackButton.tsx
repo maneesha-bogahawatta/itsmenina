@@ -31,7 +31,7 @@ const write = (t: string[]) => {
 };
 
 let installed = false;
-function installTrail() {
+export function installTrail() {
   if (installed || typeof window === "undefined") return;
   installed = true;
   const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
@@ -43,7 +43,15 @@ function installTrail() {
   history.pushState = function (...args: Parameters<History["pushState"]>) {
     const before = here();
     pushState.apply(this, args);
-    if (here() !== before) write([...read(), here()]);
+    if (here() !== before) {
+      write([...read(), here()]);
+      // A new page (link, menu, search) always opens at the top so its heading is in view.
+      // Filters use replaceState and the browser's back/forward use popstate, so those keep their place.
+      if (!location.hash) {
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+        requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: "instant" }));
+      }
+    }
   };
   history.replaceState = function (...args: Parameters<History["replaceState"]>) {
     replaceState.apply(this, args);
