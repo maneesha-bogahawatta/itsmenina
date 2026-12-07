@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { DEPARTMENTS, aboutText, inDepartment, useStore } from "@/lib/store";
+import { DEPARTMENTS, aboutText, categoryFamily, inDepartment, useStore } from "@/lib/store";
+import { CategoryTile } from "@/components/CategoryTile";
 import { MembersClub } from "@/components/MembersClub";
 import { tiktokLink } from "@/lib/format";
 import { TikTokIcon } from "@/components/Icons";
@@ -41,24 +42,22 @@ export default function Home() {
       {/* CATEGORIES */}
       <section className="mx-auto max-w-[1320px] px-4 pt-10 sm:px-6 sm:pt-16">
         <SectionTitle title="Shop by category" />
-        <div className="no-scrollbar -mx-4 mt-8 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:px-0 lg:grid-cols-5">
+        <div className="no-scrollbar -mx-4 mt-6 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 pt-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-5">
           {tops.map((c, i) => {
             const t = TILE[i % TILE.length];
+            const family = categoryFamily(categories, c.id);
+            const count = products.filter((p) => p.category_id && family.includes(p.category_id)).length;
             return (
-              <Link key={c.id} href={`/shop?category=${c.slug}`} className="group w-[46%] shrink-0 snap-start sm:w-auto">
-                <div className={`relative grid aspect-square place-items-center overflow-hidden rounded-xl ${t.bg} transition group-hover:shadow-[0_18px_40px_-22px_rgba(17,21,34,0.45)]`}>
-                  {c.image_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={c.image_url} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-                  ) : (
-                    <span className="text-[5.5rem] leading-none transition duration-500 group-hover:scale-110 sm:text-8xl">{t.emoji}</span>
-                  )}
-                </div>
-                <div className="mt-3 flex items-center justify-between gap-2 px-0.5">
-                  <h3 className="text-[13px] font-semibold uppercase leading-snug tracking-[0.04em] text-bark sm:text-[15px]">{c.name}</h3>
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-paper text-bark transition group-hover:bg-gold group-hover:text-white">→</span>
-                </div>
-              </Link>
+              <CategoryTile
+                key={c.id}
+                href={`/shop?category=${c.slug}`}
+                name={c.name}
+                bg={t.bg}
+                emoji={t.emoji}
+                imageUrl={c.image_url}
+                count={count}
+                className="w-[44%] shrink-0 snap-start sm:w-auto"
+              />
             );
           })}
         </div>
