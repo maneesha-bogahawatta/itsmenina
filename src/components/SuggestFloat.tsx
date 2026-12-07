@@ -52,6 +52,7 @@ export function SuggestFloat() {
   const [quiet, setQuiet] = useState(false);
   const [seen, setSeen] = useState(true);
   const [still, setStill] = useState(false);
+  const [nudge, setNudge] = useState(false);
   const [i, setI] = useState(0);
   const [n, setN] = useState(0);
   const [phase, setPhase] = useState<"wait" | "out" | "hold" | "in" | "rest">(
@@ -93,6 +94,15 @@ export function SuggestFloat() {
       window.removeEventListener("itsmenina:privacy", arm);
     };
   }, [settings.privacy_version]);
+
+  // a single friendly wiggle when the button first slides in
+  useEffect(() => {
+    if (!show || still) return;
+    /* eslint-disable-next-line react-hooks/set-state-in-effect */
+    setNudge(true);
+    const t = setTimeout(() => setNudge(false), 1300);
+    return () => clearTimeout(t);
+  }, [show, still]);
 
   const chars = letters(LINES[i]);
   const animate = show && !quiet && !still && !hidden;
@@ -177,13 +187,22 @@ export function SuggestFloat() {
           ))}</span>
         </span>
 
-        {/* the icon */}
-        <span
-          className={`relative grid h-14 w-14 place-items-center rounded-full bg-honey text-bark shadow-[0_10px_30px_-8px_rgba(244,180,0,0.8)] ring-4 ring-white transition group-hover:scale-110 ${phase === "in" && n > 0 ? "bubble-pulse" : ""}`}
-        >
-          <BubbleIcon className="h-7 w-7" />
+        {/* the icon, with soft honey ripples behind it while the words rest */}
+        <span className="relative block h-14 w-14 text-honey">
+          {show && !pillOpen && !still && (
+            <>
+              <span aria-hidden="true" className="fab-ring" style={{ "--d": "2.5s" } as React.CSSProperties} />
+              <span aria-hidden="true" className="fab-ring" style={{ "--d": "2.95s" } as React.CSSProperties} />
+            </>
+          )}
+          <span
+            className={`fab-shine relative grid h-14 w-14 place-items-center rounded-full bg-honey text-bark shadow-[0_10px_30px_-8px_rgba(244,180,0,0.8)] ring-4 ring-white transition-[scale,box-shadow] duration-200 group-hover:scale-110 group-hover:shadow-[0_14px_34px_-8px_rgba(244,180,0,0.95)] group-active:scale-95 ${phase === "in" && n > 0 ? "bubble-pulse" : nudge ? "fab-nudge" : ""}`}
+            style={{ "--sd": "0s" } as React.CSSProperties}
+          >
+            <BubbleIcon className="relative z-[2] h-7 w-7" />
+          </span>
           {!seen && (
-            <span className="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5">
+            <span className="absolute -right-0.5 -top-0.5 z-[3] flex h-3.5 w-3.5">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sale opacity-70" />
               <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-sale ring-2 ring-white" />
             </span>
