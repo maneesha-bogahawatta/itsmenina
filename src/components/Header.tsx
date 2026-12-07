@@ -5,18 +5,13 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DEPARTMENTS, useFavourites, useStore } from "@/lib/store";
 import { firstName, useAuth } from "@/lib/auth";
-import type { Category } from "@/lib/types";
 import { Logo } from "./Dandelion";
 import { Heart } from "./ProductCard";
 import { BagIcon, ChevronIcon, SearchIcon } from "./Icons";
 import { SearchBox } from "./SearchBox";
-import { ProductImage } from "./ProductImage";
+import { MegaPanel, MobileDeptMenu, deptCategories } from "./MegaMenu";
 import { Sheet } from "./Sheet";
 import { useCartLines } from "./CartDrawer";
-
-function deptCategories(categories: Category[], dept: string) {
-  return categories.filter((c) => !c.parent_id && (c.audience === dept || c.audience === "everyone"));
-}
 
 export function Header() {
   const { settings, categories, products, setCartOpen } = useStore();
@@ -43,6 +38,13 @@ export function Header() {
     setSearchOpen(false);
     setMega(null);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!mega) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMega(null);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mega]);
 
   const depts = DEPARTMENTS.filter((d) => deptCategories(categories, d.key).some((c) => c.audience === d.key));
   const hasOffers = products.some((p) => p.compare_at_price && p.compare_at_price > p.price);
@@ -136,19 +138,7 @@ export function Header() {
                 {d.label}
                 <ChevronIcon dir={openDept === d.key ? "up" : "down"} className="h-5 w-5 text-moss/60" />
               </button>
-              {openDept === d.key && (
-                <div className="grid gap-1 pb-4 pl-1">
-                  <Link href={`/shop?for=${d.key}`} className="py-1.5 text-sm font-bold text-gold">Shop all {d.label.toLowerCase()} →</Link>
-                  {deptCategories(categories, d.key).map((c) => (
-                    <div key={c.id}>
-                      <Link href={`/shop?category=${c.slug}`} className="block py-1.5 text-[15px] font-semibold text-moss">{c.name}</Link>
-                      {categories.filter((s) => s.parent_id === c.id).map((s) => (
-                        <Link key={s.id} href={`/shop?category=${s.slug}`} className="block py-1 pl-4 text-sm text-moss/70">{s.name}</Link>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              )}
+              {openDept === d.key && <MobileDeptMenu dept={d.key} />}
             </div>
           ))}
           {[
@@ -200,53 +190,5 @@ function IconLabel({ label, count, children }: { label: string; count?: number; 
 function Dot({ n }: { n: number }) {
   return (
     <span className="absolute right-1 top-0 grid h-[19px] min-w-[19px] place-items-center rounded-full bg-sale px-1 text-[10px] font-bold text-white ring-2 ring-white">{n}</span>
-  );
-}
-
-function MegaPanel({ dept }: { dept: string }) {
-  const { categories, products } = useStore();
-  const label = DEPARTMENTS.find((d) => d.key === dept)?.label ?? "";
-  const tops = deptCategories(categories, dept);
-  const picks = products
-    .filter((p) => {
-      const c = categories.find((x) => x.id === p.category_id);
-      return c && (c.audience === dept || (c.parent_id && categories.find((x) => x.id === c.parent_id)?.audience === dept));
-    })
-    .sort((a, b) => Number(b.is_new) - Number(a.is_new))
-    .slice(0, 2);
-
-  return (
-    <div className="mx-auto grid max-w-[1320px] grid-cols-[1fr_auto] gap-10 px-6 py-8">
-      <div className="grid grid-cols-3 gap-8">
-        {tops.map((c) => (
-          <div key={c.id}>
-            <Link href={`/shop?category=${c.slug}`} className="font-serif text-xl text-bark hover:text-gold">{c.name}</Link>
-            <ul className="mt-2 space-y-1.5">
-              {categories.filter((s) => s.parent_id === c.id).map((s) => (
-                <li key={s.id}><Link href={`/shop?category=${s.slug}`} className="text-sm text-moss/75 hover:text-gold">{s.name}</Link></li>
-              ))}
-              <li><Link href={`/shop?category=${c.slug}`} className="text-xs font-semibold text-olive hover:text-gold">Shop all →</Link></li>
-            </ul>
-          </div>
-        ))}
-        <div>
-          <p className="font-serif text-xl text-bark">Explore</p>
-          <ul className="mt-2 space-y-1.5 text-sm text-moss/75">
-            <li><Link href={`/shop?for=${dept}`} className="hover:text-gold">All {label.toLowerCase()}</Link></li>
-            <li><Link href={`/shop?for=${dept}&sort=new`} className="hover:text-gold">New arrivals</Link></li>
-            <li><Link href={`/shop?for=${dept}&sale=1`} className="hover:text-gold">On offer</Link></li>
-            <li><Link href="/info/size-guide" className="hover:text-gold">Size guide</Link></li>
-          </ul>
-        </div>
-      </div>
-      <div className="flex gap-4">
-        {picks.map((p) => (
-          <Link key={p.id} href={`/product/${p.slug}`} className="group w-40">
-            <div className="aspect-[4/5] overflow-hidden rounded-2xl"><div className="h-full transition duration-500 group-hover:scale-105"><ProductImage src={p.images[0]} alt={p.name} seed={p.id} /></div></div>
-            <p className="mt-2 line-clamp-1 font-serif text-base text-bark">{p.name}</p>
-          </Link>
-        ))}
-      </div>
-    </div>
   );
 }

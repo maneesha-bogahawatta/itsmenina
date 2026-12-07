@@ -19,6 +19,12 @@ type Draft = Omit<Product, "id" | "price" | "compare_at_price" | "stock_qty"> & 
   colorsText: string;
 };
 
+const AUDIENCE_LABEL: Record<string, string> = { girls: "Women", boys: "Men", kids: "Kids", everyone: "Everyone" };
+const catLabel = (cats: { id: string; name: string; audience: string }[], id: string | null) => {
+  const c = cats.find((x) => x.id === id);
+  return c ? `${c.name} · ${AUDIENCE_LABEL[c.audience]}` : "No category (not in any menu)";
+};
+
 const empty = (categoryId: string | null): Draft => ({
   name: "",
   slug: "",
@@ -72,7 +78,7 @@ export function ProductsTab({ data, reload }: { data: AdminData; reload: () => P
             size_guide: p.size_guide ?? null,
             color_images: p.color_images ?? {},
           }
-        : empty(filter || data.categories[0]?.id || null),
+        : empty(filter || null),
     );
 
   const quick = async (p: Product, patch: Partial<Product>) => {
@@ -104,7 +110,7 @@ export function ProductsTab({ data, reload }: { data: AdminData; reload: () => P
             <button onClick={() => open(p)} className="min-w-0 flex-1 text-left">
               <p className="truncate font-semibold text-bark">{p.name}</p>
               <p className="text-sm text-moss/70">
-                {money(p.price, currency)} · {data.categories.find((c) => c.id === p.category_id)?.name ?? "No category"}
+                {money(p.price, currency)} · {catLabel(data.categories, p.category_id)}
               </p>
               <div className="mt-1 flex flex-wrap gap-1.5 text-[11px]">
                 {!p.is_published && <span className="rounded-full bg-linen px-2 py-0.5">Hidden</span>}
@@ -256,14 +262,15 @@ function ProductForm({ draft, data, onClose, onSaved }: { draft: Draft; data: Ad
           <Field label="Old price" hint="optional, shows Sale"><input className={inputCls} inputMode="decimal" value={d.compare_at_price} onChange={(e) => set("compare_at_price", e.target.value)} /></Field>
         </div>
 
-        <Field label="Category">
-          <select className={inputCls} value={d.category_id ?? ""} onChange={(e) => set("category_id", e.target.value || null)}>
-            <option value="">— none —</option>
+        <Field label="Category" hint="decides which menu it shows in: Women, Men or Kids">
+          <select className={inputCls} required value={d.category_id ?? ""} onChange={(e) => set("category_id", e.target.value || null)}>
+            <option value="" disabled>Choose a category…</option>
             {data.categories.filter((c) => !c.parent_id).map((c) => [
-              <option key={c.id} value={c.id}>{c.name}</option>,
+              <option key={c.id} value={c.id}>{c.name} ({AUDIENCE_LABEL[c.audience]})</option>,
               ...data.categories.filter((s) => s.parent_id === c.id).map((s) => <option key={s.id} value={s.id}>{"\u00a0\u00a0\u00a0↳ "}{s.name}</option>),
             ])}
           </select>
+          {d.category_id && <p className="mt-1 text-xs text-moss/60">Shows under: <b>{AUDIENCE_LABEL[data.categories.find((c) => c.id === d.category_id)?.audience ?? "everyone"]}</b></p>}
         </Field>
 
         <Field label="Description"><textarea className={`${inputCls} min-h-28`} value={d.description ?? ""} onChange={(e) => set("description", e.target.value)} placeholder="Material, size details, care, a little story…" /></Field>
