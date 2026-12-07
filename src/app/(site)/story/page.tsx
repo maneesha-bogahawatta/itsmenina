@@ -19,10 +19,11 @@ export default function StoryPage() {
         </div>
       </section>
       <article className="mx-auto max-w-2xl px-6 pt-14 text-lg leading-relaxed text-moss/85">
-        <p className="whitespace-pre-line first-letter:float-left first-letter:mr-2 first-letter:font-serif first-letter:text-6xl first-letter:leading-none first-letter:text-gold first-letter:font-serif">
+        <span aria-hidden="true" className="block h-1 w-12 rounded-full bg-honey" />
+        <p className="mt-6 whitespace-pre-line font-brand text-[1.2rem] leading-[1.65] text-bark sm:text-2xl sm:leading-[1.55]">
           {aboutText(settings)}
         </p>
-        <p className="mt-6">
+        <p className="mt-8">
           Every piece in this shop is picked to make you smile: cute, comfy, fun to wear and easy on your pocket. Thank you for being part of Nina&apos;s world
         </p>
         <div className="mt-10 flex flex-wrap gap-3">
