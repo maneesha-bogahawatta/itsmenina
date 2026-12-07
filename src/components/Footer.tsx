@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { money, plainWhatsappLink, tiktokLink } from "@/lib/format";
 import { Logo } from "./Dandelion";
@@ -112,19 +111,4 @@ function Social({ href, label, children }: { href: string; label: string; childr
   return <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white transition hover:bg-honey hover:text-bark">{children}</a>;
 }
 
-export function WhatsAppFloat() {
-  const { settings } = useStore();
-  const pathname = usePathname();
-  const hideOnPhone = pathname.startsWith("/product/") || pathname.startsWith("/checkout");
-  return (
-    <a
-      href={plainWhatsappLink(settings, `Hi ${settings.store_name}! I have a question.`)}
-      target="_blank"
-      rel="noreferrer"
-      aria-label="Chat on WhatsApp"
-      className={`fixed bottom-5 right-4 z-30 ${hideOnPhone ? "hidden md:grid" : "grid"} h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-[0_10px_30px_-8px_rgba(37,211,102,0.7)] transition hover:scale-110`}
-    >
-      <WhatsAppIcon className="h-7 w-7" />
-    </a>
-  );
-}
+export { WhatsAppFloat } from "./WhatsAppFloat";
