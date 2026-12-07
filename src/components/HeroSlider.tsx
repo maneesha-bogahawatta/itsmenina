@@ -45,7 +45,7 @@ export function HeroSlider() {
 
   return (
     <section
-      className={`relative overflow-hidden transition-colors duration-700 ${theme.bg}`}
+      className={`relative isolate overflow-hidden transition-colors duration-700 ${theme.bg}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
@@ -109,8 +109,12 @@ export function HeroSlider() {
               );
             })
           )}
-          <span className="absolute -left-3 bottom-2 z-40 grid h-20 w-20 place-items-center rounded-full bg-honey text-center text-[11px] font-extrabold uppercase leading-tight text-bark shadow-lg sm:left-auto sm:-right-2 sm:bottom-6 sm:h-24 sm:w-24 sm:text-xs">
-            COD<br />available
+          {/* Cash-on-delivery badge: a tidy pill that stays inside the picture (z-index is local to this section, so it never covers the header) */}
+          <span className="floaty absolute -left-2 bottom-3 z-[35] flex items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-3.5 text-[12px] font-extrabold text-bark shadow-[0_12px_28px_-12px_rgba(17,21,34,0.5)] ring-2 ring-honey sm:left-auto sm:-right-3 sm:bottom-8 sm:text-[13px]" style={{ ["--r" as string]: "-3deg" }}>
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-honey text-bark sm:h-8 sm:w-8">
+              <svg viewBox="0 0 24 24" className="h-4 w-4 sm:h-[18px] sm:w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></svg>
+            </span>
+            <span className="leading-tight">Cash on delivery<span className="block text-[10.5px] font-bold text-moss/60 sm:text-[11px]">Pay when it arrives</span></span>
           </span>
         </div>
       </div>

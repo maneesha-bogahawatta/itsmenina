@@ -9,7 +9,7 @@ import type { Product } from "@/lib/types";
 import { ProductGrid, ProductGridSkeleton } from "@/components/ProductCard";
 import { Sparkle } from "@/components/Sparkle";
 import { Sheet } from "@/components/Sheet";
-import { searchProducts } from "@/components/SearchBox";
+import { searchProducts } from "@/lib/search";
 
 const SORTS = [
   { v: "new", label: "Newest first" },
