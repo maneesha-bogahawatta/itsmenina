@@ -2,16 +2,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
 import { DEPARTMENTS, useFavourites, useStore } from "@/lib/store";
 import { firstName, useAuth } from "@/lib/auth";
 import { Logo } from "./Dandelion";
 import { Heart } from "./ProductCard";
 import { BagIcon, ChevronIcon, SearchIcon } from "./Icons";
-import { SearchBox } from "./SearchBox";
+import { SearchBar, SearchPill, preloadSearch } from "./search/SearchTrigger";
+import { BackButton } from "./BackButton";
 import { MegaPanel, MobileDeptMenu, deptCategories } from "./MegaMenu";
 import { Sheet } from "./Sheet";
 import { useCartLines } from "./CartDrawer";
+
+// The search panel is only downloaded when someone starts to search (or hovers the bar), so pages load as fast as before.
+const SearchOverlay = dynamic(() => import("./search/SearchOverlay"), { ssr: false });
 
 export function Header() {
   const { settings, categories, products, setCartOpen } = useStore();
@@ -20,13 +25,43 @@ export function Header() {
   const { count } = useCartLines();
   const [menu, setMenu] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchUsed, setSearchUsed] = useState(false);
+  const [rowHidden, setRowHidden] = useState(false);
+  const tuck = useRef({ hidden: false, anchor: 0, lockUntil: 0 });
   const [mega, setMega] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [openDept, setOpenDept] = useState<string | null>("girls");
   const pathname = usePathname();
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10);
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 10);
+      // Tuck the extra header row away while scrolling down and bring it back on a real scroll up.
+      // Folding the row shifts the page by its own height, so ignore events for a moment after each
+      // change and ask for a clear 70px upward scroll before showing it again (no flicker loop).
+      const t = tuck.current;
+      if (performance.now() < t.lockUntil) {
+        t.anchor = y;
+        return;
+      }
+      const flip = (v: boolean) => {
+        t.hidden = v;
+        t.anchor = y;
+        t.lockUntil = performance.now() + 400;
+        setRowHidden(v);
+      };
+      if (y < 140) {
+        if (t.hidden) flip(false);
+        t.anchor = y;
+      } else if (!t.hidden) {
+        if (y > t.anchor + 12) flip(true);
+        else if (y < t.anchor) t.anchor = y;
+      } else {
+        if (y < t.anchor - 70) flip(false);
+        else if (y > t.anchor) t.anchor = y;
+      }
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -39,6 +74,20 @@ export function Header() {
     setMega(null);
   }, [pathname]);
 
+  // "/" or Ctrl/⌘+K opens search from anywhere
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      const typing = el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+      if ((e.key === "/" && !typing) || (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey))) {
+        e.preventDefault();
+        openSearch();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   useEffect(() => {
     if (!mega) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMega(null);
@@ -46,10 +95,17 @@ export function Header() {
     return () => document.removeEventListener("keydown", onKey);
   }, [mega]);
 
+  function openSearch() {
+    setSearchUsed(true);
+    setSearchOpen(true);
+    setMega(null);
+  }
+
+  const isHome = pathname === "/";
   const depts = DEPARTMENTS.filter((d) => deptCategories(categories, d.key).some((c) => c.audience === d.key));
   const hasOffers = products.some((p) => p.compare_at_price && p.compare_at_price > p.price);
 
-  const navLink = "relative whitespace-nowrap py-6 text-[13.5px] font-bold uppercase tracking-wide text-bark transition hover:text-olive";
+  const navLink = "relative whitespace-nowrap py-3 text-[13.5px] font-bold uppercase tracking-wide text-bark transition hover:text-olive";
 
   return (
     <>
@@ -63,38 +119,23 @@ export function Header() {
             <button className="grid h-11 w-11 place-items-center rounded-full text-bark hover:bg-paper" onClick={() => setMenu(true)} aria-label="Open menu">
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M4 7h16M4 12h11M4 17h16" /></svg>
             </button>
-            <button onClick={() => setSearchOpen((s) => !s)} className="grid h-11 w-11 place-items-center rounded-full text-bark hover:bg-paper" aria-label="Search">
-              <SearchIcon className="h-6 w-6" />
-            </button>
+            {isHome ? (
+              <button onClick={openSearch} onTouchStart={preloadSearch} className="grid h-11 w-11 place-items-center rounded-full text-bark hover:bg-paper active:scale-90" aria-label="Search">
+                <SearchIcon className="h-6 w-6" />
+              </button>
+            ) : (
+              <BackButton />
+            )}
           </div>
 
-          <Link href="/" className="lg:mr-4" aria-label={`${settings.store_name} home`}>
+          <BackButton className="mr-3 hidden shrink-0 lg:inline-flex" />
+          <Link href="/" className="shrink-0 lg:mr-4" aria-label={`${settings.store_name} home`}>
             <Logo name={settings.store_name} />
           </Link>
 
-          <nav className="hidden items-center gap-5 lg:flex xl:gap-7">
-            {depts.map((d) => (
-              <Link key={d.key} href={`/shop?for=${d.key}`} onMouseEnter={() => setMega(d.key)} onFocus={() => setMega(d.key)} className={`${navLink} ${mega === d.key ? "text-gold" : ""}`}>
-                {d.label}
-                <span className={`absolute inset-x-0 bottom-4 h-0.5 origin-left bg-honey transition-transform ${mega === d.key ? "scale-x-100" : "scale-x-0"}`} />
-              </Link>
-            ))}
-            <Link href="/new-arrivals" onMouseEnter={() => setMega(null)} className={navLink}>New arrivals</Link>
-            {hasOffers && <Link href="/offers" onMouseEnter={() => setMega(null)} className="whitespace-nowrap py-6 text-[13.5px] font-extrabold uppercase tracking-wide text-sale transition hover:opacity-80">Offers</Link>}
-            <Link href="/collabs" onMouseEnter={() => setMega(null)} className={navLink}>Collabs</Link>
-            <Link href="/suggestions" onMouseEnter={() => setMega(null)} className={`${navLink} flex items-center gap-1`}>
-              Suggestions
-              <span className="relative flex h-2 w-2" aria-hidden="true"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-honey opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-honey" /></span>
-            </Link>
-            
-          </nav>
-
-          <div className="hidden min-w-0 flex-1 justify-center px-4 xl:flex"><div className="w-full max-w-md"><SearchBox /></div></div>
+          <div className="hidden min-w-0 flex-1 justify-center px-6 lg:flex xl:px-10"><div className="w-full max-w-[640px]"><SearchPill onOpen={openSearch} /></div></div>
 
           <div className="flex min-w-[92px] shrink-0 items-center justify-end gap-1 sm:gap-2 lg:min-w-0">
-            <button onClick={() => setSearchOpen((s) => !s)} className="hidden lg:block xl:hidden" aria-label="Search">
-              <IconLabel label="Search"><SearchIcon className="h-6 w-6" /></IconLabel>
-            </button>
             <Link href="/track-order" className="hidden md:block" aria-label="Track order">
               <IconLabel label="Track order">
                 <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
@@ -115,9 +156,37 @@ export function Header() {
           </div>
         </div>
 
-        {searchOpen && (
-          <div className="mx-auto max-w-[1320px] px-3 pb-4 sm:px-6 xl:hidden fade-up">
-            <SearchBox autoFocus onDone={() => setSearchOpen(false)} />
+
+        {/* Desktop: categories get their own row so the search bar above can breathe. It tucks away while scrolling down. */}
+        <div className="tuck-row hidden border-t border-linen/80 lg:grid" data-hidden={rowHidden && !mega}>
+          <div>
+              <nav className="mx-auto flex h-12 max-w-[1320px] items-center justify-center gap-7 px-6 xl:gap-10" aria-label="Main">
+                {depts.map((d) => (
+                  <Link key={d.key} href={`/shop?for=${d.key}`} onMouseEnter={() => setMega(d.key)} onFocus={() => setMega(d.key)} className={`${navLink} ${mega === d.key ? "text-gold" : ""}`}>
+                    {d.label}
+                    <span className={`absolute inset-x-0 bottom-1.5 h-0.5 origin-left bg-honey transition-transform ${mega === d.key ? "scale-x-100" : "scale-x-0"}`} />
+                  </Link>
+                ))}
+                <Link href="/new-arrivals" onMouseEnter={() => setMega(null)} className={navLink}>New arrivals</Link>
+                {hasOffers && <Link href="/offers" onMouseEnter={() => setMega(null)} className="whitespace-nowrap py-3 text-[13.5px] font-extrabold uppercase tracking-wide text-sale transition hover:opacity-80">Offers</Link>}
+                <Link href="/collabs" onMouseEnter={() => setMega(null)} className={navLink}>Collabs</Link>
+                <Link href="/suggestions" onMouseEnter={() => setMega(null)} className={`${navLink} flex items-center gap-1`}>
+                  Suggestions
+                  <span className="relative flex h-2 w-2" aria-hidden="true"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-honey opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-honey" /></span>
+                </Link>
+            
+              </nav>
+          </div>
+        </div>
+
+        {/* Phones and tablets: a full-width search bar that is always one glance away */}
+        {!pathname.startsWith("/checkout") && (
+          <div className="tuck-row lg:hidden" data-hidden={rowHidden && !menu}>
+            <div>
+              <div className="mx-auto max-w-[1320px] px-3 pb-2.5 sm:px-6">
+                <SearchBar onOpen={openSearch} />
+              </div>
+            </div>
           </div>
         )}
 
@@ -128,6 +197,8 @@ export function Header() {
           </div>
         )}
       </header>
+
+      {searchUsed && <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />}
 
       {/* Mobile menu */}
       <Sheet open={menu} onClose={() => setMenu(false)} side="left" title={<Logo name={settings.store_name} size="sm" />}>
