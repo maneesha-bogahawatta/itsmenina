@@ -129,7 +129,7 @@ export default function SuggestionsPage() {
               />
 
               {!message && (
-                <div className="no-scrollbar flex gap-2 overflow-x-auto pb-4 pl-14 pr-4 sm:pr-5">
+                <div className="flex flex-wrap gap-2 pb-4 pl-14 pr-4 sm:flex-nowrap sm:pr-5">
                   {STARTERS.map((s) => (
                     <button key={s} type="button" onClick={() => start(s)} className="font-hand shrink-0 whitespace-nowrap rounded-full bg-white px-3 py-1 text-base sm:px-3.5 sm:text-lg text-[#1e3a8a] ring-1 ring-[#d9e4f5] transition hover:ring-honey">
                       {s.trim()}
