@@ -9,11 +9,11 @@ import { SUGGEST_SEEN_KEY } from "@/components/SuggestFloat";
 
 const PHRASES = [
   { emoji: "💭", text: "What's on your mind?" },
-  { emoji: "💭", text: "අදහස්" },
+  { emoji: "💭", text: "ඔබේ අදහස් අපිට කියන්න" },
   { emoji: "👗", text: "A dress you're dreaming of?" },
-  { emoji: "💭", text: "අදහස්" },
+  { emoji: "💭", text: "ඔබේ අදහස් අපිට කියන්න" },
   { emoji: "💡", text: "An idea for us?" },
-  { emoji: "💭", text: "අදහස්" },
+  { emoji: "💭", text: "ඔබේ අදහස් අපිට කියන්න" },
 ];
 
 // One tap to start writing: the blank page is the hardest part.
@@ -97,7 +97,7 @@ export default function SuggestionsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 pb-10 pt-10 sm:px-6 sm:pt-14">
+    <div className="mx-auto max-w-4xl px-3 pb-10 pt-10 sm:px-6 sm:pt-14">
       {sent ? (
         <div className="py-10 text-center">
           <div className="envelope-fly text-7xl" aria-hidden="true">💌</div>
@@ -111,7 +111,7 @@ export default function SuggestionsPage() {
       ) : (
         <>
           <h1 className="sr-only">Suggestions</h1>
-          <FlowingWords phrases={PHRASES} className="justify-center font-serif text-[1.9rem] leading-tight text-bark sm:text-5xl" />
+          <FlowingWords phrases={PHRASES} className="justify-center whitespace-nowrap font-serif text-[clamp(1.1rem,5.9vw,1.9rem)] leading-tight text-bark sm:text-4xl md:text-5xl" />
 
           <form onSubmit={send} className="mt-8">
             <div className="overflow-hidden rounded-[1.75rem] bg-[#fffdf6] shadow-[0_30px_60px_-38px_rgba(17,21,34,0.55)] ring-1 ring-[#eadfc4]">
@@ -129,9 +129,9 @@ export default function SuggestionsPage() {
               />
 
               {!message && (
-                <div className="flex flex-wrap gap-2 pb-4 pl-14 pr-5">
+                <div className="no-scrollbar flex gap-2 overflow-x-auto pb-4 pl-14 pr-4 sm:pr-5">
                   {STARTERS.map((s) => (
-                    <button key={s} type="button" onClick={() => start(s)} className="font-hand rounded-full bg-white px-3.5 py-1 text-lg text-[#1e3a8a] ring-1 ring-[#d9e4f5] transition hover:ring-honey">
+                    <button key={s} type="button" onClick={() => start(s)} className="font-hand shrink-0 whitespace-nowrap rounded-full bg-white px-3 py-1 text-base sm:px-3.5 sm:text-lg text-[#1e3a8a] ring-1 ring-[#d9e4f5] transition hover:ring-honey">
                       {s.trim()}
                     </button>
                   ))}
@@ -139,7 +139,7 @@ export default function SuggestionsPage() {
               )}
 
               {/* photos + sign-off */}
-              <div className="space-y-4 border-t border-[#eadfc4] py-4 pl-14 pr-5">
+              <div className="space-y-4 border-t border-[#eadfc4] py-4 pl-14 pr-4 sm:pr-5">
                 <input ref={fileRef} type="file" accept="image/*,.heic,.heif" multiple className="hidden" onChange={addPhotos} />
                 <div className="flex flex-wrap items-center gap-3">
                   {photos.map((p, k) => (
@@ -159,8 +159,8 @@ export default function SuggestionsPage() {
                   )}
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="— your name" aria-label="Your name (optional)" className="font-hand w-full border-b-2 border-dashed border-[#d9e4f5] bg-transparent pb-1 text-2xl text-[#1e3a8a] outline-none placeholder:text-[#9aa6bf] focus:border-gold" />
-                  <input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} placeholder="phone, if you'd like a reply" aria-label="Phone or email (optional)" className="font-hand w-full border-b-2 border-dashed border-[#d9e4f5] bg-transparent pb-1 text-2xl text-[#1e3a8a] outline-none placeholder:text-[#9aa6bf] focus:border-gold" />
+                  <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="— your name" aria-label="Your name (optional)" className="font-hand w-full border-b-2 border-dashed border-[#d9e4f5] bg-transparent pb-1 text-xl text-[#1e3a8a] md:text-2xl outline-none placeholder:text-[#9aa6bf] focus:border-gold" />
+                  <input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} placeholder="phone, if you'd like a reply" aria-label="Phone or email (optional)" className="font-hand w-full border-b-2 border-dashed border-[#d9e4f5] bg-transparent pb-1 text-xl text-[#1e3a8a] md:text-2xl outline-none placeholder:text-[#9aa6bf] focus:border-gold" />
                   <input value={trap} onChange={(e) => setTrap(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
                 </div>
               </div>
