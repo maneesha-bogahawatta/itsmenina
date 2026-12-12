@@ -231,3 +231,9 @@ body {
   .search-pill:hover .search-glass, .group\/back:hover .back-arrow { animation: none; }
   .back-ring { display: none; }
 }
+
+/* photo variant (women's categories): gentler zoom, no tilt */
+@media (hover: hover) {
+  .cat-photo:hover .cat-tile-media { transform: scale(1.06); }
+}
+.cat-photo:active .cat-tile-media { transform: scale(1.02); }
