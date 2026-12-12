@@ -207,3 +207,15 @@ Only switch a button on after its provider works, otherwise customers see a butt
 - **Shop:** person icon in the header ("Sign in" / your first name), and "My account" in the menu and footer.
 - **Checkout:** guests see "Sign in to use a coupon". Signed-in customers get their details filled in.
 - **Admin → Customers:** everyone with an account, who wants new-stock updates, their orders and spend, with a CSV download (e.g. to send a new-arrivals message).
+
+## Visitor numbers (Admin → Visitors)
+
+See how many people visit, what they look at and where they came from (TikTok, Instagram, WhatsApp, Google…).
+
+**Turn it on (once):** Supabase → **SQL Editor** → New query → paste [`supabase/updates/10_analytics.sql`](supabase/updates/10_analytics.sql) → **Run**.
+Visits are counted from that moment on. It also updates the privacy policy to version 1.2, so visitors see the privacy notice once more.
+
+- **Anonymous:** each browser gets a random visitor number. No names, emails, phone numbers or IP addresses are stored. Signed-in customers are counted too, only as "signed in: yes".
+- **Not counted:** you and other admins (any device that opened `/admin`), and bots or link previews.
+- **Kept 13 months**, then deleted automatically.
+- **Tip:** in each app use a tagged link, e.g. `https://itsmenina.vercel.app/?utm_source=tiktok` in your TikTok bio and `?utm_source=whatsapp` on WhatsApp. The Visitors tab has copy buttons for these.

@@ -42,7 +42,7 @@ export function PrivacyNotice() {
         <div className="min-w-0 flex-1">
           <p id="privacy-title" className="font-serif text-lg text-bark">We respect your privacy 🌼</p>
           <p id="privacy-text" className="mt-1 text-sm leading-relaxed text-moss/80">
-            We only use your details to process orders, run your account and, if you say yes, send you news. We don&apos;t use ad trackers and never sell your data. Please read our{" "}
+            We only use your details to process orders, run your account and, if you say yes, send you news. We count visits anonymously to see what&apos;s popular, but we don&apos;t use ad trackers and never sell your data. Please read our{" "}
             <Link href="/info/privacy" className="font-semibold text-gold underline underline-offset-2">Privacy policy</Link> to see what we collect and your rights.
           </p>
         </div>
