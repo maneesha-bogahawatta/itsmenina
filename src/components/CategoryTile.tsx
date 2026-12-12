@@ -58,3 +58,60 @@ function TileBody({ name, bg, emoji, imageUrl, count }: Omit<Props, "href" | "cl
     </div>
   );
 }
+
+type PhotoProps = {
+  href: string;
+  name: string;
+  imageUrl?: string | null;
+  count?: number;
+  /** the big first tile: taller, with a "Shop now" line */
+  lead?: boolean;
+  tint?: string;
+  className?: string;
+};
+
+/**
+ * Women's category tile: a real product photo with the name laid over the bottom.
+ * Uses the same hover / press / loading feedback as the round tiles (cat-tile classes).
+ */
+export function PhotoCategoryTile({ href, name, imageUrl, count, lead, tint = "bg-paper", className = "" }: PhotoProps) {
+  return (
+    <Link
+      href={href}
+      aria-label={count ? `${name}, ${count} ${count === 1 ? "item" : "items"}` : name}
+      className={`cat-tile cat-photo group block h-full rounded-2xl outline-none [-webkit-tap-highlight-color:transparent] ${className}`}
+    >
+      <PhotoBody name={name} imageUrl={imageUrl} count={count} lead={lead} tint={tint} />
+    </Link>
+  );
+}
+
+function PhotoBody({ name, imageUrl, count, lead, tint }: Omit<PhotoProps, "href" | "className">) {
+  const { pending } = useLinkStatus();
+  return (
+    <div data-pending={pending || undefined} className="cat-tile-inner h-full">
+      <div className={`cat-tile-card relative h-full min-h-[150px] overflow-hidden rounded-2xl ${imageUrl ? "bg-paper" : tint}`}>
+        {imageUrl ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={imageUrl} alt="" loading="lazy" decoding="async" className="cat-tile-media absolute inset-0 h-full w-full object-cover object-top" />
+            <span aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-bark/75 via-bark/25 to-transparent" />
+          </>
+        ) : (
+          <span aria-hidden className="cat-tile-media absolute -right-4 -top-4 font-serif text-[9rem] leading-none text-bark/[0.06] sm:text-[11rem]">
+            {name.charAt(0)}
+          </span>
+        )}
+        <div className={`absolute inset-x-0 bottom-0 p-4 sm:p-5 ${imageUrl ? "text-white" : "text-bark"}`}>
+          <h3 className={`cat-tile-name font-serif leading-tight ${lead ? "text-[1.5rem] sm:text-[2rem]" : "text-[1.05rem] sm:text-[1.3rem]"} ${imageUrl ? "!text-white" : ""}`}>
+            {name}
+          </h3>
+          <span aria-hidden className="cat-tile-bar mt-1.5 block h-[3px] rounded-full bg-honey" />
+          <span className={`mt-1 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide sm:text-[13px] ${imageUrl ? "text-white/85" : "text-moss/60"}`}>
+            {lead ? "Shop now →" : count ? `${count} ${count === 1 ? "item" : "items"}` : "Explore →"}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}

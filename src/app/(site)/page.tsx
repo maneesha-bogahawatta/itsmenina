@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { DEPARTMENTS, aboutText, categoryFamily, inDepartment, useStore } from "@/lib/store";
-import { CategoryTile } from "@/components/CategoryTile";
+import { PhotoCategoryTile } from "@/components/CategoryTile";
+import { NewArrivalsGrid } from "@/components/NewArrivalsGrid";
 import { MembersClub } from "@/components/MembersClub";
 import { tiktokLink } from "@/lib/format";
 import { TikTokIcon } from "@/components/Icons";
@@ -10,18 +11,10 @@ import { SectionTitle } from "@/components/SectionTitle";
 import { HeroSlider } from "@/components/HeroSlider";
 import { TabbedRow } from "@/components/TabbedRow";
 import { ProductRow } from "@/components/ProductRow";
-import { PromiseStrip } from "@/components/Footer";
 import { ProductImage } from "@/components/ProductImage";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 
-const TILE = [
-  { bg: "bg-[#f6f1e7]", emoji: "💍" },
-  { bg: "bg-[#f1f2f5]", emoji: "👗" },
-  { bg: "bg-[#eef3ee]", emoji: "👜" },
-  { bg: "bg-[#e9eff8]", emoji: "🧢" },
-  { bg: "bg-[#fbf3dc]", emoji: "🧸" },
-  { bg: "bg-[#f3eef6]", emoji: "✨" },
-];
+const TINTS = ["bg-[#f6f1e7]", "bg-[#f1f2f5]", "bg-[#eef3ee]", "bg-[#e9eff8]", "bg-[#f3eef6]"];
 const PRICE_CHIPS = [1000, 2000, 3000, 5000];
 
 export default function Home() {
@@ -29,41 +22,74 @@ export default function Home() {
   const tops = categories.filter((c) => !c.parent_id);
   const newIn = products.filter((p) => p.is_new);
   const best = products.filter((p) => p.best_seller);
+  // Women's tiles: women's clothing (or the busiest women's range) leads, then its sub-categories and the other women's ranges (max 5 tiles)
+  const isWomen = (c: { audience: string }) => c.audience === "girls" || c.audience === "everyone";
+  const famCount = (id: string) => {
+    const fam = categoryFamily(categories, id);
+    return products.filter((p) => p.category_id && fam.includes(p.category_id));
+  };
+  const womenTops = tops.filter(isWomen).sort((a, b) => famCount(b.id).length - famCount(a.id).length);
+  const leadCat =
+    womenTops.find((c) => c.audience === "girls" && /cloth|wear|dress|fashion/i.test(c.name)) ??
+    womenTops.find((c) => c.audience === "girls") ??
+    womenTops[0];
+  const tileCats = leadCat
+    ? [leadCat, ...categories.filter((c) => c.parent_id === leadCat.id), ...womenTops.filter((c) => c.id !== leadCat.id)].slice(0, 5)
+    : [];
+  const womenTiles = tileCats.map((c) => {
+    const items = famCount(c.id);
+    return { id: c.id, name: c.name, slug: c.slug, count: items.length, image: c.image_url || items.find((p) => p.images[0])?.images[0] || null };
+  });
+  const otherTops = tops.filter((c) => !isWomen(c));
   const brands = [...new Set(products.map((p) => p.collab_brand).filter(Boolean))] as string[];
 
   return (
     <>
       <HeroSlider />
 
-      <section className="mx-auto max-w-[1320px] px-4 pt-6 sm:px-6">
-        <PromiseStrip compact />
-      </section>
+      {/* Products straight after the banner, so they show in the first screen */}
+      <NewArrivalsGrid products={newIn.length ? newIn : products} />
 
-      {/* CATEGORIES */}
-      <section className="mx-auto max-w-[1320px] px-4 pt-10 sm:px-6 sm:pt-16">
-        <SectionTitle title="Shop by category" />
-        <div className="no-scrollbar -mx-4 mt-6 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 pt-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-5">
-          {tops.map((c, i) => {
-            const t = TILE[i % TILE.length];
-            const family = categoryFamily(categories, c.id);
-            const count = products.filter((p) => p.category_id && family.includes(p.category_id)).length;
-            return (
-              <CategoryTile
-                key={c.id}
-                href={`/shop?category=${c.slug}`}
-                name={c.name}
-                bg={t.bg}
-                emoji={t.emoji}
-                imageUrl={c.image_url}
-                count={count}
-                className="w-[44%] shrink-0 snap-start sm:w-auto"
+      {/* SHOP WOMEN: our main range, as photo tiles */}
+      {womenTiles.length > 0 && (
+        <section className="mx-auto max-w-[1320px] px-4 pt-12 sm:px-6 sm:pt-20">
+          <div className="flex items-end justify-between gap-4">
+            <SectionTitle eyebrow="Shop by category" title="Shop women" />
+            <Link href="/shop?for=girls" className="shrink-0 border-b-2 border-bark pb-0.5 text-[13px] font-bold uppercase tracking-wide text-bark transition hover:border-honey sm:text-sm">
+              View all
+            </Link>
+          </div>
+          <div className={`mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 ${womenTiles.length > 3 ? "lg:grid-cols-4 lg:grid-rows-2" : "lg:grid-cols-[2fr_1fr_1fr]"}`}>
+            {womenTiles.map((t, i) => (
+              <PhotoCategoryTile
+                key={t.id}
+                href={`/shop?category=${t.slug}`}
+                name={t.name}
+                imageUrl={t.image}
+                count={t.count}
+                lead={i === 0}
+                tint={TINTS[i % TINTS.length]}
+                className={
+                  i === 0
+                    ? `col-span-2 aspect-[16/10] sm:aspect-[2/1] lg:aspect-auto ${womenTiles.length > 3 ? "lg:col-span-2 lg:row-span-2" : "lg:col-span-1"} lg:min-h-[420px]`
+                    : `aspect-square sm:aspect-[4/5] lg:aspect-auto ${womenTiles.length > 3 ? "lg:min-h-[200px]" : "lg:min-h-[420px]"}`
+                }
               />
-            );
-          })}
-        </div>
-      </section>
+            ))}
+          </div>
+          {otherTops.length > 0 && (
+            <div className="mt-5 flex flex-wrap items-center gap-2 text-sm sm:mt-6">
+              <span className="mr-1 font-semibold text-moss/60">Also shop:</span>
+              {otherTops.map((c) => (
+                <Link key={c.id} href={`/shop?category=${c.slug}`} className="rounded-full border border-linen bg-white px-4 py-1.5 font-semibold text-bark transition hover:border-bark">
+                  {c.name} →
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
-      <TabbedRow title="New arrivals" products={newIn.length ? newIn : products} href="/new-arrivals" />
       {best.length > 0 && <TabbedRow title="Best sellers" products={best} href="/shop?sort=best" />}
 
       {/* SHOP BY PRICE */}
