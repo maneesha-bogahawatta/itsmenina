@@ -7,6 +7,8 @@ import { cleanPhone, money } from "@/lib/format";
 import type { Category, Product } from "@/lib/types";
 import { ProductImage } from "./ProductImage";
 import { WhatsAppIcon } from "./Icons";
+import { NotifyMe, SoonPill } from "./ComingSoon";
+import { SOON_COPY, themeFor } from "@/lib/comingSoon";
 
 /** Top-level categories shown for a department: its own first, then the shared ("everyone") ones. */
 export function deptCategories(categories: Category[], dept: string) {
@@ -26,7 +28,7 @@ const GUIDE_FOR: Record<string, string[]> = {
 
 /** Everything a department's menu needs, worked out once from data already loaded (no extra requests). */
 export function useDeptMenu(dept: string) {
-  const { categories, products, pages, settings } = useStore();
+  const { categories, products, pages, settings, loading } = useStore();
   return useMemo(() => {
     const label = DEPARTMENTS.find((d) => d.key === dept)?.label ?? "";
     const tops = deptCategories(categories, dept);
@@ -44,6 +46,8 @@ export function useDeptMenu(dept: string) {
         .map((s) => ({ cat: s, count: countIn(s.id) }))
         .filter((s) => s.count > 0),
     }));
+    // Stocked categories first, empty ("soon") ones after
+    groups.sort((a, b) => Number(b.count > 0) - Number(a.count > 0));
 
     // Department products: the category's own audience (sub-categories always share their parent's).
     // Shared "everyone" items count toward the shop-all total but are never featured as a
@@ -77,8 +81,9 @@ export function useDeptMenu(dept: string) {
       guideHref: `/info/${guide}`,
       whatsapp: phone ? `https://wa.me/${phone}?text=${encodeURIComponent(`Hi! I need help choosing from the ${label.toLowerCase()} collection.`)}` : null,
       currency: settings.currency ?? "Rs.",
+      loading,
     };
-  }, [categories, products, pages, settings.whatsapp_number, settings.currency, dept]);
+  }, [categories, products, pages, settings.whatsapp_number, settings.currency, dept, loading]);
 }
 
 type Menu = ReturnType<typeof useDeptMenu>;
@@ -94,9 +99,76 @@ function quickLinks(dept: string, m: Menu) {
 
 /* ---------------- Desktop mega panel ---------------- */
 
+/** The busiest department (usually Women) and its best picks: where an empty department sends people. */
+function useStockedDept(skip: string) {
+  const { categories, products } = useStore();
+  return useMemo(() => {
+    const audienceOf = (p: Product) => categories.find((c) => c.id === p.category_id)?.audience;
+    const best = DEPARTMENTS.filter((d) => d.key !== skip)
+      .map((d) => ({ ...d, list: products.filter((p) => audienceOf(p) === d.key) }))
+      .sort((a, b) => b.list.length - a.list.length)[0];
+    if (!best || !best.list.length) return null;
+    const picks = best.list.filter((p) => p.images.length).concat(best.list.filter((p) => !p.images.length)).slice(0, 4);
+    return { key: best.key, label: best.label, picks };
+  }, [categories, products, skip]);
+}
+
+/** Desktop: an empty department's mega panel. */
+function MegaSoon({ dept, m }: { dept: string; m: Menu }) {
+  const other = useStockedDept(dept);
+  const copy = SOON_COPY[themeFor(m.label, dept)];
+  const name = `${m.label}${m.label.endsWith("s") ? "'" : "'s"} collection`;
+  return (
+    <div className="mx-auto grid max-w-[1320px] grid-cols-[1.1fr_1fr_auto] items-center gap-8 px-6 py-7 xl:gap-10">
+      <div className="relative overflow-hidden rounded-2xl bg-lemon p-6 ring-1 ring-honey/40">
+        <span className="soon-valance absolute inset-x-0 top-0 block h-3" aria-hidden="true" />
+        <p className="mt-1 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.16em] text-moss/60">{m.label} <SoonPill /></p>
+        <p className="mt-2 font-serif text-2xl leading-tight text-bark">{copy.headline}</p>
+        <p className="mt-2 text-sm text-moss/75">{copy.status[0]}</p>
+        <Link href={`/shop?for=${dept}`} className="mt-4 inline-block text-[13px] font-bold text-olive hover:text-gold">Take a sneak peek →</Link>
+      </div>
+      <NotifyMe name={name} compact />
+      {other && (
+        <div className="w-[min(30vw,420px)]">
+          <div className="flex items-baseline justify-between">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-moss/55">Meanwhile in {other.label}</p>
+            <Link href={`/shop?for=${other.key}`} className="text-xs font-bold text-olive hover:text-gold">Shop {other.label.toLowerCase()} →</Link>
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-3">
+            {other.picks.slice(0, 3).map((p) => <PickCard key={p.id} p={p} currency={m.currency} />)}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Phones: an empty department inside the side drawer. */
+function MobileSoon({ dept, m }: { dept: string; m: Menu }) {
+  const other = useStockedDept(dept);
+  const copy = SOON_COPY[themeFor(m.label, dept)];
+  return (
+    <div className="pb-5">
+      <Link href={`/shop?for=${dept}`} className="relative block overflow-hidden rounded-xl bg-lemon px-4 pb-4 pt-5 ring-1 ring-honey/40">
+        <span className="soon-valance absolute inset-x-0 top-0 block h-2.5" aria-hidden="true" />
+        <span className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.16em] text-moss/60">Doors open soon</span>
+        <span className="mt-1 block font-serif text-lg leading-snug text-bark">{copy.headline}</span>
+        <span className="mt-2 inline-block text-[13.5px] font-bold text-olive">🔔 Tell me when it opens →</span>
+      </Link>
+      {other && (
+        <Link href={`/shop?for=${other.key}`} className="mt-3 flex items-center justify-between rounded-xl bg-gold px-4 py-3 text-[15px] font-bold text-white">
+          <span>Meanwhile, shop {other.label.toLowerCase()}</span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      )}
+    </div>
+  );
+}
+
 export function MegaPanel({ dept }: { dept: string }) {
   const m = useDeptMenu(dept);
   const links = quickLinks(dept, m);
+  if (!m.loading && m.total === 0) return <MegaSoon dept={dept} m={m} />;
 
   return (
     <div className="mx-auto grid max-w-[1320px] grid-cols-[230px_1fr_auto] gap-8 px-6 py-7 xl:gap-10">
@@ -133,7 +205,7 @@ export function MegaPanel({ dept }: { dept: string }) {
             <div key={cat.id}>
               <Link href={`/shop?category=${cat.slug}`} className="group flex items-baseline gap-2 font-serif text-lg text-bark hover:text-olive">
                 {cat.name}
-                <span className="font-sans text-xs font-semibold text-moss/45">{count}</span>
+                {count ? <span className="font-sans text-xs font-semibold text-moss/45">{count}</span> : <SoonPill className="self-center" />}
               </Link>
               {cat.description && <p className="mt-0.5 line-clamp-1 text-xs text-moss/55">{cat.description}</p>}
               <ul className="mt-2 space-y-1">
@@ -203,6 +275,7 @@ function PickCard({ p, currency, small = false }: { p: Product; currency: string
 export function MobileDeptMenu({ dept }: { dept: string }) {
   const m = useDeptMenu(dept);
   const links = quickLinks(dept, m);
+  if (!m.loading && m.total === 0) return <MobileSoon dept={dept} m={m} />;
 
   return (
     <div className="pb-5">
@@ -225,7 +298,7 @@ export function MobileDeptMenu({ dept }: { dept: string }) {
           <div key={cat.id} className="py-2.5">
             <Link href={`/shop?category=${cat.slug}`} className="flex items-center justify-between py-1 text-[15px] font-bold text-bark">
               {cat.name}
-              <span className="text-xs font-semibold text-moss/45">{count}</span>
+              {count ? <span className="text-xs font-semibold text-moss/45">{count}</span> : <SoonPill />}
             </Link>
             {subs.length > 0 && (
               <div className="mt-1.5 flex flex-wrap gap-1.5">

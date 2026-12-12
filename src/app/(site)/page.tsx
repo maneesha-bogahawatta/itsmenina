@@ -13,12 +13,13 @@ import { TabbedRow } from "@/components/TabbedRow";
 import { ProductRow } from "@/components/ProductRow";
 import { ProductImage } from "@/components/ProductImage";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
+import { SoonPill } from "@/components/ComingSoon";
 
 const TINTS = ["bg-[#f6f1e7]", "bg-[#f1f2f5]", "bg-[#eef3ee]", "bg-[#e9eff8]", "bg-[#f3eef6]"];
 const PRICE_CHIPS = [1000, 2000, 3000, 5000];
 
 export default function Home() {
-  const { settings, categories, products } = useStore();
+  const { settings, categories, products, loading } = useStore();
   const tops = categories.filter((c) => !c.parent_id);
   const newIn = products.filter((p) => p.is_new);
   const best = products.filter((p) => p.best_seller);
@@ -40,7 +41,8 @@ export default function Home() {
     const items = famCount(c.id);
     return { id: c.id, name: c.name, slug: c.slug, count: items.length, image: c.image_url || items.find((p) => p.images[0])?.images[0] || null };
   });
-  const otherTops = tops.filter((c) => !isWomen(c));
+  const otherTops = tops.filter((c) => !isWomen(c)).map((c) => ({ ...c, soon: !loading && famCount(c.id).length === 0 }));
+  const allOtherSoon = otherTops.length > 0 && otherTops.every((c) => c.soon);
   const brands = [...new Set(products.map((p) => p.collab_brand).filter(Boolean))] as string[];
 
   return (
@@ -68,6 +70,7 @@ export default function Home() {
                 imageUrl={t.image}
                 count={t.count}
                 lead={i === 0}
+                soon={!loading && t.count === 0}
                 tint={TINTS[i % TINTS.length]}
                 className={
                   i === 0
@@ -79,10 +82,14 @@ export default function Home() {
           </div>
           {otherTops.length > 0 && (
             <div className="mt-5 flex flex-wrap items-center gap-2 text-sm sm:mt-6">
-              <span className="mr-1 font-semibold text-moss/60">Also shop:</span>
+              <span className="mr-1 font-semibold text-moss/60">{allOtherSoon ? "Getting ready:" : "Also shop:"}</span>
               {otherTops.map((c) => (
-                <Link key={c.id} href={`/shop?category=${c.slug}`} className="rounded-full border border-linen bg-white px-4 py-1.5 font-semibold text-bark transition hover:border-bark">
-                  {c.name} →
+                <Link
+                  key={c.id}
+                  href={`/shop?category=${c.slug}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 font-semibold text-bark transition ${c.soon ? "border-dashed border-honey bg-lemon hover:border-solid" : "border-linen bg-white hover:border-bark"}`}
+                >
+                  {c.name} {c.soon ? <SoonPill /> : "→"}
                 </Link>
               ))}
             </div>

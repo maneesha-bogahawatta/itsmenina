@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useStore } from "@/lib/store";
+import { familyCount } from "@/lib/comingSoon";
 import { money, plainWhatsappLink, tiktokLink } from "@/lib/format";
 import { Logo } from "./Dandelion";
 import { CashIcon, ChatIcon, InstagramIcon, MessengerIcon, SwapIcon, TikTokIcon, TruckIcon, WhatsAppIcon } from "./Icons";
@@ -30,7 +31,7 @@ export function PromiseStrip({ compact }: { compact?: boolean }) {
 }
 
 export function Footer() {
-  const { settings, categories } = useStore();
+  const { settings, categories, products, loading } = useStore();
   const tops = categories.filter((c) => !c.parent_id);
   return (
     <footer className="relative mt-14 overflow-hidden bg-bark text-white sm:mt-24">
@@ -57,7 +58,7 @@ export function Footer() {
             </div>
           </div>
           <Col title="Shop">
-            {tops.map((c) => <FLink key={c.id} href={`/shop?category=${c.slug}`}>{c.name}</FLink>)}
+            {tops.map((c) => <FLink key={c.id} href={`/shop?category=${c.slug}`}>{c.name}{!loading && familyCount(categories, products, c.id) === 0 && <span className="ml-1.5 text-[11px] font-bold uppercase tracking-wide text-honey">soon</span>}</FLink>)}
             <FLink href="/new-arrivals">New arrivals</FLink>
             <FLink href="/offers">Offers</FLink>
             <FLink href="/collabs">Brand collabs</FLink>
