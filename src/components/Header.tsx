@@ -84,7 +84,7 @@ export function Header() {
 
   return (
     <>
-      <Ticker items={[settings.announcement, "Cash on delivery island-wide", "New drops every week", "Order easily on WhatsApp"].filter(Boolean) as string[]} />
+      <Ticker items={[settings.announcement, "Cash on delivery island-wide", "New drops every week", "Order online or on WhatsApp"].filter(Boolean) as string[]} />
       <header
         className={`sticky top-0 z-50 transition-all ${scrolled ? "bg-white/95 shadow-[0_6px_24px_-16px_rgba(0,0,0,0.35)] backdrop-blur-md" : "bg-white border-b border-linen"}`}
         onMouseLeave={() => setMega(null)}

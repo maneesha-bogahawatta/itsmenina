@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { EXPRESS_KEY, checkCoupon, placeOrder, useStore, type CouponPreview } from "@/lib/store";
+import { EXPRESS_KEY, checkCoupon, notifyOrder, placeOrder, useStore, type CouponPreview } from "@/lib/store";
 import type { CartItem } from "@/lib/types";
 import { cleanPhone, deliveryFor, money, orderWhatsappText } from "@/lib/format";
 import { FreeDeliveryBar, QtyStepper, useCartLines } from "@/components/CartDrawer";
 import { ProductImage } from "@/components/ProductImage";
 import { imageFor } from "@/lib/colorImages";
 import { Sparkle } from "@/components/Sparkle";
-import { WhatsAppIcon } from "@/components/Icons";
+import { BagIcon, WhatsAppIcon } from "@/components/Icons";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { PaymentPicker, paymentMethods, type Slip } from "@/components/PaymentPicker";
@@ -43,11 +43,11 @@ export default function CheckoutPage() {
       window.history.replaceState(null, "", "/checkout");
     } else removeFromCart(key);
   };
-  const [form, setForm] = useState({ name: "", phone: "", address: "", city: "", notes: "" });
+  const [form, setForm] = useState({ name: "", phone: "", email: "", address: "", city: "", notes: "" });
   const [busy, setBusy] = useState(false);
   const [remember, setRemember] = useState(false);
   const [err, setErr] = useState("");
-  const [done, setDone] = useState<{ order_no: string; link: string } | null>(null);
+  const [done, setDone] = useState<{ order_no: string; link: string; email: string; method: PaymentMethod | null; total: number } | null>(null);
   const [code, setCode] = useState("");
   const [coupon, setCoupon] = useState<CouponPreview | null>(null);
   const [couponErr, setCouponErr] = useState("");
@@ -114,6 +114,14 @@ export default function CheckoutPage() {
       city: f.city || profile.city || "",
     }));
   }, [profile]);
+  // Signed in with Google/email: use that address unless they typed another one.
+  useEffect(() => {
+    const e = profile?.email || user?.email;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (e) setForm((f) => (f.email ? f : { ...f, email: e }));
+  }, [profile?.email, user?.email]);
+  // The order emails update (12 SQL) is installed: ask for an email at checkout.
+  const emailOn = !supabaseConnected || settings.order_alerts !== undefined;
   const needSignIn = supabaseConnected && !user;
   const signInHref = () => `/account?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
 
@@ -123,10 +131,12 @@ export default function CheckoutPage() {
     e.preventDefault();
     setErr("");
     if (cleanPhone(form.phone).length < 9) return setErr("Please enter a phone number we can reach you on.");
+    if (emailOn && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) return setErr("Please enter your email so we can send your order confirmation.");
     if (payBlock) return setErr(payBlock === "paused" ? "Online ordering is paused right now." : `${payBlock}.`);
     setBusy(true);
     const { data, error } = await placeOrder({
       ...form,
+      email: emailOn ? form.email.trim() : null,
       items: lines,
       coupon: coupon?.code ?? null,
       ...(paymentsOn && method ? { payment: method, slip: method === "bank" ? slip?.path ?? null : null } : {}),
@@ -162,27 +172,38 @@ export default function CheckoutPage() {
       }).eq("id", profile.id).then(() => {});
     }
     // Only keep details on this device if the customer asked us to (shared phones/computers).
-    if (remember) localStorage.setItem(SAVED, JSON.stringify({ name: form.name, phone: form.phone, address: form.address, city: form.city }));
+    if (remember) localStorage.setItem(SAVED, JSON.stringify({ name: form.name, phone: form.phone, email: form.email, address: form.address, city: form.city }));
     else localStorage.removeItem(SAVED);
     localStorage.setItem("itsmenina:last-order", JSON.stringify({ order_no: data.order_no, phone: form.phone }));
     if (quick) sessionStorage.removeItem(EXPRESS_KEY);
     else clearCart();
-    setDone({ order_no: data.order_no, link });
+    // Email the admins the full order (and the customer a confirmation). WhatsApp is optional now.
+    notifyOrder(data.order_no, form.phone);
+    setDone({ order_no: data.order_no, link, email: emailOn ? form.email.trim() : "", method: paymentsOn ? method : null, total: supabaseConnected ? Number(data.total) || total : total });
     window.scrollTo({ top: 0 });
-    setTimeout(() => { window.location.href = link; }, 1400);
   };
 
   if (done)
     return (
       <div className="relative mx-auto max-w-xl overflow-hidden px-6 pt-16 text-center">
-        
         <Sparkle className="mx-auto h-20 w-20 text-olive" />
         <p className="mt-3 text-xs uppercase tracking-[0.3em] text-gold">Order {done.order_no}</p>
-        <h1 className="mt-2 font-serif text-5xl text-bark">Order sent!</h1>
-        <p className="mt-3 text-moss/75">We&apos;re opening WhatsApp with your order written for you. Just press <b>send</b> and we&apos;ll confirm everything in the chat.</p>
-        <a href={done.link} className="mt-7 inline-flex items-center gap-2 btn-wa rounded-full px-7 py-4 text-sm font-bold shadow-lg shadow-[#25D366]/30">
-          <WhatsAppIcon /> Open WhatsApp
-        </a>
+        <h1 className="mt-2 font-serif text-5xl text-bark">Thank you!</h1>
+        <p className="mt-3 text-moss/75">
+          Your order is placed. We&apos;ll contact you soon to confirm it
+          {done.method === "bank" ? " once we check your payment slip" : done.method === "cod" ? `. You pay ${money(done.total, cur)} when your parcel arrives` : ""}.
+        </p>
+        {done.email && <p className="mt-2 text-sm text-moss/65">We sent a confirmation to <b className="text-bark">{done.email}</b>.</p>}
+        <div className="mt-7 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+          <Link href="/track-order" className="btn-nav inline-flex items-center gap-2 rounded-full px-7 py-4 text-sm font-bold transition">Track my order</Link>
+          <Link href="/shop" className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-sm font-bold text-bark ring-1 ring-linen transition hover:ring-gold">Keep shopping</Link>
+        </div>
+        <div className="mt-8 rounded-2xl bg-white/70 p-5 ring-1 ring-linen">
+          <p className="text-sm text-moss/75">Want to chat about your order? <span className="text-moss/55">(optional)</span></p>
+          <a href={done.link} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 btn-wa rounded-full px-6 py-3 text-sm font-bold">
+            <WhatsAppIcon /> Send my order on WhatsApp
+          </a>
+        </div>
         <p className="mt-6 text-sm text-moss/60">
           Keep your order number <b>{done.order_no}</b>. You can check it anytime on <Link href="/track-order" className="font-semibold text-gold underline">Track order</Link>.
         </p>
@@ -202,7 +223,7 @@ export default function CheckoutPage() {
   return (
     <div className="mx-auto max-w-[1320px] px-4 pt-8 sm:px-6">
       <h1 className="font-serif text-5xl text-bark">Checkout</h1>
-      <p className="mt-1 text-moss/70">{paymentsOn ? "Choose how to pay, then send your order on WhatsApp. We confirm everything in the chat." : "No payment here. We confirm your order and payment with you on WhatsApp."}</p>
+      <p className="mt-1 text-moss/70">{paymentsOn ? "Choose how to pay and place your order right here. No need to message us." : "Place your order right here. We contact you to confirm it."}</p>
 
       <form onSubmit={submit} className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[1.2fr_1fr]">
         <div className="space-y-6">
@@ -211,6 +232,7 @@ export default function CheckoutPage() {
             <div className="mt-4 grid gap-3">
               <input className={input} required autoComplete="name" placeholder="Full name" value={form.name} onChange={set("name")} />
               <input className={input} required type="tel" autoComplete="tel" inputMode="tel" placeholder="Phone / WhatsApp number" value={form.phone} onChange={set("phone")} />
+              {emailOn && <input className={input} required type="email" autoComplete="email" inputMode="email" placeholder="Email (for your order confirmation)" value={form.email} onChange={set("email")} />}
             </div>
           </section>
           <section className="rounded-xl bg-white/70 p-5 ring-1 ring-linen sm:p-7">
@@ -295,10 +317,16 @@ export default function CheckoutPage() {
               )}
             </div>
             {err && <p className="mt-4 rounded-xl bg-[#fbeeec] p-3 text-sm text-[#a6483f]">{err}</p>}
-            <button disabled={busy || !!payBlock} className="mt-5 flex h-14 w-full items-center justify-center gap-2 btn-wa rounded-full text-[15px] font-bold shadow-lg shadow-[#25D366]/30 transition active:scale-[0.98] disabled:opacity-60">
-              <WhatsAppIcon /> {busy ? "Preparing your order…" : payBlock && payBlock !== "paused" ? payBlock : "Send order on WhatsApp"}
+            <button disabled={busy || !!payBlock} className="mt-5 flex h-14 w-full items-center justify-center gap-2 btn-buy rounded-full text-[15px] font-bold shadow-lg shadow-[#ff6b35]/25 transition active:scale-[0.98] disabled:opacity-60">
+              <BagIcon /> {busy ? "Placing your order…" : payBlock && payBlock !== "paused" ? payBlock : `Place order · ${money(total, cur)}`}
             </button>
-            <p className="mt-3 text-center text-xs text-moss/60">{method === "bank" ? "Bank deposit · we check your slip and confirm in chat" : method === "cod" ? "Cash on delivery · confirmed in chat" : "Cash on delivery or bank deposit · confirmed in chat"}</p>
+            <p className="mt-3 text-center text-xs text-moss/60">{method === "bank" ? "Bank deposit · we check your slip and confirm your order" : method === "cod" ? "Cash on delivery · pay when it arrives" : "Cash on delivery or bank deposit"}</p>
+            {settings.whatsapp_number && (
+              <p className="mt-2 text-center text-xs text-moss/60">
+                Prefer to chat?{" "}
+                <a href={`https://wa.me/${cleanPhone(settings.whatsapp_number)}?text=${encodeURIComponent(`Hi ${settings.store_name}! I'd like to order:\n${lines.map((l) => `- ${l.qty} x ${l.product.name}${[l.size && `Size ${l.size}`, l.color].filter(Boolean).length ? ` (${[l.size && `Size ${l.size}`, l.color].filter(Boolean).join(", ")})` : ""}`).join("\n")}`)}`} target="_blank" rel="noreferrer" className="font-semibold text-[#1d9b50] underline">Order on WhatsApp instead</a>
+              </p>
+            )}
             <p className="mt-2 text-center text-[11px] leading-snug text-moss/55">By placing your order you agree to our <Link href="/info/terms" className="underline">Terms</Link> and <Link href="/info/privacy" className="underline">Privacy policy</Link>. We use your details only to deliver your order.</p>
           </div>
         </aside>

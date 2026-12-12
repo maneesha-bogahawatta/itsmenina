@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import type { AdminData } from "./page";
 import { Btn, Card, Field, inputCls, timeAgo } from "./ui";
 
-export type AdminRow = { email: string; added_at?: string | null; added_by?: string | null; note?: string | null };
+export type AdminRow = { email: string; added_at?: string | null; added_by?: string | null; note?: string | null; order_emails?: boolean };
 
 export function AdminsTab({ data, reload, me }: { data: AdminData; reload: () => Promise<void>; me: string }) {
   const [email, setEmail] = useState("");
@@ -34,6 +34,16 @@ export function AdminsTab({ data, reload, me }: { data: AdminData; reload: () =>
     reload();
   };
 
+  const setOrderEmails = async (a: AdminRow, on: boolean) => {
+    setBusy(true);
+    const { error } = await supabase!.rpc("set_admin_order_emails", { p_email: a.email, p_on: on });
+    setBusy(false);
+    if (error) return flash(error.message, true);
+    flash(on ? `${a.email} will get new-order emails` : `${a.email} won't get new-order emails`);
+    reload();
+  };
+  const emailsReady = data.admins.some((a) => "order_emails" in a);
+
   const remove = async (a: AdminRow) => {
     if (!confirm(`Remove admin access for ${a.email}?\n\nTheir customer account stays. They just can't open the admin dashboard any more.`)) return;
     setBusy(true);
@@ -58,6 +68,7 @@ export function AdminsTab({ data, reload, me }: { data: AdminData; reload: () =>
                 <th className="px-4 py-3">Admin</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Added</th>
+                {emailsReady && <th className="px-4 py-3">Order emails</th>}
                 <th className="px-4 py-3" />
               </tr>
             </thead>
@@ -86,6 +97,14 @@ export function AdminsTab({ data, reload, me }: { data: AdminData; reload: () =>
                       {a.added_at ? timeAgo(a.added_at) : "at setup"}
                       {a.added_by && <span className="block">by {a.added_by}</span>}
                     </td>
+                    {emailsReady && (
+                      <td className="px-4 py-3">
+                        <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-moss">
+                          <input type="checkbox" disabled={busy} checked={a.order_emails !== false} onChange={(e) => setOrderEmails(a, e.target.checked)} className="h-4 w-4 accent-[#1e2a44]" />
+                          {a.order_emails !== false ? "On" : "Off"}
+                        </label>
+                      </td>
+                    )}
                     <td className="px-4 py-3 text-right">
                       {data.adminsManageReady && !isMe && data.admins.length > 1 && (
                         <button onClick={() => remove(a)} disabled={busy} className="rounded-full px-3 py-1.5 text-xs font-semibold text-[#a6483f] ring-1 ring-[#f1c9c4] hover:bg-[#fbeeec]">Remove</button>

@@ -45,7 +45,7 @@ export function Footer() {
             </p>
             <ul className="mt-4 space-y-1.5 text-sm text-white/60">
               <li>Island-wide delivery · Cash on delivery</li>
-              <li>Easy ordering and real-time help on WhatsApp</li>
+              <li>Easy online ordering and real-time help on WhatsApp</li>
             </ul>
             <Link href="/story" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-honey hover:underline">
               Read our story →
@@ -86,7 +86,7 @@ export function Footer() {
       </div>
       <div className="relative mt-14 border-t border-white/10">
         <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-2 px-6 pb-24 pt-5 text-xs text-white/40 sm:flex-row sm:pb-5">
-          <span>© {settings.store_name} · Cash on delivery · Order on WhatsApp</span>
+          <span>© {settings.store_name} · Cash on delivery · Order online or on WhatsApp</span>
           <span className="flex gap-4">
             <Link href="/info/privacy" className="hover:text-honey">Privacy</Link>
             <Link href="/info/terms" className="hover:text-honey">Terms</Link>

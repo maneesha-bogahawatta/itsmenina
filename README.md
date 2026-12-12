@@ -219,3 +219,30 @@ Visits are counted from that moment on. It also updates the privacy policy to ve
 - **Not counted:** you and other admins (any device that opened `/admin`), and bots or link previews.
 - **Kept 13 months**, then deleted automatically.
 - **Tip:** in each app use a tagged link, e.g. `https://itsmenina.vercel.app/?utm_source=tiktok` in your TikTok bio and `?utm_source=whatsapp` on WhatsApp. The Visitors tab has copy buttons for these.
+
+## Orders on the website + order emails
+
+Customers place their order on the checkout page (cash on delivery or bank deposit). WhatsApp is optional: they can still send the order on WhatsApp after placing it, or use "Order on WhatsApp instead".
+On every new order the admins get an email with the full order, and the customer gets a confirmation. From Admin → Orders you can email the customer (with ready-made messages), WhatsApp them or call them.
+
+### Set it up with a free Gmail account (about 10 minutes, no domain needed)
+
+1. **Database:** run `supabase/updates/12_order_emails.sql` in Supabase → SQL Editor → Run.
+2. **Gmail:** use a Gmail account for the shop (making a new one like `itsmenina.orders@gmail.com` is best). Emails are sent from this address.
+   - Google Account → **Security** → turn on **2-Step Verification**.
+   - Then open <https://myaccount.google.com/apppasswords>, type a name like `itsmenina website` and press **Create**. Copy the 16-letter password.
+3. **Vercel → Settings → Environment Variables** (Production and Preview), then redeploy:
+
+   | Name | Value |
+   |---|---|
+   | `GMAIL_USER` | the Gmail address |
+   | `GMAIL_APP_PASSWORD` | the 16-letter App password (not your normal Gmail password) |
+   | `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API Keys → **Secret key** (starts with `sb_secret_`). Never put this in a `NEXT_PUBLIC_` variable. |
+   | `ORDER_EMAIL_NAME` | optional, the sender name customers see (default `itsmenina`) |
+
+4. **Admin → Settings → Contact email:** customer replies go here.
+5. **Who gets new-order emails:** the Gmail above and the Contact email always get them. Admins in Admin → Admins get them too (you can switch each one off there).
+
+Gmail can send about 500 emails a day, which is plenty for order emails.
+
+**Later, with your own domain:** you can switch to Resend (resend.com). Verify the domain there, add `RESEND_API_KEY` and `ORDER_EMAIL_FROM` (e.g. `itsmenina <orders@yourdomain.lk>`) in Vercel, and remove `GMAIL_USER` / `GMAIL_APP_PASSWORD`. No code change needed.

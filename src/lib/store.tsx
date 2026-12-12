@@ -242,6 +242,8 @@ export async function placeOrder(input: {
   /** Only sent once the payments update (08 SQL) is installed. */
   payment?: "cod" | "bank" | null;
   slip?: string | null;
+  /** Only sent once the order emails update (12 SQL) is installed. */
+  email?: string | null;
 }): Promise<{ data: PlacedOrder | null; error: string | null }> {
   if (!supabase) {
     await new Promise((r) => setTimeout(r, 600));
@@ -257,6 +259,7 @@ export async function placeOrder(input: {
     // Only sent when a code is used, so ordering keeps working even before the coupon SQL is installed.
     ...(input.coupon ? { p_coupon: input.coupon } : {}),
     ...(input.payment ? { p_payment: input.payment, p_slip: input.slip ?? null } : {}),
+    ...(input.email ? { p_email: input.email } : {}),
   });
   if (error) return { data: null, error: error.message };
   const row = Array.isArray(data) ? data[0] : data;
@@ -264,6 +267,17 @@ export async function placeOrder(input: {
     data: { order_no: row.order_no, total: Number(row.total), delivery_fee: Number(row.delivery_fee), discount: Number(row.discount ?? 0) },
     error: null,
   };
+}
+
+/** Emails the admins (and the customer) about a new order. Fire and forget. */
+export function notifyOrder(order_no: string, phone: string) {
+  if (!supabase) return;
+  fetch("/api/orders/notify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ order_no, phone }),
+    keepalive: true,
+  }).catch(() => {});
 }
 
 export const SLIP_BUCKET = "payment-slips";

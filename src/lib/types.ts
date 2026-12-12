@@ -34,6 +34,8 @@ export type Settings = {
   bank_branch?: string | null;
   bank_account_name?: string | null;
   bank_account_no?: string | null;
+  /** Order emails (12 SQL). Undefined until that update is installed. */
+  order_alerts?: boolean;
 };
 
 export type Banner = {
@@ -69,6 +71,9 @@ export type Order = {
   order_no: string;
   customer_name: string;
   phone: string;
+  /** Order emails (12 SQL). */
+  email?: string | null;
+  admin_emailed_at?: string | null;
   address: string | null;
   city: string | null;
   notes: string | null;
