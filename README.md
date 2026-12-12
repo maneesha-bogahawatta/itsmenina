@@ -1,7 +1,7 @@
 # itsmenina online store
 
 Online store for **itsmenina**: jewellery, clothing and accessories for women, men and kids.
-Customers fill a **shopping bag** and check out on **WhatsApp** (0704 884 193). The order, their
+Customers fill a **shopping bag** and check out on **WhatsApp** (076 910 5626). The order, their
 delivery details and an order number (like `NN-1024`) are written for them. Every order is also saved
 in the admin page, and customers can follow it on the **Track order** page.
 
@@ -68,7 +68,7 @@ Optional **D.** shows how to run it on your own computer to watch changes as the
    ```
 4. Go back to `/admin`, sign in, and you are in.
 5. Lock the door: Supabase → **Authentication → Sign In / Providers** → turn **off** *Allow new users to sign up* → **Save**.
-6. In **/admin → Settings**, check the WhatsApp number (`94704884193`, already filled in), delivery fee, contact details and TikTok link.
+6. In **/admin → Settings**, check the WhatsApp number (`94769105626`, already filled in), delivery fee, contact details and TikTok link.
 7. Add your shop:
    - **Categories:** rename, reorder, add sub-categories and cover photos.
    - **Products → + Add product:** photos, price, sale price, sizes, colours. Tick *New arrival* / *Best seller* to show it on the home page.
