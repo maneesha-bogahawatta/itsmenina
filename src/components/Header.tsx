@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { DEPARTMENTS, useFavourites, useStore } from "@/lib/store";
+import { DEPARTMENTS, inDepartment, useFavourites, useStore } from "@/lib/store";
 import { firstName, useAuth } from "@/lib/auth";
 import { Logo } from "./Dandelion";
 import { Heart } from "./ProductCard";
@@ -12,6 +12,7 @@ import { BagIcon, ChevronIcon, SearchIcon } from "./Icons";
 import { SearchBar, SearchPill, preloadSearch } from "./search/SearchTrigger";
 import { BackButton, installTrail } from "./BackButton";
 import { MegaPanel, MobileDeptMenu, deptCategories } from "./MegaMenu";
+import { SoonPill } from "./ComingSoon";
 import { Sheet } from "./Sheet";
 import { useCartLines } from "./CartDrawer";
 
@@ -19,7 +20,7 @@ import { useCartLines } from "./CartDrawer";
 const SearchOverlay = dynamic(() => import("./search/SearchOverlay"), { ssr: false });
 
 export function Header() {
-  const { settings, categories, products, setCartOpen } = useStore();
+  const { settings, categories, products, setCartOpen, loading } = useStore();
   const { user, profile } = useAuth();
   const { favs } = useFavourites();
   const { count } = useCartLines();
@@ -75,6 +76,8 @@ export function Header() {
 
   const isHome = pathname === "/";
   const depts = DEPARTMENTS.filter((d) => deptCategories(categories, d.key).some((c) => c.audience === d.key));
+  // Departments with no products yet get a little "soon" tag (it disappears with the first product)
+  const emptyDept = (key: string) => !loading && !products.some((p) => inDepartment(categories, p, key));
   const hasOffers = products.some((p) => p.compare_at_price && p.compare_at_price > p.price);
 
   const navLink = "relative whitespace-nowrap py-3 text-[13.5px] font-bold uppercase tracking-wide text-bark transition hover:text-olive";
@@ -136,6 +139,7 @@ export function Header() {
                 {depts.map((d) => (
                   <Link key={d.key} href={`/shop?for=${d.key}`} onMouseEnter={() => setMega(d.key)} onFocus={() => setMega(d.key)} className={`${navLink} ${mega === d.key ? "text-gold" : ""}`}>
                     {d.label}
+                    {emptyDept(d.key) && <SoonPill className="absolute -right-5 top-0.5 scale-90" />}
                     <span className={`absolute inset-x-0 bottom-1.5 h-0.5 origin-left bg-honey transition-transform ${mega === d.key ? "scale-x-100" : "scale-x-0"}`} />
                   </Link>
                 ))}
@@ -178,7 +182,7 @@ export function Header() {
           {depts.map((d) => (
             <div key={d.key} className="border-b border-linen">
               <button onClick={() => setOpenDept(openDept === d.key ? null : d.key)} className="flex w-full items-center justify-between py-4 text-lg font-bold uppercase tracking-wide text-bark">
-                {d.label}
+                <span className="flex items-center gap-2">{d.label}{emptyDept(d.key) && <SoonPill />}</span>
                 <ChevronIcon dir={openDept === d.key ? "up" : "down"} className="h-5 w-5 text-moss/60" />
               </button>
               {openDept === d.key && <MobileDeptMenu dept={d.key} />}

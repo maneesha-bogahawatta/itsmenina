@@ -10,6 +10,8 @@ import { ProductGrid, ProductGridSkeleton } from "@/components/ProductCard";
 import { Sparkle } from "@/components/Sparkle";
 import { Sheet } from "@/components/Sheet";
 import { searchProducts } from "@/lib/search";
+import { ComingSoon, SoonPill } from "@/components/ComingSoon";
+import { countsById } from "@/lib/comingSoon";
 
 const SORTS = [
   { v: "new", label: "Newest first" },
@@ -67,6 +69,13 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
     return l;
   }, [products, preset, sale, activeCat, dept, categories, q]);
 
+  // Real product counts per category family: empty ones get a "soon" tag, and an empty
+  // category or department shows the coming-soon page until its first product is published.
+  const counts = useMemo(() => countsById(categories, products), [categories, products]);
+  const sectionTotal = activeCat ? counts[activeCat.id] ?? 0 : dept ? products.filter((p) => inDepartment(categories, p, dept)).length : -1;
+  const comingSoon = !loading && !preset && !q && sectionTotal === 0;
+  const soon = (id: string) => !loading && counts[id] === 0;
+
   const allSizes = useMemo(() => uniq(scoped.flatMap((p) => p.sizes)), [scoped]);
   const allColors = useMemo(() => uniq(scoped.flatMap((p) => p.colors)), [scoped]);
   const priceCap = Math.max(0, ...scoped.map((p) => p.price));
@@ -112,11 +121,11 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
           <li><CatLink active={!catSlug} onClick={() => setParams({ category: null })}>All</CatLink></li>
           {categories.filter((c) => !c.parent_id && (!dept || c.audience === dept || c.audience === "everyone")).map((c) => (
             <li key={c.id}>
-              <CatLink active={catSlug === c.slug} onClick={() => setParams({ category: c.slug })}>{c.name}</CatLink>
+              <CatLink active={catSlug === c.slug} onClick={() => setParams({ category: c.slug })}>{c.name}{soon(c.id) && <SoonPill className="ml-1.5 align-[1px]" />}</CatLink>
               {categories.filter((s) => s.parent_id === c.id).length > 0 && (
                 <ul className="ml-3 border-l border-linen pl-2">
                   {categories.filter((s) => s.parent_id === c.id).map((s) => (
-                    <li key={s.id}><CatLink small active={catSlug === s.slug} onClick={() => setParams({ category: s.slug })}>{s.name}</CatLink></li>
+                    <li key={s.id}><CatLink small active={catSlug === s.slug} onClick={() => setParams({ category: s.slug })}>{s.name}{soon(s.id) && <SoonPill className="ml-1.5 align-[1px]" />}</CatLink></li>
                   ))}
                 </ul>
               )}
@@ -167,6 +176,13 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
         {activeCat && <><span className="mx-1.5">/</span><span className="text-moss">{activeCat.name}</span></>}
       </nav>
 
+      {comingSoon ? (
+        <ComingSoon
+          name={activeCat?.name ?? (deptLabel ? `${deptLabel}${deptLabel.endsWith("s") ? "'" : "'s"} collection` : "This section")}
+          audience={activeCat?.audience ?? effectiveDept}
+          category={activeCat}
+        />
+      ) : (<>
       <header className="mt-4 text-center">
         <h1 className="font-serif text-5xl text-bark sm:text-6xl">{title}</h1>
         {activeCat?.description && <p className="mt-2 text-moss/70">{activeCat.description}</p>}
@@ -176,7 +192,7 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
       {subCats.length > 0 && (
         <div className="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 sm:justify-center">
           {subCats.map((c) => (
-            <Link key={c.id} href={`/shop?category=${c.slug}`} className="shrink-0 rounded-full bg-white px-4 py-2 text-sm text-moss ring-1 ring-linen transition hover:ring-gold">{c.name}</Link>
+            <Link key={c.id} href={`/shop?category=${c.slug}`} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm text-moss ring-1 ring-linen transition hover:ring-gold">{c.name}{soon(c.id) && <SoonPill />}</Link>
           ))}
         </div>
       )}
@@ -232,6 +248,8 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
           )}
         </div>
       </div>
+
+      </>)}
 
       <Sheet
         open={filtersOpen}

@@ -67,6 +67,8 @@ type PhotoProps = {
   /** the big first tile: taller, with a "Shop now" line */
   lead?: boolean;
   tint?: string;
+  /** no products yet: shows a "coming soon" tape instead of a count */
+  soon?: boolean;
   className?: string;
 };
 
@@ -74,19 +76,19 @@ type PhotoProps = {
  * Women's category tile: a real product photo with the name laid over the bottom.
  * Uses the same hover / press / loading feedback as the round tiles (cat-tile classes).
  */
-export function PhotoCategoryTile({ href, name, imageUrl, count, lead, tint = "bg-paper", className = "" }: PhotoProps) {
+export function PhotoCategoryTile({ href, name, imageUrl, count, lead, tint = "bg-paper", soon, className = "" }: PhotoProps) {
   return (
     <Link
       href={href}
-      aria-label={count ? `${name}, ${count} ${count === 1 ? "item" : "items"}` : name}
+      aria-label={soon ? `${name}, coming soon` : count ? `${name}, ${count} ${count === 1 ? "item" : "items"}` : name}
       className={`cat-tile cat-photo group block h-full rounded-2xl outline-none [-webkit-tap-highlight-color:transparent] ${className}`}
     >
-      <PhotoBody name={name} imageUrl={imageUrl} count={count} lead={lead} tint={tint} />
+      <PhotoBody name={name} imageUrl={imageUrl} count={count} lead={lead} tint={tint} soon={soon} />
     </Link>
   );
 }
 
-function PhotoBody({ name, imageUrl, count, lead, tint }: Omit<PhotoProps, "href" | "className">) {
+function PhotoBody({ name, imageUrl, count, lead, tint, soon }: Omit<PhotoProps, "href" | "className">) {
   const { pending } = useLinkStatus();
   return (
     <div data-pending={pending || undefined} className="cat-tile-inner h-full">
@@ -108,9 +110,14 @@ function PhotoBody({ name, imageUrl, count, lead, tint }: Omit<PhotoProps, "href
           </h3>
           <span aria-hidden className="cat-tile-bar mt-1.5 block h-[3px] rounded-full bg-honey" />
           <span className={`mt-1 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide sm:text-[13px] ${imageUrl ? "text-white/85" : "text-moss/60"}`}>
-            {lead ? "Shop now →" : count ? `${count} ${count === 1 ? "item" : "items"}` : "Explore →"}
+            {soon ? "Coming soon · peek →" : lead ? "Shop now →" : count ? `${count} ${count === 1 ? "item" : "items"}` : "Explore →"}
           </span>
         </div>
+        {soon && (
+          <span aria-hidden className="soon-tape absolute -right-10 top-5 rotate-[35deg] px-10 py-1 shadow-md sm:-right-9 sm:top-6">
+            <span className="block bg-honey px-2 text-[10px] font-black uppercase tracking-[0.2em] text-bark sm:text-[11px]">Soon</span>
+          </span>
+        )}
       </div>
     </div>
   );
