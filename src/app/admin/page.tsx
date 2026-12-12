@@ -19,11 +19,14 @@ import { SettingsTab } from "./SettingsTab";
 import { DashboardTab } from "./DashboardTab";
 import { CouponsTab } from "./CouponsTab";
 import { CustomersTab } from "./CustomersTab";
+import { VisitorsTab } from "./VisitorsTab";
+import { ADMIN_DEVICE_KEY } from "@/lib/analytics";
 import { AdminsTab, type AdminRow } from "./AdminsTab";
 import type { Profile } from "@/lib/auth";
 
 const TABS = [
   ["home", "Overview"],
+  ["visitors", "Visitors"],
   ["orders", "Orders"],
   ["products", "Products"],
   ["coupons", "Coupons"],
@@ -157,6 +160,8 @@ function Dashboard({ email }: { email: string }) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
+    // Never count this device's own shop visits in the visitor numbers.
+    try { localStorage.setItem(ADMIN_DEVICE_KEY, "1"); } catch { /* ignore */ }
   }, [load]);
 
   const newLeads = data.leads.filter((l) => l.status === "new").length;
@@ -203,6 +208,7 @@ function Dashboard({ email }: { email: string }) {
       ) : (
         <>
           {tab === "home" && <DashboardTab data={data} go={setTab} />}
+          {tab === "visitors" && <VisitorsTab data={data} />}
           {tab === "products" && <ProductsTab data={data} reload={load} />}
           {tab === "categories" && <CategoriesTab data={data} reload={load} />}
           {tab === "customers" && <CustomersTab data={data} reload={load} />}
