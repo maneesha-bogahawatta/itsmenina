@@ -205,7 +205,7 @@ ${btn(`${site}/admin`, "Open in admin", "#1e2a44")}
 ${btn(wa, "WhatsApp customer", "#1d9b50")}
 ${o.email ? btn(`mailto:${o.email}?subject=${encodeURIComponent(`Your order ${o.order_no}`)}`, "Email customer", "#b08d3c") : ""}
 </div>`,
-    `You get this because you are an admin of ${esc(s.store_name ?? "itsmenina")}. Turn it off in Admin → Admins.`,
+    `You get this because you are an admin of ${esc(s.store_name ?? "itsmenina")}. It goes to the shop inbox and to admins with order emails on (Admin → Admins).`,
   );
   const text = [
     `New order ${o.order_no}`,

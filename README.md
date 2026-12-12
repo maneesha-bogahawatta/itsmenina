@@ -241,7 +241,7 @@ On every new order the admins get an email with the full order, and the customer
    | `ORDER_EMAIL_NAME` | optional, the sender name customers see (default `itsmenina`) |
 
 4. **Admin → Settings → Contact email:** customer replies go here.
-5. **Admin → Admins:** choose which admins get new-order emails (all are on by default).
+5. **Who gets new-order emails:** the Gmail above and the Contact email always get them. Admins in Admin → Admins get them too (you can switch each one off there).
 
 Gmail can send about 500 emails a day, which is plenty for order emails.
 

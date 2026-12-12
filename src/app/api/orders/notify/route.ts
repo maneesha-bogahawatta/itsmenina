@@ -39,7 +39,14 @@ export async function POST(req: Request) {
 
   if (settings.order_alerts !== false) {
     const { data: admins } = await sb.from("admins").select("email, order_emails");
-    const to = (admins ?? []).filter((a) => a.order_emails !== false).map((a) => a.email as string);
+    // The shop's own inbox always gets it too: the sending Gmail, the Contact email in Settings,
+    // and any extra addresses in ORDER_ALERT_EMAILS (comma-separated).
+    const to = [
+      ...(admins ?? []).filter((a) => a.order_emails !== false).map((a) => a.email as string),
+      process.env.GMAIL_USER ?? "",
+      settings.contact_email ?? "",
+      ...(process.env.ORDER_ALERT_EMAILS ?? "").split(","),
+    ].map((e) => e.trim()).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
     const mail = adminOrderEmail(order, settings, site);
     const sent = await sendEmail({ to, ...mail, replyTo: order.email || null });
     result.admins = sent.ok ? "sent" : sent.error;
