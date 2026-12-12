@@ -225,19 +225,24 @@ Visits are counted from that moment on. It also updates the privacy policy to ve
 Customers place their order on the checkout page (cash on delivery or bank deposit). WhatsApp is optional: they can still send the order on WhatsApp after placing it, or use "Order on WhatsApp instead".
 On every new order the admins get an email with the full order, and the customer gets a confirmation. From Admin → Orders you can email the customer (with ready-made messages), WhatsApp them or call them.
 
-### Set it up (about 15 minutes)
+### Set it up with a free Gmail account (about 10 minutes, no domain needed)
 
 1. **Database:** run `supabase/updates/12_order_emails.sql` in Supabase → SQL Editor → Run.
-2. **Resend (sends the emails, free up to 3,000 a month):** sign up at resend.com → **Domains** → add your domain and add the DNS records it shows → **API Keys** → create a key.
+2. **Gmail:** use a Gmail account for the shop (making a new one like `itsmenina.orders@gmail.com` is best). Emails are sent from this address.
+   - Google Account → **Security** → turn on **2-Step Verification**.
+   - Then open <https://myaccount.google.com/apppasswords>, type a name like `itsmenina website` and press **Create**. Copy the 16-letter password.
 3. **Vercel → Settings → Environment Variables** (Production and Preview), then redeploy:
 
    | Name | Value |
    |---|---|
-   | `RESEND_API_KEY` | the Resend key (starts with `re_`) |
+   | `GMAIL_USER` | the Gmail address |
+   | `GMAIL_APP_PASSWORD` | the 16-letter App password (not your normal Gmail password) |
    | `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API Keys → **Secret key** (starts with `sb_secret_`). Never put this in a `NEXT_PUBLIC_` variable. |
-   | `ORDER_EMAIL_FROM` | e.g. `itsmenina <orders@yourdomain.lk>` (must be on the domain you verified in Resend) |
+   | `ORDER_EMAIL_NAME` | optional, the sender name customers see (default `itsmenina`) |
 
 4. **Admin → Settings → Contact email:** customer replies go here.
 5. **Admin → Admins:** choose which admins get new-order emails (all are on by default).
 
-Without a verified domain, Resend's test sender (`onboarding@resend.dev`) only delivers to the email you signed up to Resend with, so customer confirmations won't arrive until the domain is verified.
+Gmail can send about 500 emails a day, which is plenty for order emails.
+
+**Later, with your own domain:** you can switch to Resend (resend.com). Verify the domain there, add `RESEND_API_KEY` and `ORDER_EMAIL_FROM` (e.g. `itsmenina <orders@yourdomain.lk>`) in Vercel, and remove `GMAIL_USER` / `GMAIL_APP_PASSWORD`. No code change needed.

@@ -1,13 +1,20 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import nodemailer from "nodemailer";
 import type { Order, Settings } from "@/lib/types";
 
 /**
  * Server-only helpers for order emails.
  *
  * Vercel environment variables:
- *   RESEND_API_KEY             – from resend.com → API Keys
  *   SUPABASE_SECRET_KEY        – Supabase → Project Settings → API Keys → secret key
  *                                (SUPABASE_SERVICE_ROLE_KEY works too)
+ *
+ * Sending, option 1 (free, no domain needed): a Gmail account
+ *   GMAIL_USER                 – e.g. itsmenina.orders@gmail.com
+ *   GMAIL_APP_PASSWORD         – Google Account → Security → App passwords (needs 2-Step Verification)
+ *
+ * Sending, option 2 (later, with your own domain): Resend. Used when GMAIL_* is not set.
+ *   RESEND_API_KEY             – from resend.com → API Keys
  *   ORDER_EMAIL_FROM           – e.g. "itsmenina <orders@yourdomain.lk>" (a domain verified in Resend)
  */
 
@@ -35,11 +42,35 @@ export async function adminFromRequest(req: Request): Promise<string | null> {
   return ok ? u.user.email.toLowerCase() : null;
 }
 
+const gmailUser = () => process.env.GMAIL_USER?.trim();
+const gmailPass = () => process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+
 export function emailReady() {
-  return { resend: !!process.env.RESEND_API_KEY, database: !!secretKey };
+  return { gmail: !!(gmailUser() && gmailPass()), resend: !!process.env.RESEND_API_KEY, database: !!secretKey };
 }
 
 const FROM = () => process.env.ORDER_EMAIL_FROM?.trim() || "itsmenina <onboarding@resend.dev>";
+
+let gmail: ReturnType<typeof nodemailer.createTransport> | null = null;
+async function sendWithGmail(m: { to: string[]; subject: string; html: string; text: string; replyTo?: string | null }) {
+  const user = gmailUser()!;
+  gmail ??= nodemailer.createTransport({ service: "gmail", auth: { user, pass: gmailPass()! } });
+  const name = (process.env.ORDER_EMAIL_NAME?.trim() || "itsmenina").replace(/["<>]/g, "");
+  try {
+    await gmail.sendMail({
+      from: { name, address: user },
+      to: m.to,
+      subject: m.subject,
+      html: m.html,
+      text: m.text,
+      ...(m.replyTo ? { replyTo: m.replyTo } : {}),
+    });
+    return { ok: true };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return { ok: false, error: /Invalid login|BadCredentials|535/i.test(msg) ? "Gmail refused the login. Check GMAIL_USER and GMAIL_APP_PASSWORD (use an App password, not your normal password)." : `Gmail: ${msg.slice(0, 200)}` };
+  }
+}
 
 export async function sendEmail(msg: {
   to: string[];
@@ -48,10 +79,11 @@ export async function sendEmail(msg: {
   text: string;
   replyTo?: string | null;
 }): Promise<{ ok: boolean; error?: string }> {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) return { ok: false, error: "Email is not set up yet (RESEND_API_KEY missing)" };
   const to = [...new Set(msg.to.map((t) => t.trim().toLowerCase()).filter(Boolean))].slice(0, 50);
   if (!to.length) return { ok: false, error: "No one to send to" };
+  if (gmailUser() && gmailPass()) return sendWithGmail({ ...msg, to });
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return { ok: false, error: "Email is not set up yet (add GMAIL_USER and GMAIL_APP_PASSWORD in Vercel)" };
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
