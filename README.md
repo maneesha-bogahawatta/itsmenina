@@ -219,3 +219,25 @@ Visits are counted from that moment on. It also updates the privacy policy to ve
 - **Not counted:** you and other admins (any device that opened `/admin`), and bots or link previews.
 - **Kept 13 months**, then deleted automatically.
 - **Tip:** in each app use a tagged link, e.g. `https://itsmenina.vercel.app/?utm_source=tiktok` in your TikTok bio and `?utm_source=whatsapp` on WhatsApp. The Visitors tab has copy buttons for these.
+
+## Orders on the website + order emails
+
+Customers place their order on the checkout page (cash on delivery or bank deposit). WhatsApp is optional: they can still send the order on WhatsApp after placing it, or use "Order on WhatsApp instead".
+On every new order the admins get an email with the full order, and the customer gets a confirmation. From Admin → Orders you can email the customer (with ready-made messages), WhatsApp them or call them.
+
+### Set it up (about 15 minutes)
+
+1. **Database:** run `supabase/updates/12_order_emails.sql` in Supabase → SQL Editor → Run.
+2. **Resend (sends the emails, free up to 3,000 a month):** sign up at resend.com → **Domains** → add your domain and add the DNS records it shows → **API Keys** → create a key.
+3. **Vercel → Settings → Environment Variables** (Production and Preview), then redeploy:
+
+   | Name | Value |
+   |---|---|
+   | `RESEND_API_KEY` | the Resend key (starts with `re_`) |
+   | `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API Keys → **Secret key** (starts with `sb_secret_`). Never put this in a `NEXT_PUBLIC_` variable. |
+   | `ORDER_EMAIL_FROM` | e.g. `itsmenina <orders@yourdomain.lk>` (must be on the domain you verified in Resend) |
+
+4. **Admin → Settings → Contact email:** customer replies go here.
+5. **Admin → Admins:** choose which admins get new-order emails (all are on by default).
+
+Without a verified domain, Resend's test sender (`onboarding@resend.dev`) only delivers to the email you signed up to Resend with, so customer confirmations won't arrive until the domain is verified.

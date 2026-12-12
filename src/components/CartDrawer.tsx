@@ -61,7 +61,7 @@ export function CartDrawer() {
             <div className="flex justify-between text-sm text-moss"><span>Delivery</span><span>{fee ? money(fee, cur) : "Free"}</span></div>
             <div className="flex justify-between font-serif text-xl text-bark"><span>Total</span><span>{money(subtotal + fee, cur)}</span></div>
             <Link href="/checkout" onClick={() => setCartOpen(false)} className="flex h-12 w-full items-center justify-center btn-buy rounded-full text-sm font-bold transition active:scale-[0.98]">
-              Checkout on WhatsApp
+              Checkout
             </Link>
             <button onClick={() => setCartOpen(false)} className="w-full text-center text-xs font-semibold text-moss/70 hover:text-gold">Keep shopping</button>
           </div>
