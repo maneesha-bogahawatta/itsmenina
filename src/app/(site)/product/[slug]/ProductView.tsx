@@ -88,6 +88,10 @@ export function ProductView() {
     return true;
   };
   const addBag = () => ready() && addToCart({ product_id: product.id, qty, size: size || undefined, color: color || undefined });
+  const askWhatsapp = () => {
+    if (!ready()) return;
+    window.open(whatsappLink(settings, product, { size, color, qty }), "_blank", "noopener");
+  };
   const orderNow = () => {
     if (!product.in_stock) {
       window.open(whatsappLink(settings, product, { size, color, qty }), "_blank", "noopener");
@@ -250,9 +254,20 @@ export function ProductView() {
             <button onClick={addBag} disabled={!product.in_stock} className="btn-buy flex h-14 w-full items-center justify-center gap-2.5 rounded-xl text-[15px] font-bold transition active:scale-[0.99]">
               <BagIcon /> {product.in_stock ? "Add to cart" : "Sold out"}
             </button>
-            <button onClick={orderNow} className="btn-wa flex h-14 w-full items-center justify-center gap-2.5 rounded-xl text-[15px] font-bold transition active:scale-[0.99]">
-              <WhatsAppIcon /> {product.in_stock ? "Order now on WhatsApp" : "Ask about a restock"}
-            </button>
+            {product.in_stock ? (
+              <>
+                <button onClick={orderNow} className="btn-nav flex h-14 w-full items-center justify-center gap-2.5 rounded-xl text-[15px] font-bold transition active:scale-[0.99]">
+                  <CashIcon className="h-5 w-5" /> Buy now
+                </button>
+                <button onClick={askWhatsapp} className="mx-auto inline-flex items-center gap-1.5 text-sm font-semibold text-[#1d9b50] hover:underline">
+                  <WhatsAppIcon className="h-4 w-4" /> Prefer to chat? Order on WhatsApp
+                </button>
+              </>
+            ) : (
+              <button onClick={orderNow} className="btn-wa flex h-14 w-full items-center justify-center gap-2.5 rounded-xl text-[15px] font-bold transition active:scale-[0.99]">
+                <WhatsAppIcon /> Ask about a restock
+              </button>
+            )}
             {copied && <p className="text-center text-xs text-olive">Link copied!</p>}
           </div>
 
@@ -294,7 +309,7 @@ export function ProductView() {
             <Acc id="delivery" title="Delivery & exchange" open={openTab} setOpen={setOpenTab}>
               <ul className="list-disc space-y-1.5 pl-5 text-sm text-moss/85">
                 <li>Island-wide delivery in 2–5 working days{settings.delivery_fee ? `, ${money(settings.delivery_fee, cur)}` : ""}{settings.free_delivery_over ? ` (free over ${money(settings.free_delivery_over, cur)})` : ""}.</li>
-                <li>Pay cash on delivery or by bank transfer. We confirm everything with you on WhatsApp.</li>
+                <li>Order right here and pay cash on delivery or by bank deposit. We contact you to confirm, or chat with us on WhatsApp if you prefer.</li>
                 <li>Exchanges within 7 days for unused items with tags.</li>
               </ul>
               <Link href="/info/delivery-returns" className="mt-2 inline-block text-sm font-semibold text-gold underline underline-offset-4">Full delivery & returns policy</Link>
@@ -318,9 +333,15 @@ export function ProductView() {
       {/* Sticky mobile bar: two equal buttons */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-linen bg-white/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur md:hidden">
         <div className="grid grid-cols-2 gap-2">
-          <button onClick={orderNow} className="btn-wa flex h-12 items-center justify-center gap-2 rounded-xl text-sm font-bold active:scale-[0.98]">
-            <WhatsAppIcon className="h-5 w-5" /> {product.in_stock ? "Order now" : "Ask us"}
-          </button>
+          {product.in_stock ? (
+            <button onClick={orderNow} className="btn-nav flex h-12 items-center justify-center gap-2 rounded-xl text-sm font-bold active:scale-[0.98]">
+              <CashIcon className="h-5 w-5" /> Buy now
+            </button>
+          ) : (
+            <button onClick={orderNow} className="btn-wa flex h-12 items-center justify-center gap-2 rounded-xl text-sm font-bold active:scale-[0.98]">
+              <WhatsAppIcon className="h-5 w-5" /> Ask us
+            </button>
+          )}
           <button onClick={addBag} disabled={!product.in_stock} className="btn-buy flex h-12 items-center justify-center gap-2 rounded-xl text-sm font-bold active:scale-[0.98]">
             <BagIcon className="h-5 w-5" /> {product.in_stock ? "Add to cart" : "Sold out"}
           </button>

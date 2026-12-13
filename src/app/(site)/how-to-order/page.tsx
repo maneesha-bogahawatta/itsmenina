@@ -4,8 +4,8 @@ export const metadata = { title: "How to order" };
 
 const STEPS = [
   ["Fill your cart", "Tap Add to cart on anything you love, choose the size or colour and how many you would like."],
-  ["Checkout on WhatsApp", "Add your name and delivery address. WhatsApp opens with your whole order and an order number written for you. Just press send."],
-  ["We chat and confirm", "We will reply to confirm availability, delivery address, delivery charges and payment."],
+  ["Place your order", "At checkout add your name, phone, email and delivery address, choose cash on delivery or bank deposit, and press Place order. You get an order number and an email confirmation. Prefer to chat? You can still send your order on WhatsApp."],
+  ["We confirm", "We contact you by phone, WhatsApp or email to confirm your order and delivery."],
   ["Your parcel floats to you", "We pack it with care and send it on its way. Check its progress anytime on the Track order page. 🌼"],
 ];
 

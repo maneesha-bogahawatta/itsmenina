@@ -190,8 +190,8 @@ export default function Home() {
         <div className="mt-10 grid gap-4 sm:grid-cols-3 sm:gap-6">
           {[
             ["Fill your cart", "Tap Add to cart on anything you love. Pick sizes and colours."],
-            ["Send it on WhatsApp", "Your order, with an order number, is written for you. Just press send."],
-            ["We confirm & deliver", "We confirm delivery and payment in the chat. Cash on delivery is fine."],
+            ["Place your order", "Check out right here in a minute. Or send it to us on WhatsApp if you like to chat."],
+            ["We confirm & deliver", "We contact you to confirm and send it on its way. Cash on delivery is fine."],
           ].map(([t, d], i) => (
             <div key={t} className="rounded-3xl bg-white p-7 text-center shadow-sm ring-1 ring-linen">
               <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-honey font-serif text-2xl text-bark">{i + 1}</div>

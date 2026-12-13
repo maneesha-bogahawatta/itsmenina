@@ -69,6 +69,15 @@ export function SettingsTab({ data, reload }: { data: AdminData; reload: () => P
         ) : (
           <p className="text-xs text-moss/60">Run <code>supabase/updates/08_payments.sql</code> in Supabase to turn on payment choices (COD and bank deposit).</p>
         )}
+        <h3 className="pt-2 font-serif text-2xl text-bark">Order emails</h3>
+        {"order_alerts" in s ? (
+          <>
+            <Toggle checked={s.order_alerts !== false} onChange={(v) => setS({ ...s, order_alerts: v })} label="Email admins the full order when a customer orders" />
+            <p className="text-xs text-moss/60">Choose who gets them in the Admins tab. Customers also get a confirmation email, and replies go to the contact email above.</p>
+          </>
+        ) : (
+          <p className="text-xs text-moss/60">Run <code>supabase/updates/12_order_emails.sql</code> in Supabase to turn on order emails.</p>
+        )}
         <h3 className="pt-2 font-serif text-2xl text-bark">Signup popup</h3>
         <Toggle checked={!!s.popup_enabled} onChange={(v) => setS({ ...s, popup_enabled: v })} label="Show the popup to new visitors" />
         <Field label="Popup title"><input className={inputCls} value={s.popup_title ?? ""} onChange={set("popup_title")} /></Field>

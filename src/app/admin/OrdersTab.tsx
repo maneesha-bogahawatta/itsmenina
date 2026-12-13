@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { cleanPhone, money } from "@/lib/format";
+import { money } from "@/lib/format";
+import { OrderContact } from "./OrderContact";
 import type { Order, OrderStatus, PaymentStatus } from "@/lib/types";
 import { SLIP_BUCKET } from "@/lib/store";
 import type { AdminData } from "./page";
@@ -129,6 +130,7 @@ export function OrdersTab({
         status: o.status,
         name: o.customer_name,
         phone: o.phone,
+        email: o.email ?? "",
         address: o.address,
         city: o.city,
         items: o.items.map((i) => `${i.qty}x ${i.name}${i.size ? ` (${i.size})` : ""}${i.color ? ` ${i.color}` : ""}`).join("; "),
@@ -229,10 +231,11 @@ export function OrdersTab({
                           <p className="font-semibold text-bark">{o.customer_name}</p>
                           <p>
                             <a className="underline" href={`tel:${o.phone}`}>{o.phone}</a>
-                            <a className="ml-3 font-semibold text-[#1d9b50]" target="_blank" rel="noreferrer" href={`https://wa.me/${cleanPhone(o.phone).replace(/^0/, "94")}?text=${encodeURIComponent(`Hi ${o.customer_name}! About your itsmenina order ${o.order_no}...`)}`}>WhatsApp ↗</a>
+                            {o.email && <a className="ml-3 underline" href={`mailto:${o.email}`}>{o.email}</a>}
                           </p>
                           <p className="whitespace-pre-line text-moss/80">{[o.address, o.city].filter(Boolean).join(", ")}</p>
                           {o.notes && <p className="rounded-xl bg-cream p-2.5 text-moss">“{o.notes}”</p>}
+                          <OrderContact order={o} settings={data.settings} onEmail={(email) => patchOrder(o.id, { email })} />
                           {o.payment_method && (
                             <div className="rounded-xl bg-paper p-3">
                               <p className="text-xs font-semibold uppercase tracking-wider text-moss/60">Payment</p>

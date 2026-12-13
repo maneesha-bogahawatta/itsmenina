@@ -52,7 +52,7 @@ export default function TrackOrderPage() {
       <div className="text-center">
         <Sparkle className="mx-auto h-14 w-14 text-olive" />
         <h1 className="mt-2 font-serif text-5xl text-bark">Track your order</h1>
-        <p className="mt-2 text-moss/70">Enter the order number from your WhatsApp message (like NN-1024) and your phone number.</p>
+        <p className="mt-2 text-moss/70">Enter your order number (like NN-1024, it is in your confirmation email) and your phone number.</p>
       </div>
       <form onSubmit={submit} className="mt-8 grid gap-3">
         <input className={`${input} uppercase`} required placeholder="Order number" value={no} onChange={(e) => setNo(e.target.value)} />

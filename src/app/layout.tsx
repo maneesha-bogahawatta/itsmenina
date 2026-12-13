@@ -40,10 +40,10 @@ export const metadata: Metadata = {
     template: "%s · itsmenina",
   },
   description:
-    "Jewellery, clothing and accessories for women, men and kids. Order easily on WhatsApp.",
+    "Jewellery, clothing and accessories for women, men and kids. Order online or on WhatsApp.",
   openGraph: {
     title: "itsmenina",
-    description: "Jewellery, clothing and accessories. Order easily on WhatsApp.",
+    description: "Jewellery, clothing and accessories. Order online or on WhatsApp.",
   },
 };
 
