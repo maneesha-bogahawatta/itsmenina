@@ -134,7 +134,7 @@ function SignedOut({ next }: { next: string | null }) {
         <p className="mt-3 max-w-md text-moss/75">You never need an account to browse or order. Create one free to get these extras:</p>
         <ul className="mt-6 space-y-4">
           {[
-            ["🏷️", "Use coupon codes", "Some offers are for members only."],
+            ["🏷️", "Use coupon codes", "First-order code works without an account. Other codes need you signed in."],
             ["📦", "See all your orders", "Check every order and its status in one place."],
             ["✨", "Hear about new stock first", "Get news of new arrivals and offers."],
             ["⚡", "Faster checkout", "Your name, phone and address are filled in for you."],

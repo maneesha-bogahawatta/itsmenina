@@ -173,7 +173,6 @@ export type Coupon = {
   active: boolean;
   note: string | null;
   /** 14 SQL. undefined = update not installed yet. */
-  members_only?: boolean;
   first_order_only?: boolean;
   combinable?: boolean;
   created_at: string;

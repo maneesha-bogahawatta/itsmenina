@@ -1,14 +1,18 @@
 -- =====================================================================
 -- 14 · First-order discount without an account + codes that work together
---  * Coupons no longer need an account. An admin can still mark a code
---    "Members only" so it needs sign-in.
---  * "First order only" codes: we check the phone number and email (and the
---    account, if signed in) against earlier orders. A customer who has ordered
---    before can't use it again, even without an account.
+--  * "First order only" codes work WITHOUT an account. We check the phone
+--    number and email (and the account, if signed in) against earlier orders,
+--    so a customer who has ordered before can't use it again.
+--  * Every other code needs the customer to be signed in.
+--  * "Uses per customer" now counts by phone number, email AND account, so
+--    the same person can't reuse a code by changing one of them.
 --  * "Can be used with other codes": a customer can add up to 3 such codes on
 --    one order. The discounts are ADDED TOGETHER, each worked out on the
 --    item total. Example: 10% + 15% on Rs. 10,000 = Rs. 1,000 + Rs. 1,500
 --    = Rs. 2,500 off (25%).
+-- Rules each code already has: minimum order, maximum discount, total uses,
+-- uses per customer, start and expiry. Total uses are checked with the code
+-- locked, so two orders at the same second can't both take the last use.
 -- Needs updates 01, 04, 08 and 12 first.
 -- Safe to run more than once. Run it in Supabase → SQL Editor → Run.
 -- =====================================================================
@@ -17,14 +21,10 @@
 do $$
 begin
   if not exists (select 1 from information_schema.columns
-                 where table_schema = 'public' and table_name = 'coupons' and column_name = 'members_only') then
-    alter table public.coupons add column members_only boolean not null default false;
+                 where table_schema = 'public' and table_name = 'coupons' and column_name = 'first_order_only') then
     alter table public.coupons add column first_order_only boolean not null default false;
     alter table public.coupons add column combinable boolean not null default false;
-    -- First run only: until now every code needed sign-in. Keep that for existing codes,
-    -- except the homepage code, which becomes the no-account first-order offer.
-    update public.coupons c set members_only = true
-      where c.code is distinct from (select upper(regexp_replace(coalesce(s.discount_code, ''), '\s', '', 'g')) from public.settings s where s.id = 1);
+    -- First run only: the homepage code becomes the no-account first-order offer.
     update public.coupons c set first_order_only = true, combinable = true
       where c.code = (select upper(regexp_replace(coalesce(s.discount_code, ''), '\s', '', 'g')) from public.settings s where s.id = 1);
   end if;
@@ -33,6 +33,13 @@ end $$;
 -- ---------- One order can now have more than one code ----------
 alter table public.coupon_redemptions drop constraint if exists coupon_redemptions_order_id_key;
 create unique index if not exists coupon_redemptions_order_coupon on public.coupon_redemptions (order_id, coupon_id);
+-- Who used it, so "uses per customer" also counts by email and account (not just phone).
+alter table public.coupon_redemptions add column if not exists email_key text;
+alter table public.coupon_redemptions add column if not exists user_id uuid;
+update public.coupon_redemptions r set email_key = lower(o.email), user_id = o.user_id
+  from public.orders o where o.id = r.order_id and r.email_key is null and r.user_id is null;
+create index if not exists coupon_redemptions_email on public.coupon_redemptions (coupon_id, email_key);
+create index if not exists coupon_redemptions_user on public.coupon_redemptions (coupon_id, user_id);
 
 -- Every code used on the order: [{id, code, discount}]. discount_code keeps a readable "A + B".
 alter table public.orders add column if not exists coupons jsonb not null default '[]'::jsonb;
@@ -44,7 +51,7 @@ update public.orders
 create index if not exists orders_phone_key_idx on public.orders ((right(regexp_replace(phone, '[^0-9]', '', 'g'), 9)));
 create index if not exists orders_email_lower_idx on public.orders ((lower(email)));
 
--- Guests may use coupons now (the old trigger refused them). Members-only codes are checked in place_order.
+-- The old trigger refused every coupon for guests. Now place_order decides: first-order codes are fine without an account.
 create or replace function public.orders_set_user()
 returns trigger language plpgsql set search_path = public as $$
 begin
@@ -80,6 +87,7 @@ declare
   v_left numeric := p_subtotal;
   v_uid uuid := auth.uid();
   v_first boolean;
+  v_used int;
 begin
   select coalesce(array_agg(x order by ord), '{}') into v_codes from (
     select distinct on (x) x, ord from unnest(p_codes) with ordinality as t(raw, ord),
@@ -100,8 +108,17 @@ begin
     if array_length(v_codes, 1) > 1 and not c.combinable then
       raise exception 'The code % can''t be used with other codes', v_code;
     end if;
-    if c.members_only and v_uid is null then
+    if not c.first_order_only and v_uid is null then
       raise exception 'Please sign in to use the code %', v_code;
+    end if;
+    -- Uses per customer: the same phone number, email or account counts as the same customer.
+    select count(*) into v_used from coupon_redemptions r
+      where r.coupon_id = c.id
+        and ((p_phone_key is not null and length(p_phone_key) >= 9 and r.phone_key = p_phone_key)
+          or (p_email is not null and r.email_key = lower(p_email))
+          or (v_uid is not null and r.user_id = v_uid));
+    if v_used >= c.per_customer_limit then
+      raise exception 'You have already used the code %', v_code;
     end if;
     if c.first_order_only then
       v_first := not public._has_ordered_before(p_phone_key, p_email, v_uid);
@@ -257,8 +274,8 @@ begin
           v_pay, case when v_pay = 'bank' then 'checking' else 'unpaid' end, v_slip)
   returning orders.id, orders.order_no, orders.total, orders.delivery_fee, orders.discount into v_order;
 
-  insert into coupon_redemptions (coupon_id, order_id, phone_key, discount)
-    select (e->>'id')::uuid, v_order.id, v_key, (e->>'discount')::numeric from jsonb_array_elements(v_used) e;
+  insert into coupon_redemptions (coupon_id, order_id, phone_key, email_key, user_id, discount)
+    select (e->>'id')::uuid, v_order.id, v_key, v_email, auth.uid(), (e->>'discount')::numeric from jsonb_array_elements(v_used) e;
   update coupons set used_count = used_count + 1 where id in (select (e->>'id')::uuid from jsonb_array_elements(v_used) e);
 
   return query select v_order.order_no, v_order.total, v_order.delivery_fee, v_order.discount;
@@ -280,8 +297,8 @@ begin
     end loop;
   elsif old.status = 'cancelled' then
     for e in select * from jsonb_array_elements(coalesce(new.coupons, '[]'::jsonb)) loop
-      insert into coupon_redemptions (coupon_id, order_id, phone_key, discount)
-        select (e->>'id')::uuid, new.id, right(regexp_replace(new.phone, '[^0-9]', '', 'g'), 9), coalesce((e->>'discount')::numeric, 0)
+      insert into coupon_redemptions (coupon_id, order_id, phone_key, email_key, user_id, discount)
+        select (e->>'id')::uuid, new.id, right(regexp_replace(new.phone, '[^0-9]', '', 'g'), 9), lower(new.email), new.user_id, coalesce((e->>'discount')::numeric, 0)
         where exists (select 1 from coupons where id = (e->>'id')::uuid)
         on conflict (order_id, coupon_id) do nothing;
       get diagnostics n = row_count;

@@ -325,14 +325,14 @@ export default function CheckoutPage() {
                 <p className="mt-2 text-xs font-medium text-sale">
                   {couponErr}
                   {/sign in/i.test(couponErr) && !user && (
-                    <> <a href="/account" onClick={(e) => { e.preventDefault(); window.location.href = `/account?next=${encodeURIComponent(window.location.pathname + window.location.search)}`; }} className="font-bold underline">Sign in</a> (your cart stays as it is).</>
+                    <>. <a href="/account" onClick={(e) => { e.preventDefault(); window.location.href = `/account?next=${encodeURIComponent(window.location.pathname + window.location.search)}`; }} className="font-bold underline">Sign in</a> (your cart stays as it is).</>
                   )}
                 </p>
               )}
               <p className="mt-1.5 text-[11px] text-moss/50">
                 {coupons.length && !canAddMore
                   ? coupons.length >= 3 ? "Up to 3 codes per order." : "This code can't be used with other codes."
-                  : "Some codes can be used together. Their discounts add up."}
+                  : `Some codes can be used together. Their discounts add up.${!user && supabaseConnected ? " Codes other than the first-order code need you to sign in." : ""}`}
               </p>
             </div>
             <div className="mt-4 space-y-2 border-t border-linen pt-4 text-sm text-moss">

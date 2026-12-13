@@ -62,7 +62,6 @@ type Draft = {
   per_customer_limit: string;
   active: boolean;
   note: string;
-  members_only: boolean;
   first_order_only: boolean;
   combinable: boolean;
 };
@@ -79,7 +78,6 @@ const EMPTY: Draft = {
   per_customer_limit: "1",
   active: true,
   note: "",
-  members_only: false,
   first_order_only: false,
   combinable: false,
 };
@@ -116,7 +114,7 @@ export function CouponsTab({ data, reload }: { data: AdminData; reload: () => Pr
     );
 
   const coupons = data.coupons;
-  // The 14 update adds "first order only", "members only" and "use with other codes".
+  // The 14 update adds "first order only" and "use with other codes".
   const optsReady = coupons.length ? "combinable" in coupons[0] : true;
   const withStatus = coupons.map((c) => ({ c, st: statusOf(c, now) }));
   const list = withStatus.filter((x) => !filter || x.st === filter);
@@ -136,7 +134,6 @@ export function CouponsTab({ data, reload }: { data: AdminData; reload: () => Pr
       per_customer_limit: String(c.per_customer_limit),
       active: c.active,
       note: c.note ?? "",
-      members_only: !!c.members_only,
       first_order_only: !!c.first_order_only,
       combinable: !!c.combinable,
     });
@@ -168,7 +165,7 @@ export function CouponsTab({ data, reload }: { data: AdminData; reload: () => Pr
       per_customer_limit: per,
       active: draft.active,
       note: draft.note.trim() || null,
-      ...(optsReady ? { members_only: draft.members_only, first_order_only: draft.first_order_only, combinable: draft.combinable } : {}),
+      ...(optsReady ? { first_order_only: draft.first_order_only, combinable: draft.combinable } : {}),
     };
     setSaving(true);
     const res = draft.id
@@ -179,7 +176,7 @@ export function CouponsTab({ data, reload }: { data: AdminData; reload: () => Pr
       return setErr(
         /duplicate|unique/i.test(res.error.message)
           ? `The code ${code} already exists. Pick another one.`
-          : /members_only|first_order_only|combinable/.test(res.error.message)
+          : /first_order_only|combinable/.test(res.error.message)
             ? "Run supabase/updates/14_first_order_and_combine.sql in Supabase first, then try again."
             : res.error.message,
       );
@@ -250,7 +247,7 @@ export function CouponsTab({ data, reload }: { data: AdminData; reload: () => Pr
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {c.first_order_only && <Tag cls="bg-lemon text-bark">First order only</Tag>}
                       {c.combinable ? <Tag cls="bg-[#d9ecd9] text-[#2f6a35]">Works with other codes</Tag> : <Tag cls="bg-paper text-moss/70">Use on its own</Tag>}
-                      {c.members_only ? <Tag cls="bg-[#dbe7ee] text-[#2f5466]">Members only</Tag> : <Tag cls="bg-paper text-moss/70">No account needed</Tag>}
+                      {c.first_order_only ? <Tag cls="bg-paper text-moss/70">No account needed</Tag> : <Tag cls="bg-[#dbe7ee] text-[#2f5466]">Sign-in needed</Tag>}
                     </div>
                   )}
                 </div>
@@ -358,7 +355,7 @@ export function CouponsTab({ data, reload }: { data: AdminData; reload: () => Pr
               <Field label="Total uses" hint="empty = no limit">
                 <input className={inputCls} type="number" min={1} value={draft.usage_limit} onChange={(e) => setDraft({ ...draft, usage_limit: e.target.value })} />
               </Field>
-              <Field label="Uses per customer" hint="by phone number">
+              <Field label="Uses per customer" hint="by phone, email or account">
                 <input className={inputCls} type="number" min={1} value={draft.per_customer_limit} onChange={(e) => setDraft({ ...draft, per_customer_limit: e.target.value })} />
               </Field>
               <Field label="Starts" hint="optional">
@@ -384,13 +381,7 @@ export function CouponsTab({ data, reload }: { data: AdminData; reload: () => Pr
                   checked={draft.first_order_only}
                   onChange={(v) => setDraft({ ...draft, first_order_only: v })}
                   label="First order only"
-                  hint="Only for people who have never ordered before. We check their phone number and email against past orders. No account needed."
-                />
-                <ToggleHint
-                  checked={draft.members_only}
-                  onChange={(v) => setDraft({ ...draft, members_only: v })}
-                  label="Members only"
-                  hint="Customers must sign in to their account to use it. Leave off so anyone can use it."
+                  hint="Only for people who have never ordered before. We check their phone number and email against past orders. Works without an account. With this off, customers must sign in to use the code."
                 />
               </div>
             ) : (
