@@ -16,6 +16,7 @@ import { useAuth } from "@/lib/auth";
 import { PaymentPicker, paymentMethods, type Slip } from "@/components/PaymentPicker";
 import type { PaymentMethod } from "@/lib/types";
 import { OrderSlip, type SlipData } from "@/components/OrderSlip";
+import { KeepShopping } from "@/components/KeepShopping";
 
 const supabaseConnected = !!supabase;
 
@@ -49,7 +50,7 @@ export default function CheckoutPage() {
   const [busy, setBusy] = useState(false);
   const [remember, setRemember] = useState(false);
   const [err, setErr] = useState("");
-  const [done, setDone] = useState<{ order_no: string; link: string; email: string; method: PaymentMethod | null; total: number; slip: SlipData } | null>(null);
+  const [done, setDone] = useState<{ order_no: string; link: string; email: string; method: PaymentMethod | null; total: number; slip: SlipData; bought: string[] } | null>(null);
   const [code, setCode] = useState("");
   const [coupons, setCoupons] = useState<CouponPreview[]>([]);
   const [couponErr, setCouponErr] = useState("");
@@ -209,12 +210,13 @@ export default function CheckoutPage() {
       payment_method: paymentsOn ? method : null,
       payment_status: paymentsOn && method === "bank" ? "checking" : "unpaid",
     };
-    setDone({ order_no: data.order_no, link, email: emailOn ? form.email.trim() : "", method: paymentsOn ? method : null, total: finalTotal, slip: orderSlip });
+    setDone({ order_no: data.order_no, link, email: emailOn ? form.email.trim() : "", method: paymentsOn ? method : null, total: finalTotal, slip: orderSlip, bought: lines.map((l) => l.product.id) });
     window.scrollTo({ top: 0 });
   };
 
   if (done)
     return (
+      <>
       <div className="relative mx-auto max-w-xl overflow-hidden px-6 pt-16 text-center">
         <Sparkle className="mx-auto h-20 w-20 text-olive" />
         <p className="mt-3 text-xs uppercase tracking-[0.3em] text-gold">Order {done.order_no}</p>
@@ -247,6 +249,8 @@ export default function CheckoutPage() {
           Keep your order number <b>{done.order_no}</b>. You can check it anytime on <Link href="/track-order" className="font-semibold text-gold underline">Track order</Link>.
         </p>
       </div>
+      <KeepShopping bought={done.bought} />
+      </>
     );
 
   if (!loading && lines.length === 0)
