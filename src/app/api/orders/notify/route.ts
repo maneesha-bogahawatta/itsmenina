@@ -1,4 +1,4 @@
-import { adminOrderEmail, customerOrderEmail, sendEmail, serviceClient, siteUrl } from "@/lib/server/email";
+import { adminOrderEmail, sendConfirmation, sendEmail, serviceClient, siteUrl } from "@/lib/server/email";
 import type { Order, Settings } from "@/lib/types";
 
 /**
@@ -54,10 +54,12 @@ export async function POST(req: Request) {
     if (!sent.ok) await sb.from("orders").update({ admin_emailed_at: null }).eq("id", order.id);
   }
 
-  if (order.email) {
-    const mail = customerOrderEmail(order, settings, site);
-    const sent = await sendEmail({ to: [order.email], ...mail, replyTo: settings.contact_email || null });
+  // The customer's confirmation: sent once, and the result is saved on the order so admins can see it and resend.
+  if (order.email && !(order as Order & { customer_emailed_at?: string | null }).customer_emailed_at) {
+    const sent = await sendConfirmation(sb, order, settings, site, null);
     result.customer = sent.ok ? "sent" : sent.error;
+  } else if (!order.email) {
+    result.customer = "no email on the order";
   }
 
   if (result.admins && result.admins !== "sent") console.error("Order email to admins failed:", order.order_no, result.admins);

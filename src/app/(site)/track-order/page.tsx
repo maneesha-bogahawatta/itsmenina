@@ -6,6 +6,7 @@ import { money, plainWhatsappLink } from "@/lib/format";
 import type { OrderLine, OrderStatus } from "@/lib/types";
 import { Sparkle } from "@/components/Sparkle";
 import { WhatsAppIcon } from "@/components/Icons";
+import { OrderSlip } from "@/components/OrderSlip";
 
 const STEPS: { key: OrderStatus; label: string }[] = [
   { key: "new", label: "Received" },
@@ -15,7 +16,9 @@ const STEPS: { key: OrderStatus; label: string }[] = [
   { key: "delivered", label: "Delivered" },
 ];
 
-type Result = { order_no: string; status: OrderStatus; items: OrderLine[]; total: number; discount?: number; created_at: string; updated_at: string; payment_method?: string | null; payment_status?: string | null };
+type Result = { order_no: string; status: OrderStatus; items: OrderLine[]; total: number; discount?: number; created_at: string; updated_at: string; payment_method?: string | null; payment_status?: string | null;
+  /** From the 16 update. */
+  subtotal?: number; delivery_fee?: number; discount_code?: string | null; first_name?: string | null; city?: string | null };
 
 export default function TrackOrderPage() {
   const { settings } = useStore();
@@ -99,6 +102,25 @@ export default function TrackOrderPage() {
               </b>
             </p>
           )}
+          <OrderSlip
+            className="mt-5"
+            data={{
+              order_no: res.order_no,
+              created_at: res.created_at,
+              status_label: res.status === "cancelled" ? "Cancelled" : STEPS[stepIdx]?.label,
+              name: res.first_name,
+              city: res.city,
+              items: res.items,
+              subtotal: res.subtotal != null ? Number(res.subtotal) : res.items.reduce((n, i) => n + i.price * i.qty, 0),
+              discount: Number(res.discount ?? 0),
+              discount_code: res.discount_code,
+              delivery_fee: res.delivery_fee != null ? Number(res.delivery_fee) : Math.max(0, Number(res.total) + Number(res.discount ?? 0) - res.items.reduce((n, i) => n + i.price * i.qty, 0)),
+              total: Number(res.total),
+              payment_method: res.payment_method,
+              payment_status: res.payment_status,
+            }}
+            shop={{ store: settings.store_name ?? "itsmenina", currency: settings.currency ?? "Rs.", whatsapp: settings.whatsapp_number, email: settings.contact_email, site: typeof window === "undefined" ? "" : window.location.origin }}
+          />
           <a href={plainWhatsappLink(settings, `Hi! A question about my order ${res.order_no}`)} target="_blank" rel="noreferrer" className="mt-5 flex items-center justify-center gap-2 btn-wa rounded-full py-3 text-sm font-bold transition">
             <WhatsAppIcon /> Ask about this order
           </a>

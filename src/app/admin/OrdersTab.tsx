@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { money } from "@/lib/format";
 import { OrderContact } from "./OrderContact";
+import { ConfirmationStatus, StatusUpdate, notifyCustomer, type EmailState } from "./CustomerUpdates";
+import { isUpdateStatus } from "@/lib/orderMessages";
 import type { Order, OrderStatus, PaymentStatus } from "@/lib/types";
 import { SLIP_BUCKET } from "@/lib/store";
 import type { AdminData } from "./page";
@@ -73,6 +75,9 @@ export function OrdersTab({
   const [open, setOpen] = useState<string | null>(null);
   const [view, setView] = useState<"orders" | "taps">("orders");
   const [slipsOnly, setSlipsOnly] = useState(false);
+  // Status emails to customers, per order, for the step just set.
+  const [mail, setMail] = useState<Record<string, EmailState>>({});
+  const setMailFor = (id: string, st: EmailState) => setMail((m) => ({ ...m, [id]: st }));
   const toCheck = data.orders.filter((o) => o.payment_status === "checking").length;
   const cur = data.settings?.currency ?? "Rs.";
 
@@ -105,6 +110,14 @@ export function OrdersTab({
       return;
     }
     reload();
+    // Email the customer about the new step (the server sends each step only once).
+    if (isUpdateStatus(to)) {
+      if (!o.email) setMailFor(o.id, "no-email");
+      else {
+        setMailFor(o.id, "sending");
+        setMailFor(o.id, await notifyCustomer(o.id, "status"));
+      }
+    }
   };
   const setPayment = async (o: Order, to: PaymentStatus) => {
     if (o.payment_status === to) return;
@@ -236,6 +249,7 @@ export function OrdersTab({
                           <p className="whitespace-pre-line text-moss/80">{[o.address, o.city].filter(Boolean).join(", ")}</p>
                           {o.notes && <p className="rounded-xl bg-cream p-2.5 text-moss">“{o.notes}”</p>}
                           <OrderContact order={o} settings={data.settings} onEmail={(email) => patchOrder(o.id, { email })} />
+                          <ConfirmationStatus order={o} onChange={(p) => patchOrder(o.id, p)} />
                           {o.payment_method && (
                             <div className="rounded-xl bg-paper p-3">
                               <p className="text-xs font-semibold uppercase tracking-wider text-moss/60">Payment</p>
@@ -268,6 +282,7 @@ export function OrdersTab({
                           </button>
                         ))}
                       </div>
+                      <StatusUpdate order={o} settings={data.settings} email={mail[o.id]} onEmail={(st) => setMailFor(o.id, st)} />
                     </div>
                   )}
                 </div>
