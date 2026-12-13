@@ -104,13 +104,19 @@ function visitorId(): string {
   }
 }
 
+/** False for admins' own devices, bots and test browsers, and before Supabase is connected. */
+function counting() {
+  if (!supabase || typeof window === "undefined") return false;
+  if (location.pathname.startsWith("/admin")) return false;
+  if (navigator.webdriver || BOT_UA.test(navigator.userAgent)) return false;
+  try { if (localStorage.getItem(ADMIN_DEVICE_KEY)) return false; } catch { /* ignore */ }
+  return true;
+}
+
 export function trackView(path: string) {
-  if (!supabase || typeof window === "undefined") return;
-  if (path.startsWith("/admin")) return;
-  if (navigator.webdriver || BOT_UA.test(navigator.userAgent)) return;
-  try { if (localStorage.getItem(ADMIN_DEVICE_KEY)) return; } catch { /* ignore */ }
+  if (path.startsWith("/admin") || !counting()) return;
   const visit = currentVisit();
-  supabase
+  supabase!
     .rpc("track_view", {
       p_visitor: visitorId(),
       p_session: visit.id,
@@ -122,5 +128,63 @@ export function trackView(path: string) {
       p_utm_campaign: visit.utm[2],
       p_device: deviceType(navigator.userAgent, navigator.maxTouchPoints),
     })
+    .then(() => {}, () => {});
+}
+
+type EventKind = "search" | "search_click" | "category" | "add_to_cart" | "favourite";
+
+/** Searches that look like a phone number or an email address are never sent. */
+export function looksPersonal(term: string) {
+  return /@/.test(term) || /[0-9][0-9 +-]{6,}/.test(term);
+}
+
+const SENT_KEY = "itsmenina:visit-sent";
+/** Sends the same search or category only once per visit (typing, then pressing Enter, counts once). */
+function once(visitId: string, key: string) {
+  try {
+    const sent = JSON.parse(sessionStorage.getItem(SENT_KEY) || "{}") as { v?: string; k?: string[] };
+    const keys = sent.v === visitId ? sent.k ?? [] : [];
+    if (keys.includes(key)) return false;
+    sessionStorage.setItem(SENT_KEY, JSON.stringify({ v: visitId, k: [...keys, key].slice(-100) }));
+  } catch { /* ignore */ }
+  return true;
+}
+
+/**
+ * Records something a shopper did: a search (with how many products it found), a click on a search result,
+ * opening a category, adding to the bag or to favourites. Needs the 15 SQL update; does nothing before it.
+ */
+export function trackEvent(
+  kind: EventKind,
+  data: { term?: string; results?: number; productId?: string; category?: string; qty?: number } = {},
+) {
+  if (!counting()) return;
+  const term = data.term?.trim().toLowerCase().replace(/\s+/g, " ").slice(0, 60);
+  if (kind === "search" || kind === "search_click") {
+    if (!term || term.length < 2 || looksPersonal(term)) return;
+  }
+  const visit = currentVisit();
+  if (kind === "search" && !once(visit.id, `s:${term}`)) return;
+  if (kind === "category" && !once(visit.id, `c:${data.category}`)) return;
+  supabase!
+    .rpc("track_event", {
+      p_visitor: visitorId(),
+      p_session: visit.id,
+      p_kind: kind,
+      p_term: term ?? null,
+      p_results: data.results ?? null,
+      p_product: data.productId ?? null,
+      p_category: data.category ?? null,
+      p_qty: data.qty ?? null,
+    })
+    .then(() => {}, () => {});
+}
+
+/** Links a just-placed website order to this browser's visits, so admins can see what led to the order. */
+export function linkOrderVisit(orderNo: string, phone: string) {
+  if (!counting()) return;
+  const visit = currentVisit();
+  supabase!
+    .rpc("link_order_visit", { p_visitor: visitorId(), p_session: visit.id, p_order_no: orderNo, p_phone: phone })
     .then(() => {}, () => {});
 }

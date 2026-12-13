@@ -239,6 +239,20 @@ Visits are counted from that moment on. It also updates the privacy policy to ve
 - **Kept 13 months**, then deleted automatically.
 - **Tip:** in each app use a tagged link, e.g. `https://itsmenina.vercel.app/?utm_source=tiktok` in your TikTok bio and `?utm_source=whatsapp` on WhatsApp. The Visitors tab has copy buttons for these.
 
+### Visitor insights (update 15)
+
+Run [`supabase/updates/15_visitor_insights.sql`](supabase/updates/15_visitor_insights.sql) once (after 10) to turn on the full Visitors page:
+
+- **Summary:** plain-language highlights (busiest time, best source, searches with no results, products people look at but don't buy).
+- **When people visit:** a day × hour grid in Sri Lanka time, for visits and for orders.
+- **Searches:** every search word, how many products it found, and the ones that found nothing (ideas for new stock).
+- **Products:** views, add-to-bag, favourites and orders side by side, with "looked at a lot, rarely ordered" flags.
+- **Sales funnel:** visits → looked at a product → added to bag → checkout → ordered, by source, by device and for new vs returning visitors.
+- **Find a visitor:** every browser gets a short code like `K7Q2MX`. Search by code, customer name, phone, email or order number to see each visit, page, search and order.
+
+A visitor is linked to a customer only when they sign in or place an order on the website. Searches that look like a phone number or email are never saved.
+Deleting an account deletes the visit history linked to it. The update moves the privacy policy to version 1.3, so signed-in customers are asked to agree again in My account.
+
 ## Orders on the website + order emails
 
 Customers place their order on the checkout page (cash on delivery or bank deposit). WhatsApp is optional: they can still send the order on WhatsApp after placing it, or use "Order on WhatsApp instead".

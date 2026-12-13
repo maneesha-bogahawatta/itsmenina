@@ -450,12 +450,19 @@ function PrivacyCard({ orders }: { orders: MyOrder[] | null }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
-  const download = () => {
+  const download = async () => {
+    // Visit history linked to this account (needs the 15 SQL update; skipped before it).
+    let visits: unknown = [];
+    try {
+      const { data: v, error } = await supabase!.rpc("my_visit_history");
+      if (!error) visits = v ?? [];
+    } catch { /* ignore */ }
     const data = {
       exported_at: new Date().toISOString(),
       account: { email: user?.email, created_at: user?.created_at, sign_in_method: user?.app_metadata?.provider },
       profile,
       orders: orders ?? [],
+      visit_history: visits,
       saved_on_this_device: (() => {
         try { return JSON.parse(localStorage.getItem("itsmenina:customer") ?? "null"); } catch { return null; }
       })(),

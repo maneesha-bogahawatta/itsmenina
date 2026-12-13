@@ -10,6 +10,7 @@ import type { Product } from "@/lib/types";
 import { ProductImage } from "../ProductImage";
 import { ChevronIcon, SearchIcon } from "../Icons";
 import { RotatingHint } from "./SearchTrigger";
+import { trackEvent } from "@/lib/analytics";
 
 type Item = { kind: "term" | "cat" | "product"; key: string; label: string; href: string };
 
@@ -137,7 +138,13 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
     setActive(-1);
   }, [term]);
 
+  // What people search for (and whether we had it) is counted once they finish: on closing or picking a result.
+  const flush = () => {
+    const t = q.trim();
+    if (t.length >= 2) trackEvent("search", { term: t, results: searchProducts(live, t).length });
+  };
   const close = () => {
+    flush();
     onClose();
     setTimeout(() => setQ(""), 300);
   };
@@ -155,8 +162,10 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
       e.preventDefault();
-      if (q) setQ("");
-      else close();
+      if (q) {
+        flush();
+        setQ("");
+      } else close();
     } else if (e.key === "ArrowDown" && items.length) {
       e.preventDefault();
       setActive((a) => (a + 1) % items.length);
@@ -166,6 +175,7 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
     } else if (e.key === "Enter") {
       e.preventDefault();
       const it = items[active];
+      if (it?.kind === "product") trackEvent("search_click", { term: q, productId: it.key.slice(2) });
       if (it) go(it.href, it.kind === "product" ? q.trim() : it.label);
       else submit();
     }
@@ -189,7 +199,10 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
         aria-selected={mark ? on : undefined}
         href={`/product/${p.slug}`}
         onClick={() => {
-          if (mark) addRecent(mark);
+          if (mark) {
+            addRecent(mark);
+            trackEvent("search_click", { term: mark, productId: p.id });
+          }
           close();
         }}
         onMouseEnter={() => mark && setActive(idx(k))}
