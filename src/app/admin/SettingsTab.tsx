@@ -74,6 +74,14 @@ export function SettingsTab({ data, reload }: { data: AdminData; reload: () => P
           <>
             <Toggle checked={s.order_alerts !== false} onChange={(v) => setS({ ...s, order_alerts: v })} label="Email admins the full order when a customer orders" />
             <p className="text-xs text-moss/60">Choose who gets them in the Admins tab. Customers also get a confirmation email, and replies go to the contact email above.</p>
+            {"status_emails" in s ? (
+              <>
+                <Toggle checked={s.status_emails !== false} onChange={(v) => setS({ ...s, status_emails: v })} label="Email customers when you change an order's status" />
+                <p className="text-xs text-moss/60">Confirmed, Packed, Shipped, Delivered and Cancelled each send the customer a short email once. You also get a one-tap WhatsApp message on every order.</p>
+              </>
+            ) : (
+              <p className="text-xs text-moss/60">Run <code>supabase/updates/16_order_updates.sql</code> in Supabase to choose whether customers get status emails (they are on until then).</p>
+            )}
           </>
         ) : (
           <p className="text-xs text-moss/60">Run <code>supabase/updates/12_order_emails.sql</code> in Supabase to turn on order emails.</p>

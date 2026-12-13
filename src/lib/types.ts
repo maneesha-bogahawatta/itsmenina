@@ -36,6 +36,8 @@ export type Settings = {
   bank_account_no?: string | null;
   /** Order emails (12 SQL). Undefined until that update is installed. */
   order_alerts?: boolean;
+  /** Email customers when an admin changes the order status (16 SQL). */
+  status_emails?: boolean;
 };
 
 export type Banner = {
@@ -93,6 +95,9 @@ export type Order = {
   total: number;
   status: OrderStatus;
   admin_note: string | null;
+  /** The customer's confirmation email: when it went out, or why it failed (16 SQL). */
+  customer_emailed_at?: string | null;
+  customer_email_error?: string | null;
   created_at: string;
   updated_at: string;
 };

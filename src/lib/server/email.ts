@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import nodemailer from "nodemailer";
 import type { Order, Settings } from "@/lib/types";
+import { statusMessage, type UpdateStatus } from "@/lib/orderMessages";
 
 /**
  * Server-only helpers for order emails.
@@ -235,7 +236,7 @@ export function customerOrderEmail(o: Order, s: Partial<Settings>, site: string)
       ? `You paid by bank deposit. We'll check your slip and confirm your order soon.`
       : `You'll pay <b>${esc(money(o.total, cur))}</b> in cash when your parcel arrives.`;
   const wa = s.whatsapp_number ? `https://wa.me/${digits(s.whatsapp_number)}?text=${encodeURIComponent(`Hi ${store}! About my order ${o.order_no}`)}` : null;
-  const subject = `We got your order ${o.order_no} 💛`;
+  const subject = `Order ${o.order_no} received - ${store}`;
   const html = wrap(
     `Thank you, ${esc(o.customer_name.split(" ")[0])}!`,
     `<p style="margin:0;color:#6b6656">We received your order <b>${esc(o.order_no)}</b>. We'll contact you soon to confirm it.</p>
@@ -272,4 +273,49 @@ export function adminMessageEmail(o: Order, s: Partial<Settings>, message: strin
   );
   const text = `${message}\n\nOrder ${o.order_no} · Track: ${site}/track-order`;
   return { html, text };
+}
+
+/** Email to the customer when an admin moves their order to a new status. */
+export function statusEmail(o: Order, s: Partial<Settings>, status: UpdateStatus, site: string) {
+  const store = s.store_name ?? "itsmenina";
+  const cur = s.currency ?? "Rs.";
+  const m = statusMessage(o, s, status);
+  const steps: [UpdateStatus | "new", string][] = [["new", "Received"], ["confirmed", "Confirmed"], ["packed", "Packed"], ["shipped", "On the way"], ["delivered", "Delivered"]];
+  const at = steps.findIndex(([k]) => k === status);
+  const bar =
+    status === "cancelled"
+      ? ""
+      : `<table style="width:100%;border-collapse:separate;border-spacing:4px 0;margin:18px 0 4px"><tr>${steps
+          .map(([, l], i) => `<td style="width:20%;text-align:center;vertical-align:top"><div style="height:6px;border-radius:6px;background:${i <= at ? "#b08d3c" : "#ece4d3"}"></div><div style="font-size:11px;margin-top:6px;color:${i === at ? "#1e2a44" : "#a19c8c"};${i === at ? "font-weight:bold" : ""}">${l}</div></td>`)
+          .join("")}</tr></table>`;
+  const wa = s.whatsapp_number ? `https://wa.me/${digits(s.whatsapp_number)}?text=${encodeURIComponent(`Hi ${store}! About my order ${o.order_no}`)}` : null;
+  const count = o.items.reduce((n, i) => n + i.qty, 0);
+  const html = wrap(
+    esc(m.title),
+    `${bar}
+${m.lines.map((l) => `<p style="font-size:15px;line-height:1.6;margin:12px 0 0">${esc(l)}</p>`).join("")}
+<p style="font-size:13px;color:#6b6656;margin:18px 0 0;padding:10px 12px;background:#fbf7ee;border-radius:10px">Order <b>${esc(o.order_no)}</b> · ${count} item${count === 1 ? "" : "s"} · ${esc(money(o.total, cur))}</p>
+<p style="margin:20px 0 0"><a href="${esc(site)}/track-order" style="display:inline-block;padding:10px 18px;border-radius:999px;background:#1e2a44;color:#fff;text-decoration:none;font-weight:bold;font-size:14px">Track my order</a>${wa ? ` <a href="${esc(wa)}" style="display:inline-block;margin-left:6px;padding:10px 18px;border-radius:999px;background:#1d9b50;color:#fff;text-decoration:none;font-weight:bold;font-size:14px">WhatsApp us</a>` : ""}</p>`,
+    `${esc(store)} · You get this email because you placed an order on our website. Reply to this email to talk to us.`,
+  );
+  const text = [m.title, ``, ...m.lines, ``, `Order ${o.order_no} · ${money(o.total, cur)}`, `Track your order: ${site}/track-order`, ...(wa ? [`WhatsApp us: ${wa}`] : [])].join("\n");
+  return { subject: m.subject, html, text };
+}
+
+/**
+ * Sends the customer's order confirmation and remembers how it went on the order
+ * (customer_emailed_at / customer_email_error, 16 SQL), plus a copy in order_emails.
+ */
+export async function sendConfirmation(sb: SupabaseClient, order: Order, settings: Partial<Settings>, site: string, sentBy: string | null) {
+  if (!order.email) return { ok: false, error: "This order has no email address" };
+  const mail = customerOrderEmail(order, settings, site);
+  const sent = await sendEmail({ to: [order.email], ...mail, replyTo: settings.contact_email || null });
+  if (sent.ok) {
+    await sb.from("orders").update({ customer_emailed_at: new Date().toISOString(), customer_email_error: null }).eq("id", order.id);
+    await sb.from("order_emails").insert({ order_id: order.id, to_email: order.email, subject: mail.subject, body: mail.text, sent_by: sentBy });
+  } else {
+    console.error("Order confirmation to customer failed:", order.order_no, sent.error);
+    await sb.from("orders").update({ customer_email_error: String(sent.error ?? "Unknown error").slice(0, 300) }).eq("id", order.id);
+  }
+  return sent;
 }

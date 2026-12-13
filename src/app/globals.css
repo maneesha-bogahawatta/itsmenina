@@ -287,3 +287,11 @@ body {
   .soon-bar { width: 80%; }
   .soon-confetti { display: none; }
 }
+
+/* Order slip: "Print / Save as PDF" prints only the slip (it sits at the end of <body>). */
+@media print {
+  body.printing-slip > *:not(#order-slip) { display: none !important; }
+  body.printing-slip #order-slip { display: block !important; }
+  body.printing-slip { background: #fff !important; }
+  @page { margin: 12mm; }
+}

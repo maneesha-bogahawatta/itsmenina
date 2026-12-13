@@ -15,6 +15,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { PaymentPicker, paymentMethods, type Slip } from "@/components/PaymentPicker";
 import type { PaymentMethod } from "@/lib/types";
+import { OrderSlip, type SlipData } from "@/components/OrderSlip";
 
 const supabaseConnected = !!supabase;
 
@@ -48,7 +49,7 @@ export default function CheckoutPage() {
   const [busy, setBusy] = useState(false);
   const [remember, setRemember] = useState(false);
   const [err, setErr] = useState("");
-  const [done, setDone] = useState<{ order_no: string; link: string; email: string; method: PaymentMethod | null; total: number } | null>(null);
+  const [done, setDone] = useState<{ order_no: string; link: string; email: string; method: PaymentMethod | null; total: number; slip: SlipData } | null>(null);
   const [code, setCode] = useState("");
   const [coupons, setCoupons] = useState<CouponPreview[]>([]);
   const [couponErr, setCouponErr] = useState("");
@@ -190,7 +191,25 @@ export default function CheckoutPage() {
     // Email the admins the full order (and the customer a confirmation). WhatsApp is optional now.
     notifyOrder(data.order_no, form.phone);
     linkOrderVisit(data.order_no, form.phone);
-    setDone({ order_no: data.order_no, link, email: emailOn ? form.email.trim() : "", method: paymentsOn ? method : null, total: supabaseConnected ? Number(data.total) || total : total });
+    const finalTotal = supabaseConnected ? Number(data.total) || total : total;
+    const orderSlip: SlipData = {
+      order_no: data.order_no,
+      created_at: new Date().toISOString(),
+      status_label: "Received",
+      name: form.name.trim(),
+      phone: form.phone.trim(),
+      address: form.address.trim(),
+      city: form.city.trim(),
+      items: lines.map((l) => ({ name: l.product.name, qty: l.qty, price: l.product.price, size: l.size, color: l.color })),
+      subtotal,
+      discount: realDiscount,
+      discount_code: coupons.map((c) => c.code).join(" + ") || null,
+      delivery_fee: supabaseConnected ? Number(data.delivery_fee) : fee,
+      total: finalTotal,
+      payment_method: paymentsOn ? method : null,
+      payment_status: paymentsOn && method === "bank" ? "checking" : "unpaid",
+    };
+    setDone({ order_no: data.order_no, link, email: emailOn ? form.email.trim() : "", method: paymentsOn ? method : null, total: finalTotal, slip: orderSlip });
     window.scrollTo({ top: 0 });
   };
 
@@ -204,7 +223,16 @@ export default function CheckoutPage() {
           Your order is placed. We&apos;ll contact you soon to confirm it
           {done.method === "bank" ? " once we check your payment slip" : done.method === "cod" ? `. You pay ${money(done.total, cur)} when your parcel arrives` : ""}.
         </p>
-        {done.email && <p className="mt-2 text-sm text-moss/65">We sent a confirmation to <b className="text-bark">{done.email}</b>.</p>}
+        {done.email && <p className="mt-2 text-sm text-moss/65">We&apos;re emailing a confirmation to <b className="text-bark">{done.email}</b>. If you don&apos;t see it in a few minutes, check your Spam or Promotions folder.</p>}
+        <div className="mt-6 rounded-2xl bg-white/80 p-5 ring-1 ring-linen">
+          <p className="text-sm font-semibold text-bark">Keep a copy of your order</p>
+          <p className="mt-1 text-xs text-moss/65">Save your order slip to your phone, or print it / save it as a PDF.</p>
+          <OrderSlip
+            className="mt-4"
+            data={done.slip}
+            shop={{ store: settings.store_name ?? "itsmenina", currency: cur, whatsapp: settings.whatsapp_number, email: settings.contact_email, site: typeof window === "undefined" ? "" : window.location.origin }}
+          />
+        </div>
         <div className="mt-7 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
           <Link href="/track-order" className="btn-nav inline-flex items-center gap-2 rounded-full px-7 py-4 text-sm font-bold transition">Track my order</Link>
           <Link href="/shop" className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-sm font-bold text-bark ring-1 ring-linen transition hover:ring-gold">Keep shopping</Link>
