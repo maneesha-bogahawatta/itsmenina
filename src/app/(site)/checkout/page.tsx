@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { linkOrderVisit } from "@/lib/analytics";
 import { EXPRESS_KEY, checkCoupons, notifyOrder, placeOrder, useStore, type CouponPreview } from "@/lib/store";
 import type { CartItem } from "@/lib/types";
 import { cleanPhone, deliveryFor, money, orderWhatsappText } from "@/lib/format";
@@ -188,6 +189,7 @@ export default function CheckoutPage() {
     else clearCart();
     // Email the admins the full order (and the customer a confirmation). WhatsApp is optional now.
     notifyOrder(data.order_no, form.phone);
+    linkOrderVisit(data.order_no, form.phone);
     setDone({ order_no: data.order_no, link, email: emailOn ? form.email.trim() : "", method: paymentsOn ? method : null, total: supabaseConnected ? Number(data.total) || total : total });
     window.scrollTo({ top: 0 });
   };

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { trackEvent } from "@/lib/analytics";
 import { DEPARTMENTS, categoryFamily, inDepartment, useStore } from "@/lib/store";
 import { money } from "@/lib/format";
 import type { Product } from "@/lib/types";
@@ -94,6 +95,18 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
     else if (sort === "best") l.sort((a, b) => Number(b.best_seller) - Number(a.best_seller));
     return l;
   }, [scoped, stock, sizes, colors, min, max, sort]);
+
+  // Count searches (with how many products they found) and category visits for the admin Visitors page.
+  const found = scoped.length;
+  useEffect(() => {
+    if (loading || !q) return;
+    trackEvent("search", { term: q, results: found });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, loading]);
+  useEffect(() => {
+    if (loading || !activeCat) return;
+    trackEvent("category", { category: activeCat.slug });
+  }, [activeCat, loading]);
 
   const activeCount = sizes.length + colors.length + (min || max ? 1 : 0) + (stock ? 1 : 0) + (sale && preset !== "sale" ? 1 : 0);
   const clearAll = () => setParams({ size: null, color: null, min: null, max: null, stock: null, sale: null });

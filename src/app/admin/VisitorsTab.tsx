@@ -4,6 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { AdminData } from "./page";
 import { Btn, Card, timeAgo } from "./ui";
+import type { Report } from "./visitors/types";
+import { Bars, When, fmt, pageLabel, sourceIcon, sourceLabel } from "./visitors/shared";
+import { Highlights, type Section } from "./visitors/Highlights";
+import { WhenSection } from "./visitors/WhenSection";
+import { SearchSection } from "./visitors/SearchSection";
+import { ProductsSection } from "./visitors/ProductsSection";
+import { FunnelSection } from "./visitors/FunnelSection";
+import { PeopleSection, VisitorModal } from "./visitors/PeopleSection";
 
 export type Summary = {
   from: string;
@@ -26,71 +34,48 @@ const RANGES: [number, string][] = [
   [7, "7 days"],
   [30, "30 days"],
   [90, "90 days"],
+  [365, "12 months"],
 ];
 
-const SOURCE_LABEL: Record<string, string> = {
-  tiktok: "TikTok",
-  instagram: "Instagram",
-  facebook: "Facebook",
-  whatsapp: "WhatsApp",
-  google: "Google",
-  youtube: "YouTube",
-  search: "Other search engines",
-  direct: "Direct / typed link",
-  other: "Other websites",
-};
-const SOURCE_ICON: Record<string, string> = {
-  tiktok: "🎵", instagram: "📸", facebook: "👍", whatsapp: "💬", google: "🔎", youtube: "▶️", search: "🔎", direct: "🔗", other: "🌐",
-};
-const sourceLabel = (s: string) => SOURCE_LABEL[s] ?? s.charAt(0).toUpperCase() + s.slice(1);
+const SECTIONS: [Section, string][] = [
+  ["summary", "Summary"],
+  ["when", "When they visit"],
+  ["search", "Searches"],
+  ["products", "Products"],
+  ["funnel", "Sales funnel"],
+  ["people", "Find a visitor"],
+];
 
-const PAGE_LABEL: Record<string, string> = {
-  "/": "Home page",
-  "/shop": "Shop (all products)",
-  "/new-arrivals": "New arrivals",
-  "/offers": "Offers",
-  "/checkout": "Checkout",
-  "/favourites": "Favourites",
-  "/account": "My account",
-  "/track-order": "Track order",
-  "/how-to-order": "How to order",
-  "/contact": "Contact",
-  "/collabs": "Collabs",
-  "/story": "Our story",
-  "/suggestions": "Suggestions",
-};
-function pageLabel(path: string, data: AdminData) {
-  if (PAGE_LABEL[path]) return PAGE_LABEL[path];
-  if (path.startsWith("/product/")) {
-    const p = data.products.find((x) => x.slug === path.slice(9));
-    return p ? p.name : path.slice(9);
-  }
-  if (path.startsWith("/info/")) {
-    const pg = data.pages.find((x) => x.slug === path.slice(6));
-    return pg ? pg.title : path;
-  }
-  return path;
-}
-
-const fmt = (n: number) => n.toLocaleString();
 
 export function VisitorsTab({ data }: { data: AdminData }) {
   const [days, setDays] = useState(7);
+  const [section, setSection] = useState<Section>("summary");
   const [s, setS] = useState<Summary | null>(null);
+  const [rep, setRep] = useState<Report | null>(null);
+  const [repReady, setRepReady] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(true);
   const [updated, setUpdated] = useState<number>(0);
+  const [openCode, setOpenCode] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data: r, error: e } = await supabase!.rpc("analytics_summary", { p_days: days });
-    if (e) {
-      if (/analytics_summary|function|schema cache/i.test(e.message)) setReady(false);
-      else setError(e.message);
+    const [a, b] = await Promise.all([
+      supabase!.rpc("analytics_summary", { p_days: days }),
+      supabase!.rpc("analytics_report", { p_days: days }),
+    ]);
+    if (a.error) {
+      if (/analytics_summary|function|schema cache/i.test(a.error.message)) setReady(false);
+      else setError(a.error.message);
       return;
     }
     setReady(true);
     setError(null);
-    setS(r as Summary);
+    setS(a.data as Summary);
+    if (b.error) setRepReady(false);
+    else {
+      setRepReady(true);
+      setRep(b.data as Report);
+    }
     setUpdated(Date.now());
   }, [days]);
 
@@ -104,7 +89,12 @@ export function VisitorsTab({ data }: { data: AdminData }) {
     return () => clearInterval(t);
   }, [load]);
 
-  if (!ready) return <SetupCard />;
+  if (!ready) return <SetupCard file="10_analytics.sql" />;
+
+  const go = (x: Section) => {
+    setSection(x);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
     <div className="space-y-6">
@@ -113,7 +103,7 @@ export function VisitorsTab({ data }: { data: AdminData }) {
           {RANGES.map(([d, label]) => (
             <button
               key={d}
-              onClick={() => { setDays(d); setS(null); }}
+              onClick={() => { setDays(d); setS(null); setRep(null); }}
               className={`rounded-full px-4 py-2 text-sm font-semibold transition ${days === d ? "bg-gold text-cream" : "bg-white text-moss ring-1 ring-linen hover:ring-gold"}`}
             >
               {label}
@@ -126,13 +116,41 @@ export function VisitorsTab({ data }: { data: AdminData }) {
         </div>
       </div>
 
+      <nav className="-mx-1 flex gap-1 overflow-x-auto rounded-full bg-paper p-1" aria-label="Visitor sections">
+        {SECTIONS.map(([k, label]) => (
+          <button
+            key={k}
+            onClick={() => setSection(k)}
+            aria-current={section === k ? "page" : undefined}
+            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${section === k ? "bg-white text-bark shadow-sm ring-1 ring-linen" : "text-moss/70 hover:text-bark"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
       {error && <p className="rounded-2xl bg-[#fbeeec] p-4 text-sm text-[#a6483f]">{error}</p>}
 
       {!s ? (
         <div className="grid h-40 place-items-center text-sm text-moss/60">Loading visitor numbers…</div>
+      ) : section !== "summary" && !repReady ? (
+        <SetupCard file="15_visitor_insights.sql" more />
+      ) : section !== "summary" && !rep ? (
+        <div className="grid h-40 place-items-center text-sm text-moss/60">Loading…</div>
+      ) : section === "when" ? (
+        <WhenSection r={rep!} />
+      ) : section === "search" ? (
+        <SearchSection r={rep!} data={data} />
+      ) : section === "products" ? (
+        <ProductsSection r={rep!} data={data} />
+      ) : section === "funnel" ? (
+        <FunnelSection r={rep!} data={data} />
+      ) : section === "people" ? (
+        <PeopleSection r={rep!} data={data} onOpen={setOpenCode} />
       ) : (
         <>
-          <Tiles s={s} />
+          <Tiles s={s} rep={rep} />
+          {!repReady && <SetupCard file="15_visitor_insights.sql" more />}
           {s.totals.views === 0 ? (
             <Card className="bg-paper">
               <p className="font-serif text-2xl text-bark">No visits counted yet</p>
@@ -143,13 +161,14 @@ export function VisitorsTab({ data }: { data: AdminData }) {
             </Card>
           ) : (
             <>
+              {rep && <Highlights r={rep} data={data} onGo={go} />}
               {s.days > 1 && <DailyChart s={s} />}
               <div className="grid gap-6 lg:grid-cols-2">
                 <Card>
                   <h3 className="font-serif text-2xl text-bark">Where visitors come from</h3>
                   <p className="text-xs text-moss/60">People, by the app or website that brought them</p>
                   <Bars
-                    rows={s.sources.map((x) => ({ key: x.source, label: `${SOURCE_ICON[x.source] ?? "🌐"} ${sourceLabel(x.source)}`, value: x.visitors, note: `${fmt(x.views)} page views` }))}
+                    rows={s.sources.map((x) => ({ key: x.source, label: `${sourceIcon(x.source)} ${sourceLabel(x.source)}`, value: x.visitors, note: `${fmt(x.views)} page views` }))}
                     unit="visitors"
                   />
                   {(s.referrers.length > 0 || s.campaigns.length > 0) && (
@@ -189,10 +208,11 @@ export function VisitorsTab({ data }: { data: AdminData }) {
               </div>
             </>
           )}
-          <RecentVisits s={s} data={data} />
+          {!rep && <RecentVisits s={s} data={data} />}
           <LinkTips />
         </>
       )}
+      <VisitorModal code={openCode} data={data} onClose={() => setOpenCode(null)} />
     </div>
   );
 }
@@ -209,8 +229,10 @@ function Change({ now, before, days }: { now: number; before: number; days: numb
   );
 }
 
-function Tiles({ s }: { s: Summary }) {
+function Tiles({ s, rep }: { s: Summary; rep: Report | null }) {
   const t = s.totals;
+  // With the insights update: people who came back for another visit in this time (not only those first seen before it).
+  const back = rep?.new_returning.find((x) => x.kind === "returning")?.visitors ?? Math.max(0, t.visitors - t.new_visitors);
   const perVisit = t.visits ? (t.views / t.visits).toFixed(1) : "0";
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -235,7 +257,7 @@ function Tiles({ s }: { s: Summary }) {
         <p className="text-xs uppercase tracking-wider text-moss/60">New visitors</p>
         <p className="mt-1 font-serif text-4xl text-bark">{fmt(t.new_visitors)}</p>
         <p className="text-xs text-moss/50">
-          {fmt(Math.max(0, t.visitors - t.new_visitors))} came back · {perVisit} pages a visit
+          {fmt(back)} came back · {perVisit} pages a visit
           {t.signed_in > 0 && ` · ${fmt(t.signed_in)} signed in`}
         </p>
       </div>
@@ -317,30 +339,6 @@ function niceStep(max: number) {
   return Math.max(1, (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * pow);
 }
 
-function Bars({ rows, unit, showShare }: { rows: { key: string; label: string; value: number; note?: string }[]; unit: string; showShare?: boolean }) {
-  if (!rows.length) return <p className="mt-4 text-sm text-moss/60">Nothing yet.</p>;
-  const max = Math.max(1, ...rows.map((r) => r.value));
-  const total = rows.reduce((a, r) => a + r.value, 0) || 1;
-  return (
-    <ul className="mt-4 space-y-3">
-      {rows.map((r) => (
-        <li key={r.key} title={r.note ? `${r.label}: ${r.value} ${unit} · ${r.note}` : `${r.label}: ${r.value} ${unit}`}>
-          <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="min-w-0 truncate text-moss">{r.label}</span>
-            <span className="shrink-0 tabular-nums text-bark">
-              <b>{fmt(r.value)}</b>
-              {showShare && <span className="ml-1.5 text-xs text-moss/60">{Math.round((r.value / total) * 100)}%</span>}
-            </span>
-          </div>
-          <div className="mt-1 h-2 rounded-full bg-paper">
-            <div className="h-2 rounded-full bg-olive" style={{ width: `${Math.max(2, (r.value / max) * 100)}%` }} />
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function MiniList({ title, rows }: { title: string; rows: [string, number][] }) {
   return (
     <div>
@@ -408,9 +406,9 @@ function RecentVisits({ s, data }: { s: Summary; data: AdminData }) {
           <tbody className="divide-y divide-linen">
             {s.recent.map((r, i) => (
               <tr key={i}>
-                <td className="whitespace-nowrap py-2 pr-3 text-moss/60">{timeAgo(r.created_at)}</td>
+                <td className="py-2 pr-3"><When iso={r.created_at} /></td>
                 <td className="max-w-[260px] truncate py-2 pr-3 text-moss">{pageLabel(r.path, data)}</td>
-                <td className="whitespace-nowrap py-2 pr-3 text-moss">{SOURCE_ICON[r.source] ?? "🌐"} {sourceLabel(r.source)}</td>
+                <td className="whitespace-nowrap py-2 pr-3 text-moss">{sourceIcon(r.source)} {sourceLabel(r.source)}</td>
                 <td className="whitespace-nowrap py-2 pr-3 text-moss">{r.device === "mobile" ? "📱 Phone" : r.device === "tablet" ? "📲 Tablet" : "💻 Computer"}</td>
                 <td className="whitespace-nowrap py-2 font-mono text-xs text-moss/70">
                   #{r.visitor}
@@ -468,22 +466,26 @@ function LinkTips() {
   );
 }
 
-function SetupCard() {
+function SetupCard({ file, more }: { file: string; more?: boolean }) {
   return (
-    <Card className="max-w-2xl">
-      <p className="font-serif text-2xl text-bark">One quick step to turn on visitor numbers</p>
+    <Card className={more ? "bg-lemon/60" : "max-w-2xl"}>
+      <p className="font-serif text-2xl text-bark">{more ? "One quick step to unlock the full visitor insights" : "One quick step to turn on visitor numbers"}</p>
+      {more && (
+        <p className="mt-1 text-sm text-moss/80">
+          Busiest times, searches, add-to-bag, the sales funnel and visitor codes need a small database update.
+        </p>
+      )}
       <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-moss/80">
         <li>Open your Supabase project → <b>SQL Editor</b> → <b>New query</b>.</li>
         <li>
           Open{" "}
-          <a className="font-semibold text-gold underline" href="https://github.com/maneesha-bogahawatta/itsmenina/blob/main/supabase/updates/10_analytics.sql" target="_blank">
-            supabase/updates/10_analytics.sql
+          <a className="font-semibold text-gold underline" href={`https://github.com/maneesha-bogahawatta/itsmenina/blob/main/supabase/updates/${file}`} target="_blank">
+            supabase/updates/{file}
           </a>{" "}
           on GitHub, copy everything, paste it in and click <b>Run</b>.
         </li>
-        <li>Come back here and refresh. Visits are counted from that moment on.</li>
+        <li>Come back here and refresh. {more ? "New details are collected from that moment on." : "Visits are counted from that moment on."}</li>
       </ol>
     </Card>
   );
 }
-

@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { supabase } from "./supabase";
+import { trackEvent } from "./analytics";
 import { defaultSettings, demoOnlySettings, demoBanners, demoCategories, demoPages, demoProducts } from "./demo";
 import type { Banner, CartItem, Category, InfoPage, Product, Settings } from "./types";
 
@@ -116,6 +117,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             ? cart.map((c) => (c.key === key ? { ...c, qty: Math.min(50, c.qty + item.qty) } : c))
             : [...cart, { ...item, key }],
         );
+        trackEvent("add_to_cart", { productId: item.product_id, qty: item.qty });
         const product = products.find((p) => p.id === item.product_id);
         if (product) setLastAdded({ product, color: item.color, at: Date.now() });
       },
@@ -177,7 +179,10 @@ function useLocalList(key: string, event: string) {
 
 export function useFavourites() {
   const [favs, write] = useLocalList("itsmenina:favourites", "favs-changed");
-  const toggle = (id: string) => write(favs.includes(id) ? favs.filter((f) => f !== id) : [...favs, id]);
+  const toggle = (id: string) => {
+    if (!favs.includes(id)) trackEvent("favourite", { productId: id });
+    write(favs.includes(id) ? favs.filter((f) => f !== id) : [...favs, id]);
+  };
   return { favs, toggle, has: (id: string) => favs.includes(id) };
 }
 
