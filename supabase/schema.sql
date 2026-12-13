@@ -1488,3 +1488,17 @@ where id = 1 and coalesce(privacy_version, '1.0') in ('1.0', '1.1')
   and exists (select 1 from public.pages where slug = 'privacy' and body like '%Visit counts%');
 
 notify pgrst, 'reload schema';
+
+-- ---------- No more popups (13_no_popups.sql) ----------
+update public.pages set
+  body = replace(body,
+    'ask you to agree again on your next visit.',
+    'ask you to agree again when you next create an account or open My account.'),
+  updated_at = now()
+where slug = 'privacy' and body like '%agree again on your next visit.%';
+
+alter table public.settings alter column popup_text set default 'Create a free account and get 10% off your first order.';
+update public.settings set popup_text = 'Create a free account and get 10% off your first order.'
+where id = 1 and popup_text = 'Sign up and get 10% off your first order.';
+
+notify pgrst, 'reload schema';

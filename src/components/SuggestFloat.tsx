@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useStore } from "@/lib/store";
-import { agreedVersion } from "./PrivacyNotice";
 import { letters, words } from "./FlowingWords";
 
 /** Short lines that flow out of the button, one after another. */
@@ -43,7 +41,6 @@ function BubbleIcon({ className = "" }: { className?: string }) {
 
 export function SuggestFloat() {
   const pathname = usePathname();
-  const { settings } = useStore();
   const [show, setShow] = useState(false);
   const [quiet, setQuiet] = useState(false);
   const [seen, setSeen] = useState(true);
@@ -59,7 +56,7 @@ export function SuggestFloat() {
     pathname.startsWith("/suggestions") || pathname.startsWith("/checkout");
   const hideOnPhone = pathname.startsWith("/product/");
 
-  // Appear after a short scroll or a few seconds, once the privacy notice is answered.
+  // Appear after a short scroll or a few seconds.
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect */
     try {
@@ -70,26 +67,17 @@ export function SuggestFloat() {
     }
     setStill(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     /* eslint-enable react-hooks/set-state-in-effect */
-    const ok = () => agreedVersion() === (settings.privacy_version || "1.0");
-    let t: ReturnType<typeof setTimeout> | undefined;
-    const reveal = () => {
-      if (ok()) setShow(true);
-    };
+    const reveal = () => setShow(true);
     const onScroll = () => {
       if (window.scrollY > 350) reveal();
     };
-    const arm = () => {
-      if (ok() && !t) t = setTimeout(reveal, 4000);
-    };
-    arm();
+    const t = setTimeout(reveal, 4000);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("itsmenina:privacy", arm);
     return () => {
-      if (t) clearTimeout(t);
+      clearTimeout(t);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("itsmenina:privacy", arm);
     };
-  }, [settings.privacy_version]);
+  }, []);
 
   // a single friendly wiggle when the button first slides in
   useEffect(() => {

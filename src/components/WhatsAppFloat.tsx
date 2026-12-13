@@ -4,7 +4,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { plainWhatsappLink } from "@/lib/format";
-import { agreedVersion } from "./PrivacyNotice";
 import { WhatsAppIcon } from "./Icons";
 
 const TIP_KEY = "itsmenina:wa-tip"; // how many times the bubble has popped up this visit
@@ -40,8 +39,6 @@ export function WhatsAppFloat() {
     let armed = false;
     const pop = () => {
       if (count >= TIP_MAX) return;
-      // wait until the privacy notice at the bottom has been answered
-      if (agreedVersion() !== (settings.privacy_version || "1.0")) return;
       count += 1;
       try {
         sessionStorage.setItem(TIP_KEY, String(count));
@@ -65,17 +62,11 @@ export function WhatsAppFloat() {
     };
     timers.push(setTimeout(arm, 6500));
     window.addEventListener("scroll", onScroll, { passive: true });
-    const onPrivacy = () => {
-      armed = false;
-      timers.push(setTimeout(arm, 2500));
-    };
-    window.addEventListener("itsmenina:privacy", onPrivacy);
     return () => {
       timers.forEach(clearTimeout);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("itsmenina:privacy", onPrivacy);
     };
-  }, [onCheckout, settings.privacy_version]);
+  }, [onCheckout]);
 
   const stop = () => {
     setTip(false);

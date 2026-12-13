@@ -78,11 +78,12 @@ export function SettingsTab({ data, reload }: { data: AdminData; reload: () => P
         ) : (
           <p className="text-xs text-moss/60">Run <code>supabase/updates/12_order_emails.sql</code> in Supabase to turn on order emails.</p>
         )}
-        <h3 className="pt-2 font-serif text-2xl text-bark">Signup popup</h3>
-        <Toggle checked={!!s.popup_enabled} onChange={(v) => setS({ ...s, popup_enabled: v })} label="Show the popup to new visitors" />
-        <Field label="Popup title"><input className={inputCls} value={s.popup_title ?? ""} onChange={set("popup_title")} /></Field>
-        <Field label="Popup text"><input className={inputCls} value={s.popup_text ?? ""} onChange={set("popup_text")} /></Field>
-        <Field label="Discount code they get" hint="empty = just a thank you"><input className={inputCls} value={s.discount_code ?? ""} onChange={set("discount_code")} /></Field>
+        <h3 className="pt-2 font-serif text-2xl text-bark">Homepage offer</h3>
+        <p className="text-xs text-moss/60">A strip under the homepage banner that invites visitors to join free for the discount. It never pops up.</p>
+        <Toggle checked={!!s.popup_enabled} onChange={(v) => setS({ ...s, popup_enabled: v })} label="Show the offer strip on the homepage" />
+        <Field label="Offer title"><input className={inputCls} value={s.popup_title ?? ""} onChange={set("popup_title")} /></Field>
+        <Field label="Offer text"><input className={inputCls} value={s.popup_text ?? ""} onChange={set("popup_text")} /></Field>
+        <Field label="Member discount code" hint="shown to signed-in members; empty = no code"><input className={inputCls} value={s.discount_code ?? ""} onChange={set("discount_code")} /></Field>
         <h3 className="pt-2 font-serif text-2xl text-bark">Customer sign-in</h3>
         {"auth_google" in s ? (
           <>
@@ -100,7 +101,7 @@ export function SettingsTab({ data, reload }: { data: AdminData; reload: () => P
         )}
         <h3 className="pt-2 font-serif text-2xl text-bark">Privacy</h3>
         {"privacy_version" in s ? (
-          <Field label="Privacy policy version" hint="change it (e.g. 1.0 → 1.1) after editing the policy, and everyone is asked to agree again">
+          <Field label="Privacy policy version" hint="change it (e.g. 1.0 → 1.1) after editing the policy. Customers agree to it when they create an account, and existing members are asked again in My account">
             <input className={inputCls} value={s.privacy_version ?? ""} onChange={set("privacy_version")} placeholder="1.0" />
           </Field>
         ) : (
