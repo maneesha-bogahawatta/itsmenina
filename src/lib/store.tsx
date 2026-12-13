@@ -422,7 +422,12 @@ export async function checkCoupons(
     // Shop hasn't run the 14 update yet: one code at a time, the old way.
     if (clean.length > 1) return { data: null, error: "Only one code per order for now" };
     const old = await supabase.rpc("check_coupon", { p_code: clean[0], p_items, p_phone: phone || null });
-    if (old.error) return { data: null, error: /could not find the function|schema cache/i.test(old.error.message) ? "Coupons are not switched on yet" : old.error.message };
+    if (old.error) {
+      if (/could not find the function|schema cache/i.test(old.error.message)) return { data: null, error: "Coupons are not switched on yet" };
+      // Before the 14 update every code still needs sign-in, including the first-order one.
+      if (/sign in/i.test(old.error.message)) return { data: null, error: "Please sign in to use a coupon for now (the no-account first-order discount isn't switched on yet)" };
+      return { data: null, error: old.error.message };
+    }
     const row = Array.isArray(old.data) ? old.data[0] : old.data;
     if (!row) return { data: null, error: "This code is not valid" };
     return { data: [{ code: row.code, discount: Number(row.discount), label: row.label, combinable: false, first_order_only: false }], error: null };
