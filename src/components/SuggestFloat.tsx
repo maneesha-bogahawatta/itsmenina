@@ -54,7 +54,7 @@ export function SuggestFloat() {
 
   const hidden =
     pathname.startsWith("/suggestions") || pathname.startsWith("/checkout");
-  const hideOnPhone = pathname.startsWith("/product/");
+  const hideOnPhone = pathname.startsWith("/product/") || pathname.startsWith("/gift-box");
 
   // Appear after a short scroll or a few seconds.
   useEffect(() => {

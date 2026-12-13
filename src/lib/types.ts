@@ -59,6 +59,8 @@ export type CartItem = {
   qty: number;
   size?: string;
   color?: string;
+  /** Set when the item is part of a gift box (the box's id). */
+  gift?: string;
 };
 
 export type OrderStatus = "new" | "confirmed" | "packed" | "shipped" | "delivered" | "cancelled";

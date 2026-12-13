@@ -18,6 +18,7 @@ import { OrdersTab } from "./OrdersTab";
 import { SettingsTab } from "./SettingsTab";
 import { DashboardTab } from "./DashboardTab";
 import { CouponsTab } from "./CouponsTab";
+import { GiftBoxTab } from "./GiftBoxTab";
 import { CustomersTab } from "./CustomersTab";
 import { VisitorsTab } from "./VisitorsTab";
 import { ADMIN_DEVICE_KEY } from "@/lib/analytics";
@@ -29,6 +30,7 @@ const TABS = [
   ["visitors", "Visitors"],
   ["orders", "Orders"],
   ["products", "Products"],
+  ["gifts", "Gift boxes"],
   ["coupons", "Coupons"],
   ["categories", "Categories"],
   ["banners", "Banners"],
@@ -227,6 +229,7 @@ function Dashboard({ email }: { email: string }) {
           {tab === "banners" && <BannersTab data={data} reload={load} />}
           {tab === "pages" && <PagesTab data={data} reload={load} />}
           {tab === "coupons" && <CouponsTab data={data} reload={load} />}
+          {tab === "gifts" && <GiftBoxTab data={data} reload={load} />}
         </>
       )}
     </div>

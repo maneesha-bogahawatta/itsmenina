@@ -143,6 +143,9 @@ export function Header() {
                     <span className={`absolute inset-x-0 bottom-1.5 h-0.5 origin-left bg-honey transition-transform ${mega === d.key ? "scale-x-100" : "scale-x-0"}`} />
                   </Link>
                 ))}
+                <Link href="/gift-box" onMouseEnter={() => setMega(null)} className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#fff0f3] px-3.5 py-1.5 text-[13.5px] font-extrabold uppercase tracking-wide text-[#b8325a] ring-1 ring-[#f6c1cf] transition hover:bg-[#b8325a] hover:text-white">
+                  🎁 Gift box <span className="rounded-full bg-honey px-1.5 py-px text-[9.5px] text-bark">New</span>
+                </Link>
                 <Link href="/new-arrivals" onMouseEnter={() => setMega(null)} className={navLink}>New arrivals</Link>
                 {hasOffers && <Link href="/offers" onMouseEnter={() => setMega(null)} className="whitespace-nowrap py-3 text-[13.5px] font-extrabold uppercase tracking-wide text-sale transition hover:opacity-80">Offers</Link>}
                 <Link href="/collabs" onMouseEnter={() => setMega(null)} className={navLink}>Collabs</Link>
@@ -179,6 +182,14 @@ export function Header() {
       {/* Mobile menu */}
       <Sheet open={menu} onClose={() => setMenu(false)} side="left" title={<Logo name={settings.store_name} size="sm" />}>
         <nav className="px-5 pb-8">
+          <Link href="/gift-box" className="mb-2 mt-1 flex items-center gap-3 rounded-2xl bg-gradient-to-r from-[#fff0f3] to-[#fde1ea] p-3.5 ring-1 ring-[#f6c1cf]">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-2xl shadow-sm">🎁</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-extrabold text-[#b8325a]">Build a gift box</span>
+              <span className="block text-xs text-moss/70">Chocolates, jewellery & cute gifts</span>
+            </span>
+            <span className="rounded-full bg-honey px-2 py-0.5 text-[10px] font-extrabold uppercase text-bark">New</span>
+          </Link>
           {depts.map((d) => (
             <div key={d.key} className="border-b border-linen">
               <button onClick={() => setOpenDept(openDept === d.key ? null : d.key)} className="flex w-full items-center justify-between py-4 text-lg font-bold uppercase tracking-wide text-bark">
