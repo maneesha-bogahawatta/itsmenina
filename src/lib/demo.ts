@@ -22,8 +22,8 @@ export const defaultSettings: Settings = {
   delivery_fee: 400,
   free_delivery_over: 7500,
   popup_enabled: true,
-  popup_title: "Want 10% off?",
-  popup_text: "Create a free account and get 10% off your first order.",
+  popup_title: "New here? Get 10% off",
+  popup_text: "Use the code at checkout on your first order. No account needed.",
   discount_code: "WISH10",
 };
 

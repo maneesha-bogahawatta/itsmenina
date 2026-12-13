@@ -83,6 +83,8 @@ export type Order = {
   discount: number;
   discount_code: string | null;
   coupon_id: string | null;
+  /** Every code used on the order (14 SQL). */
+  coupons?: { id: string; code: string; discount: number }[];
   user_id?: string | null;
   payment_method?: PaymentMethod;
   payment_status?: PaymentStatus;
@@ -170,5 +172,9 @@ export type Coupon = {
   used_count: number;
   active: boolean;
   note: string | null;
+  /** 14 SQL. undefined = update not installed yet. */
+  members_only?: boolean;
+  first_order_only?: boolean;
+  combinable?: boolean;
   created_at: string;
 };

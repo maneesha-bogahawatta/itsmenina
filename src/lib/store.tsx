@@ -238,7 +238,7 @@ export async function placeOrder(input: {
   city: string;
   notes: string;
   items: CartItem[];
-  coupon?: string | null;
+  coupons?: string[];
   /** Only sent once the payments update (08 SQL) is installed. */
   payment?: "cod" | "bank" | null;
   slip?: string | null;
@@ -257,7 +257,8 @@ export async function placeOrder(input: {
     p_notes: input.notes,
     p_items: input.items.map((i) => ({ product_id: i.product_id, qty: i.qty, size: i.size ?? null, color: i.color ?? null })),
     // Only sent when a code is used, so ordering keeps working even before the coupon SQL is installed.
-    ...(input.coupon ? { p_coupon: input.coupon } : {}),
+    // One code goes the old way (works with any version); several need the 14 update.
+    ...(input.coupons?.length === 1 ? { p_coupon: input.coupons[0] } : input.coupons && input.coupons.length > 1 ? { p_coupons: input.coupons } : {}),
     ...(input.payment ? { p_payment: input.payment, p_slip: input.slip ?? null } : {}),
     ...(input.email ? { p_email: input.email } : {}),
   });
@@ -379,25 +380,57 @@ export async function emptyFileTrash() {
   }
 }
 
-export type CouponPreview = { code: string; discount: number; label: string };
+export type CouponPreview = { code: string; discount: number; label: string; combinable: boolean; first_order_only: boolean };
 
-/** Checks a coupon code against the bag. The real check happens again when the order is placed. */
-export async function checkCoupon(code: string, items: CartItem[], phone: string, subtotal: number): Promise<{ data: CouponPreview | null; error: string | null }> {
-  const clean = code.replace(/\s/g, "").toUpperCase();
-  if (!clean) return { data: null, error: "Enter a code" };
+const DEMO_COUPONS: Record<string, { pct: number; first: boolean; combinable: boolean }> = {
+  WISH10: { pct: 10, first: true, combinable: true },
+  NINA10: { pct: 10, first: true, combinable: true },
+  SEASON15: { pct: 15, first: false, combinable: true },
+  SALE20: { pct: 20, first: false, combinable: false },
+};
+
+/**
+ * Checks the codes together against the bag (up to 3; more than one only if every code can be combined).
+ * Discounts are added together, each worked out on the item total. The real check happens again when the order is placed.
+ */
+export async function checkCoupons(
+  codes: string[],
+  items: CartItem[],
+  phone: string,
+  email: string,
+  subtotal: number,
+): Promise<{ data: CouponPreview[] | null; error: string | null }> {
+  const clean = [...new Set(codes.map((c) => c.replace(/\s/g, "").toUpperCase()).filter(Boolean))];
+  if (!clean.length) return { data: null, error: "Enter a code" };
   if (!supabase) {
     await new Promise((r) => setTimeout(r, 400));
-    return clean === "NINA10" ? { data: { code: clean, discount: Math.round(subtotal * 0.1), label: "10% off (demo)" }, error: null } : { data: null, error: "This code is not valid" };
+    let left = subtotal;
+    const out: CouponPreview[] = [];
+    for (const code of clean) {
+      const c = DEMO_COUPONS[code];
+      if (!c) return { data: null, error: `The code ${code} is not valid` };
+      if (clean.length > 1 && !c.combinable) return { data: null, error: `The code ${code} can't be used with other codes` };
+      const d = Math.min(left, Math.round((subtotal * c.pct) / 100));
+      left -= d;
+      out.push({ code, discount: d, label: `${c.pct}% off${c.first ? " · first order" : ""}`, combinable: c.combinable, first_order_only: c.first });
+    }
+    return { data: out, error: null };
   }
-  const { data, error } = await supabase.rpc("check_coupon", {
-    p_code: clean,
-    p_items: items.map((i) => ({ product_id: i.product_id, qty: i.qty })),
-    p_phone: phone || null,
-  });
-  if (error) return { data: null, error: /could not find the function|schema cache/i.test(error.message) ? "Coupons are not switched on yet" : error.message };
-  const row = Array.isArray(data) ? data[0] : data;
-  if (!row) return { data: null, error: "This code is not valid" };
-  return { data: { code: row.code, discount: Number(row.discount), label: row.label }, error: null };
+  const p_items = items.map((i) => ({ product_id: i.product_id, qty: i.qty }));
+  const { data, error } = await supabase.rpc("check_coupons", { p_codes: clean, p_items, p_phone: phone || null, p_email: email.trim() || null });
+  if (error && /could not find the function|schema cache/i.test(error.message)) {
+    // Shop hasn't run the 14 update yet: one code at a time, the old way.
+    if (clean.length > 1) return { data: null, error: "Only one code per order for now" };
+    const old = await supabase.rpc("check_coupon", { p_code: clean[0], p_items, p_phone: phone || null });
+    if (old.error) return { data: null, error: /could not find the function|schema cache/i.test(old.error.message) ? "Coupons are not switched on yet" : old.error.message };
+    const row = Array.isArray(old.data) ? old.data[0] : old.data;
+    if (!row) return { data: null, error: "This code is not valid" };
+    return { data: [{ code: row.code, discount: Number(row.discount), label: row.label, combinable: false, first_order_only: false }], error: null };
+  }
+  if (error) return { data: null, error: error.message };
+  const rows = (Array.isArray(data) ? data : [data]).filter(Boolean) as { code: string; discount: number; label: string; combinable: boolean; first_order_only: boolean }[];
+  if (!rows.length) return { data: null, error: "This code is not valid" };
+  return { data: rows.map((r) => ({ code: r.code, discount: Number(r.discount), label: r.label, combinable: !!r.combinable, first_order_only: !!r.first_order_only })), error: null };
 }
 
 export async function trackOrder(orderNo: string, phone: string) {

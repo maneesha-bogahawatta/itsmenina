@@ -134,7 +134,7 @@ function SignedOut({ next }: { next: string | null }) {
         <p className="mt-3 max-w-md text-moss/75">You never need an account to browse or order. Create one free to get these extras:</p>
         <ul className="mt-6 space-y-4">
           {[
-            ["🏷️", "Use coupon codes", "Coupons work for signed-in customers."],
+            ["🏷️", "Use coupon codes", "Some offers are for members only."],
             ["📦", "See all your orders", "Check every order and its status in one place."],
             ["✨", "Hear about new stock first", "Get news of new arrivals and offers."],
             ["⚡", "Faster checkout", "Your name, phone and address are filled in for you."],
@@ -319,9 +319,9 @@ function SignedIn({ next }: { next: string | null }) {
       {settings.discount_code && (
         <section className="mt-8 grid items-center gap-6 rounded-2xl bg-lemon p-6 ring-1 ring-honey/40 sm:grid-cols-[1fr_auto] sm:p-8">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-bark/60">Member perk</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-bark/60">First order offer</p>
             <h2 className="mt-1 font-serif text-2xl text-bark sm:text-3xl">Your 10% off code</h2>
-            <p className="mt-2 max-w-sm text-sm text-moss/75">Add this code at checkout while signed in to save 10%.</p>
+            <p className="mt-2 max-w-sm text-sm text-moss/75">Add this code at checkout to save 10% on your first order with us.</p>
           </div>
           <div className="w-[300px] max-w-full justify-self-center"><MemberTicket code={settings.discount_code} locked={false} /></div>
         </section>

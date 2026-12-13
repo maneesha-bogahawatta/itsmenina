@@ -79,11 +79,11 @@ export function SettingsTab({ data, reload }: { data: AdminData; reload: () => P
           <p className="text-xs text-moss/60">Run <code>supabase/updates/12_order_emails.sql</code> in Supabase to turn on order emails.</p>
         )}
         <h3 className="pt-2 font-serif text-2xl text-bark">Homepage offer</h3>
-        <p className="text-xs text-moss/60">A strip under the homepage banner that invites visitors to join free for the discount. It never pops up.</p>
+        <p className="text-xs text-moss/60">A strip under the homepage banner that shows everyone the first-order code. No account needed. It never pops up.</p>
         <Toggle checked={!!s.popup_enabled} onChange={(v) => setS({ ...s, popup_enabled: v })} label="Show the offer strip on the homepage" />
         <Field label="Offer title"><input className={inputCls} value={s.popup_title ?? ""} onChange={set("popup_title")} /></Field>
         <Field label="Offer text"><input className={inputCls} value={s.popup_text ?? ""} onChange={set("popup_text")} /></Field>
-        <Field label="Member discount code" hint="shown to signed-in members; empty = no code"><input className={inputCls} value={s.discount_code ?? ""} onChange={set("discount_code")} /></Field>
+        <Field label="First-order code" hint="shown on the strip and at checkout; make it in Coupons with “First order only” on; empty = hide the strip"><input className={inputCls} value={s.discount_code ?? ""} onChange={set("discount_code")} /></Field>
         <h3 className="pt-2 font-serif text-2xl text-bark">Customer sign-in</h3>
         {"auth_google" in s ? (
           <>

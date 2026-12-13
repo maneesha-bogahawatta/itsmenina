@@ -62,6 +62,9 @@ type Draft = {
   per_customer_limit: string;
   active: boolean;
   note: string;
+  members_only: boolean;
+  first_order_only: boolean;
+  combinable: boolean;
 };
 
 const EMPTY: Draft = {
@@ -76,6 +79,9 @@ const EMPTY: Draft = {
   per_customer_limit: "1",
   active: true,
   note: "",
+  members_only: false,
+  first_order_only: false,
+  combinable: false,
 };
 
 export function CouponsTab({ data, reload }: { data: AdminData; reload: () => Promise<void> }) {
@@ -110,6 +116,8 @@ export function CouponsTab({ data, reload }: { data: AdminData; reload: () => Pr
     );
 
   const coupons = data.coupons;
+  // The 14 update adds "first order only", "members only" and "use with other codes".
+  const optsReady = coupons.length ? "combinable" in coupons[0] : true;
   const withStatus = coupons.map((c) => ({ c, st: statusOf(c, now) }));
   const list = withStatus.filter((x) => !filter || x.st === filter);
   const count = (s: Status) => withStatus.filter((x) => x.st === s).length;
@@ -128,6 +136,9 @@ export function CouponsTab({ data, reload }: { data: AdminData; reload: () => Pr
       per_customer_limit: String(c.per_customer_limit),
       active: c.active,
       note: c.note ?? "",
+      members_only: !!c.members_only,
+      first_order_only: !!c.first_order_only,
+      combinable: !!c.combinable,
     });
 
   const save = async () => {
@@ -157,6 +168,7 @@ export function CouponsTab({ data, reload }: { data: AdminData; reload: () => Pr
       per_customer_limit: per,
       active: draft.active,
       note: draft.note.trim() || null,
+      ...(optsReady ? { members_only: draft.members_only, first_order_only: draft.first_order_only, combinable: draft.combinable } : {}),
     };
     setSaving(true);
     const res = draft.id
@@ -164,7 +176,13 @@ export function CouponsTab({ data, reload }: { data: AdminData; reload: () => Pr
       : await supabase!.from("coupons").insert(row);
     setSaving(false);
     if (res.error) {
-      return setErr(/duplicate|unique/i.test(res.error.message) ? `The code ${code} already exists. Pick another one.` : res.error.message);
+      return setErr(
+        /duplicate|unique/i.test(res.error.message)
+          ? `The code ${code} already exists. Pick another one.`
+          : /members_only|first_order_only|combinable/.test(res.error.message)
+            ? "Run supabase/updates/14_first_order_and_combine.sql in Supabase first, then try again."
+            : res.error.message,
+      );
     }
     setDraft(null);
     flash(draft.id ? `${code} saved` : `${code} created`);
@@ -218,7 +236,7 @@ export function CouponsTab({ data, reload }: { data: AdminData; reload: () => Pr
 
       <div className="grid gap-3 md:grid-cols-2">
         {list.map(({ c, st }) => {
-          const usedIn = data.orders.filter((o) => o.coupon_id === c.id && o.status !== "cancelled");
+          const usedIn = data.orders.filter((o) => (o.coupons?.length ? o.coupons.some((x) => x.id === c.id) : o.coupon_id === c.id) && o.status !== "cancelled");
           const pct = c.usage_limit ? Math.min(100, (c.used_count / c.usage_limit) * 100) : 0;
           return (
             <div key={c.id} className="rounded-2xl bg-white p-5 ring-1 ring-linen">
@@ -228,6 +246,13 @@ export function CouponsTab({ data, reload }: { data: AdminData; reload: () => Pr
                     {c.code}
                   </button>
                   <p className="mt-0.5 text-sm font-semibold text-[#1d9b50]">{offLabel(c, cur)}</p>
+                  {optsReady && (
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {c.first_order_only && <Tag cls="bg-lemon text-bark">First order only</Tag>}
+                      {c.combinable ? <Tag cls="bg-[#d9ecd9] text-[#2f6a35]">Works with other codes</Tag> : <Tag cls="bg-paper text-moss/70">Use on its own</Tag>}
+                      {c.members_only ? <Tag cls="bg-[#dbe7ee] text-[#2f5466]">Members only</Tag> : <Tag cls="bg-paper text-moss/70">No account needed</Tag>}
+                    </div>
+                  )}
                 </div>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${STATUS[st].cls}`}>{STATUS[st].label}</span>
               </div>
@@ -347,6 +372,32 @@ export function CouponsTab({ data, reload }: { data: AdminData; reload: () => Pr
             <Field label="Private note" hint="only you see this">
               <input className={inputCls} placeholder="e.g. TikTok giveaway, December" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} />
             </Field>
+            {optsReady ? (
+              <div className="grid gap-3 rounded-xl bg-cream/60 p-4">
+                <ToggleHint
+                  checked={draft.combinable}
+                  onChange={(v) => setDraft({ ...draft, combinable: v })}
+                  label="Can be used with other codes"
+                  hint="Customers can add it together with other codes that also have this on. The discounts add up: 10% + 15% = 25% off the items."
+                />
+                <ToggleHint
+                  checked={draft.first_order_only}
+                  onChange={(v) => setDraft({ ...draft, first_order_only: v })}
+                  label="First order only"
+                  hint="Only for people who have never ordered before. We check their phone number and email against past orders. No account needed."
+                />
+                <ToggleHint
+                  checked={draft.members_only}
+                  onChange={(v) => setDraft({ ...draft, members_only: v })}
+                  label="Members only"
+                  hint="Customers must sign in to their account to use it. Leave off so anyone can use it."
+                />
+              </div>
+            ) : (
+              <p className="rounded-xl bg-cream p-3 text-xs text-moss/75">
+                To let codes work together and give the first-order discount without an account, run <code>supabase/updates/14_first_order_and_combine.sql</code> in Supabase.
+              </p>
+            )}
             <Toggle checked={draft.active} onChange={(v) => setDraft({ ...draft, active: v })} label="Active (customers can use it)" />
 
             {err && <p className="rounded-xl bg-[#fbeeec] p-3 text-sm text-[#a6483f]">{err}</p>}
@@ -387,5 +438,18 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
     <button onClick={onClick} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${active ? "bg-gold text-cream" : "bg-white text-moss ring-1 ring-linen"}`}>
       {children}
     </button>
+  );
+}
+
+function Tag({ cls, children }: { cls: string; children: React.ReactNode }) {
+  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}>{children}</span>;
+}
+
+function ToggleHint({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint: string }) {
+  return (
+    <div>
+      <Toggle checked={checked} onChange={onChange} label={label} />
+      <p className="mt-1 pl-14 text-xs text-moss/60">{hint}</p>
+    </div>
   );
 }

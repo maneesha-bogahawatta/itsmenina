@@ -82,6 +82,7 @@ export function MembersClub() {
   const router = useRouter();
   const [picked, setPicked] = useState<string[]>([]);
   const [email, setEmail] = useState("");
+  // The 10% first-order code is for everyone now (homepage strip), so the join box sells member perks instead.
   const code = settings.discount_code || null;
   const tops = categories.filter((c) => !c.parent_id).slice(0, 6);
 
@@ -93,7 +94,7 @@ export function MembersClub() {
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-bark/60">Member perks</p>
           <h2 className="mt-2 font-serif text-[2rem] leading-tight sm:text-5xl">Welcome back{firstName(profile, user) ? `, ${firstName(profile, user)}` : ""}!</h2>
           <p className="mx-auto mt-3 max-w-md text-bark/70 md:mx-0">
-            {code ? "Your member code is ready. Add it at checkout to save 10% on your order." : "You're a member. Your offers and orders are all in one place."}
+            {code ? "First order with us? Add this code at checkout to save 10%." : "You're a member. Your offers and orders are all in one place."}
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3 md:justify-start">
             <Link href="/new-arrivals" className="btn-signup rounded-full px-6 py-3 text-sm font-extrabold transition">Shop new arrivals</Link>
@@ -127,9 +128,9 @@ export function MembersClub() {
     <div className="grid items-center gap-10 md:grid-cols-[1.1fr_1fr]">
       <div className="text-center md:order-first md:text-left">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-bark/60">itsmenina members · free to join</p>
-        <h2 className="mt-2 font-serif text-[2rem] leading-tight sm:text-5xl">{code ? "Your 10% off is waiting" : "Members get more"}</h2>
+        <h2 className="mt-2 font-serif text-[2rem] leading-tight sm:text-5xl">Members get more</h2>
         <p className="mx-auto mt-3 max-w-md text-bark/70 md:mx-0">
-          Make a free account in 30 seconds. {code ? "Get 10% off your first order, " : "Get member-only offers, "}hear about new stock first and track your orders.
+          Make a free account in 30 seconds. Get member-only offers, hear about new stock first and track your orders.
         </p>
 
         {tops.length > 0 && (
@@ -168,7 +169,7 @@ export function MembersClub() {
               className="flex-1 rounded-full bg-white px-5 py-3 text-sm outline-none ring-1 ring-linen focus:ring-gold"
             />
             <button className="btn-signup whitespace-nowrap rounded-full px-6 py-3 text-sm font-extrabold transition hover:-translate-y-0.5">
-              {code ? "Unlock my 10% off" : "Join free"}
+              Join free
             </button>
           </div>
         </form>
@@ -191,7 +192,7 @@ export function MembersClub() {
       </div>
 
       <div className="order-first md:order-last">
-        <MemberTicket code={code} locked blur={blur} />
+        <MemberTicket code={null} locked blur={blur} />
         <ul className="mx-auto mt-7 hidden max-w-[340px] grid-cols-2 gap-2.5 md:grid">
           {PERKS.map(([icon, t]) => (
             <li key={t} className="flex items-center gap-2 rounded-xl bg-white/70 px-3 py-2.5 text-[13px] font-semibold text-bark ring-1 ring-honey/30">

@@ -123,7 +123,23 @@ How it stays safe:
 - The discount is worked out by the database when the order is placed, never by the browser.
 - Limits are checked at that moment, with the coupon locked, so a code can never be used more times than allowed,
   even if many people order at the same second.
-- One code per order. Cancelling an order in the admin gives its coupon use back.
+- Cancelling an order in the admin gives its coupon uses back.
+
+### First-order 10% without an account, and codes that work together
+Run [`supabase/updates/14_first_order_and_combine.sql`](supabase/updates/14_first_order_and_combine.sql) once
+(after 01, 04, 08 and 12). Then each coupon has three switches:
+- **Can be used with other codes:** a customer can add up to 3 such codes on one order. The discounts are
+  **added together**, each worked out on the item total: 10% + 15% on Rs. 10,000 = Rs. 1,000 + Rs. 1,500 = Rs. 2,500 off.
+  A code with this switch off can only be used on its own.
+- **First order only:** only for people who have never ordered. The phone number and email (and the account,
+  if signed in) are checked against earlier orders that weren't cancelled. No account needed.
+- **Members only:** the customer must be signed in.
+
+The code in **Settings → Homepage offer → First-order code** is shown to everyone on the homepage strip and as a
+one-tap "First order?" button at checkout. When you run the update, that code is switched to *First order only* +
+*Can be used with other codes*, and your other existing codes stay *Members only* (as before). Change them any time.
+
+Example for a season sale: **+ New coupon** → `SEASON15`, 15% off, expiry date, turn on *Can be used with other codes*.
 - Tip: use codes that are hard to guess for big discounts (the *Random* button does this).
 
 ## What customers get
@@ -171,7 +187,7 @@ Admin → Products → edit a product that has colours → turn on "Show differe
 
 ## Customer accounts (email, Google, Facebook)
 
-Browsing and ordering never need an account. An account is needed to use coupons, and later for card payments. Customers can also see their orders, save their details and choose to hear about new stock.
+Browsing and ordering never need an account, and most coupons work without one too (only codes marked *Members only* need sign-in). Customers can also see their orders, save their details and choose to hear about new stock.
 
 ### 1. Turn on accounts (5 minutes)
 1. Supabase → **SQL Editor** → New query → paste `supabase/updates/04_customer_accounts.sql` → **Run**.
@@ -205,7 +221,7 @@ Only switch a button on after its provider works, otherwise customers see a butt
 
 ### Where things show up
 - **Shop:** person icon in the header ("Sign in" / your first name), and "My account" in the menu and footer.
-- **Checkout:** guests see "Sign in to use a coupon". Signed-in customers get their details filled in.
+- **Checkout:** anyone can add coupon codes; a *Members only* code asks the customer to sign in. Signed-in customers get their details filled in.
 - **Admin → Customers:** everyone with an account, who wants new-stock updates, their orders and spend, with a CSV download (e.g. to send a new-arrivals message).
 
 ## Visitor numbers (Admin → Visitors)
