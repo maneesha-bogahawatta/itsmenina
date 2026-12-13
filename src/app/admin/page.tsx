@@ -136,6 +136,7 @@ function Dashboard({ email }: { email: string }) {
         delivery_fee: Number(x.delivery_fee),
         discount: Number(x.discount ?? 0),
         coupon_id: x.coupon_id ?? null,
+        coupons: Array.isArray(x.coupons) ? x.coupons : x.coupon_id ? [{ id: x.coupon_id, code: x.discount_code ?? "", discount: Number(x.discount ?? 0) }] : [],
         total: Number(x.total),
       })),
       coupons: ((cp.data ?? []) as Coupon[]).map((x) => ({ ...x, value: Number(x.value), min_order: Number(x.min_order), max_discount: x.max_discount == null ? null : Number(x.max_discount) })),

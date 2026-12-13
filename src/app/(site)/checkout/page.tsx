@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { EXPRESS_KEY, checkCoupon, notifyOrder, placeOrder, useStore, type CouponPreview } from "@/lib/store";
+import { EXPRESS_KEY, checkCoupons, notifyOrder, placeOrder, useStore, type CouponPreview } from "@/lib/store";
 import type { CartItem } from "@/lib/types";
 import { cleanPhone, deliveryFor, money, orderWhatsappText } from "@/lib/format";
 import { FreeDeliveryBar, QtyStepper, useCartLines } from "@/components/CartDrawer";
@@ -49,12 +49,13 @@ export default function CheckoutPage() {
   const [err, setErr] = useState("");
   const [done, setDone] = useState<{ order_no: string; link: string; email: string; method: PaymentMethod | null; total: number } | null>(null);
   const [code, setCode] = useState("");
-  const [coupon, setCoupon] = useState<CouponPreview | null>(null);
+  const [coupons, setCoupons] = useState<CouponPreview[]>([]);
   const [couponErr, setCouponErr] = useState("");
   const [checking, setChecking] = useState(false);
   const cur = settings.currency ?? "Rs.";
   const fee = deliveryFor(settings, subtotal);
-  const discount = coupon ? Math.min(coupon.discount, subtotal) : 0;
+  // Codes that work together are added up (each worked out on the item total), never more than the items.
+  const discount = Math.min(subtotal, coupons.reduce((s, c) => s + c.discount, 0));
   const total = subtotal - discount + fee;
 
   // Payment: methods come from the admin settings. One method = chosen for them.
@@ -65,33 +66,43 @@ export default function CheckoutPage() {
   const [slip, setSlip] = useState<Slip | null>(null);
   const payBlock = !paymentsOn ? "" : !methods.length ? "paused" : !method ? "Choose how you want to pay" : method === "bank" && !slip ? "Upload your payment slip to continue" : "";
 
-  // The bag changed after a code was applied: check it again so the discount stays right.
+  // Check the applied codes again when the bag, phone or email changes, so the discount stays right
+  // (first-order codes are checked against the phone and email).
   const bagKey = lines.map((l) => `${l.key}:${l.qty}`).join("|");
-  useEffect(() => {
-    if (!coupon) return;
+  const [contactKey, setContactKey] = useState("");
+  const recheck = (list: CouponPreview[]) => {
+    if (!list.length) return () => {};
     let alive = true;
-    checkCoupon(coupon.code, lines, form.phone, subtotal).then(({ data, error }) => {
+    checkCoupons(list.map((c) => c.code), lines, form.phone, form.email, subtotal).then(({ data, error }) => {
       if (!alive) return;
       if (error || !data) {
-        setCoupon(null);
-        setCouponErr(error ?? "This code no longer applies");
-      } else setCoupon(data);
+        setCoupons([]);
+        setCouponErr(`${error ?? "These codes no longer apply"}. We removed the code${list.length > 1 ? "s" : ""}.`);
+      } else setCoupons(data);
     });
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bagKey]);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => recheck(coupons), [bagKey, contactKey]);
+  const contactDone = () => setContactKey(`${cleanPhone(form.phone)}|${form.email.trim().toLowerCase()}`);
 
-  const applyCode = async () => {
+  const applyCode = async (raw = code) => {
     setCouponErr("");
     setChecking(true);
-    const { data, error } = await checkCoupon(code, lines, form.phone, subtotal);
+    const { data, error } = await checkCoupons([...coupons.map((c) => c.code), raw], lines, form.phone, form.email, subtotal);
     setChecking(false);
     if (error || !data) return setCouponErr(error ?? "This code is not valid");
-    setCoupon(data);
+    setCoupons(data);
     setCode("");
   };
+  const removeCode = (c: string) => {
+    setCouponErr("");
+    setCoupons((list) => list.filter((x) => x.code !== c));
+  };
+  const firstCode = (settings.discount_code ?? "").replace(/\s/g, "").toUpperCase();
+  const canAddMore = coupons.length === 0 || (coupons.length < 3 && coupons.every((c) => c.combinable));
 
   useEffect(() => {
     try {
@@ -122,8 +133,6 @@ export default function CheckoutPage() {
   }, [profile?.email, user?.email]);
   // The order emails update (12 SQL) is installed: ask for an email at checkout.
   const emailOn = !supabaseConnected || settings.order_alerts !== undefined;
-  const needSignIn = supabaseConnected && !user;
-  const signInHref = () => `/account?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -138,16 +147,16 @@ export default function CheckoutPage() {
       ...form,
       email: emailOn ? form.email.trim() : null,
       items: lines,
-      coupon: coupon?.code ?? null,
+      coupons: coupons.map((c) => c.code),
       ...(paymentsOn && method ? { payment: method, slip: method === "bank" ? slip?.path ?? null : null } : {}),
     });
     setBusy(false);
     if (error || !data) {
       if (/slip/i.test(error ?? "")) setSlip(null);
-      if (coupon && /code/i.test(error ?? "")) {
-        setCoupon(null);
+      if (coupons.length && /code/i.test(error ?? "")) {
+        setCoupons([]);
         setCouponErr(error ?? "");
-        return setErr(`${error}. We removed the code. Press the button again to order without it.`);
+        return setErr(`${error}. We removed the code${coupons.length > 1 ? "s" : ""}. Press the button again to order without ${coupons.length > 1 ? "them" : "it"}.`);
       }
       return setErr(error ?? "Something went wrong, please try again.");
     }
@@ -158,7 +167,7 @@ export default function CheckoutPage() {
       lines.map((l) => ({ name: l.product.name, qty: l.qty, price: l.product.price, size: l.size, color: l.color, sku: l.product.sku })),
       subtotal,
       supabaseConnected ? data.delivery_fee : fee,
-      coupon ? { code: coupon.code, discount: realDiscount, label: coupon.label } : null,
+      coupons.length ? { code: coupons.map((c) => c.code).join(" + "), discount: realDiscount, label: coupons.length === 1 ? coupons[0].label.replace(" · first order", "") : coupons.map((c) => c.label.replace(" · first order", "")).join(" + ") } : null,
       paymentsOn ? method : null,
     );
     const link = `https://wa.me/${cleanPhone(settings.whatsapp_number)}?text=${encodeURIComponent(text)}`;
@@ -231,8 +240,8 @@ export default function CheckoutPage() {
             <h2 className="font-serif text-2xl text-bark">Your details</h2>
             <div className="mt-4 grid gap-3">
               <input className={input} required autoComplete="name" placeholder="Full name" value={form.name} onChange={set("name")} />
-              <input className={input} required type="tel" autoComplete="tel" inputMode="tel" placeholder="Phone / WhatsApp number" value={form.phone} onChange={set("phone")} />
-              {emailOn && <input className={input} required type="email" autoComplete="email" inputMode="email" placeholder="Email (for your order confirmation)" value={form.email} onChange={set("email")} />}
+              <input className={input} required type="tel" autoComplete="tel" inputMode="tel" placeholder="Phone / WhatsApp number" value={form.phone} onChange={set("phone")} onBlur={contactDone} />
+              {emailOn && <input className={input} required type="email" autoComplete="email" inputMode="email" placeholder="Email (for your order confirmation)" value={form.email} onChange={set("email")} onBlur={contactDone} />}
             </div>
           </section>
           <section className="rounded-xl bg-white/70 p-5 ring-1 ring-linen sm:p-7">
@@ -272,44 +281,65 @@ export default function CheckoutPage() {
             </div>
             <div className="mt-5"><FreeDeliveryBar subtotal={subtotal} /></div>
             <div className="mt-5 border-t border-linen pt-4">
-              <p className="text-sm font-semibold text-bark">Have a coupon code?</p>
-              {needSignIn ? (
-                <div className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 ring-1 ring-linen">
-                  <span className="text-sm text-moss/75">Sign in to use a coupon. Your cart stays as it is.</span>
-                  <a href="/account" onClick={(e) => { e.preventDefault(); window.location.href = signInHref(); }} className="btn-nav shrink-0 rounded-xl px-4 py-2.5 text-sm font-bold transition">Sign in</a>
-                </div>
-              ) : coupon ? (
-                <div className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 ring-1 ring-[#bfe3cc]">
+              <p className="text-sm font-semibold text-bark">{coupons.length ? "Your codes" : "Have a coupon code?"}</p>
+              {coupons.map((c) => (
+                <div key={c.code} className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 ring-1 ring-[#bfe3cc]">
                   <span className="text-sm">
-                    <b className="font-mono tracking-wider text-bark">{coupon.code}</b>
-                    <span className="ml-2 text-[#1d9b50]">{coupon.label} applied</span>
+                    <b className="font-mono tracking-wider text-bark">{c.code}</b>
+                    <span className="ml-2 text-[#1d9b50]">{c.label} applied</span>
                   </span>
-                  <button type="button" onClick={() => setCoupon(null)} className="text-xs font-semibold text-moss/60 hover:text-sale">Remove</button>
+                  <button type="button" onClick={() => removeCode(c.code)} className="text-xs font-semibold text-moss/60 hover:text-sale">Remove</button>
                 </div>
-              ) : (
+              ))}
+              {firstCode && !coupons.some((c) => c.code === firstCode) && canAddMore && (
+                <button
+                  type="button"
+                  disabled={checking}
+                  onClick={() => applyCode(firstCode)}
+                  className="mt-2 flex w-full items-center justify-between gap-3 rounded-xl border-2 border-dashed border-gold/60 bg-lemon/60 px-4 py-2.5 text-left transition hover:border-gold disabled:opacity-60"
+                >
+                  <span className="text-sm text-bark">
+                    <b>First order?</b> Get 10% off with <b className="font-mono tracking-wider">{firstCode}</b>
+                    <span className="block text-[11px] text-moss/60">No account needed</span>
+                  </span>
+                  <span className="shrink-0 rounded-full bg-honey px-3.5 py-1.5 text-xs font-extrabold text-bark">{checking ? "…" : "Add"}</span>
+                </button>
+              )}
+              {canAddMore && (
                 <div className="mt-2 flex gap-2">
                   <input
                     className="min-w-0 flex-1 rounded-xl bg-white px-4 py-3 font-mono text-sm uppercase tracking-wider ring-1 ring-linen outline-none placeholder:font-sans placeholder:normal-case placeholder:tracking-normal focus:ring-2 focus:ring-gold"
-                    placeholder="Enter code"
+                    placeholder={coupons.length ? "Add another code" : "Enter code"}
                     value={code}
                     maxLength={30}
                     autoCapitalize="characters"
                     onChange={(e) => { setCode(e.target.value); setCouponErr(""); }}
                     onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (code.trim()) applyCode(); } }}
                   />
-                  <button type="button" onClick={applyCode} disabled={!code.trim() || checking} className="btn-nav rounded-xl px-5 text-sm font-bold transition disabled:opacity-50">
+                  <button type="button" onClick={() => applyCode()} disabled={!code.trim() || checking} className="btn-nav rounded-xl px-5 text-sm font-bold transition disabled:opacity-50">
                     {checking ? "…" : "Apply"}
                   </button>
                 </div>
               )}
-              {couponErr && <p className="mt-2 text-xs font-medium text-sale">{couponErr}</p>}
-              <p className="mt-1.5 text-[11px] text-moss/50">One code per order.</p>
+              {couponErr && (
+                <p className="mt-2 text-xs font-medium text-sale">
+                  {couponErr}
+                  {/sign in/i.test(couponErr) && !user && (
+                    <>. <a href="/account" onClick={(e) => { e.preventDefault(); window.location.href = `/account?next=${encodeURIComponent(window.location.pathname + window.location.search)}`; }} className="font-bold underline">Sign in</a> (your cart stays as it is).</>
+                  )}
+                </p>
+              )}
+              <p className="mt-1.5 text-[11px] text-moss/50">
+                {coupons.length && !canAddMore
+                  ? coupons.length >= 3 ? "Up to 3 codes per order." : "This code can't be used with other codes."
+                  : `Some codes can be used together. Their discounts add up.${!user && supabaseConnected ? " Codes other than the first-order code need you to sign in." : ""}`}
+              </p>
             </div>
             <div className="mt-4 space-y-2 border-t border-linen pt-4 text-sm text-moss">
               <div className="flex justify-between"><span>Subtotal</span><span>{money(subtotal, cur)}</span></div>
-              {discount > 0 && (
-                <div className="flex justify-between text-[#1d9b50]"><span>Coupon {coupon?.code}</span><span>−{money(discount, cur)}</span></div>
-              )}
+              {coupons.filter((c) => c.discount > 0).map((c) => (
+                <div key={c.code} className="flex justify-between text-[#1d9b50]"><span>Coupon {c.code}</span><span>−{money(c.discount, cur)}</span></div>
+              ))}
               <div className="flex justify-between"><span>Delivery</span><span>{fee ? money(fee, cur) : "Free"}</span></div>
               <div className="flex justify-between pt-1 font-serif text-2xl text-bark"><span>Total</span><span>{money(total, cur)}</span></div>
               {paymentsOn && method && (
