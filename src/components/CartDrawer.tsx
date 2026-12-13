@@ -9,11 +9,12 @@ import { ProductImage } from "./ProductImage";
 import { imageFor } from "@/lib/colorImages";
 import { Sparkle } from "./Sparkle";
 import { BagIcon } from "./Icons";
+import { GiftCartGroup, splitGiftLines } from "./gift/GiftCartGroup";
 
 export function useCartLines() {
-  const { cart, products } = useStore();
+  const { cart, allProducts } = useStore();
   const lines = cart
-    .map((c) => ({ ...c, product: products.find((p) => p.id === c.product_id) }))
+    .map((c) => ({ ...c, product: allProducts.find((p) => p.id === c.product_id) }))
     .filter((l): l is typeof l & { product: NonNullable<typeof l.product> } => !!l.product);
   const subtotal = lines.reduce((s, l) => s + l.product.price * l.qty, 0);
   const count = cart.reduce((s, c) => s + c.qty, 0);
@@ -78,7 +79,8 @@ export function CartDrawer() {
       ) : (
         <div className="space-y-4 p-5">
           <FreeDeliveryBar subtotal={subtotal} />
-          {lines.map((l) => (
+          {splitGiftLines(lines).boxes.map((b) => <GiftCartGroup key={b.id} id={b.id} lines={b.lines} cur={cur} />)}
+          {splitGiftLines(lines).loose.map((l) => (
             <div key={l.key} className="flex gap-3.5">
               <Link href={`/product/${l.product.slug}`} onClick={() => setCartOpen(false)} className="h-24 w-20 shrink-0 overflow-hidden rounded-2xl">
                 <ProductImage src={imageFor(l.product, l.color)} alt={l.product.name} seed={l.product.id} />

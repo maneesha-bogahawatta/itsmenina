@@ -15,6 +15,7 @@ import { ProductRow } from "@/components/ProductRow";
 import { ProductImage } from "@/components/ProductImage";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { SoonPill } from "@/components/ComingSoon";
+import { GiftBoxFeature } from "@/components/gift/GiftBoxFeature";
 
 const TINTS = ["bg-[#f6f1e7]", "bg-[#f1f2f5]", "bg-[#eef3ee]", "bg-[#e9eff8]", "bg-[#f3eef6]"];
 const PRICE_CHIPS = [1000, 2000, 3000, 5000];
@@ -55,6 +56,9 @@ export default function Home() {
 
       {/* Products straight after the banner, so they show in the first screen */}
       <NewArrivalsGrid products={newIn.length ? newIn : products} />
+
+      {/* GIFT BOX STUDIO: the highlighted way into the shop (no popup) */}
+      <GiftBoxFeature />
 
       {/* SHOP WOMEN: our main range, as photo tiles */}
       {womenTiles.length > 0 && (

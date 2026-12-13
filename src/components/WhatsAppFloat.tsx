@@ -21,7 +21,7 @@ export function WhatsAppFloat() {
   const { settings } = useStore();
   const pathname = usePathname();
   const onCheckout = pathname.startsWith("/checkout");
-  const hideOnPhone = pathname.startsWith("/product/") || onCheckout;
+  const hideOnPhone = pathname.startsWith("/product/") || pathname.startsWith("/gift-box") || onCheckout;
   const [tip, setTip] = useState(false);
   const [nudge, setNudge] = useState(false);
   const [done, setDone] = useState(false);

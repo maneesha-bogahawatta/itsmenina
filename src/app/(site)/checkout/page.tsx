@@ -17,13 +17,15 @@ import { PaymentPicker, paymentMethods, type Slip } from "@/components/PaymentPi
 import type { PaymentMethod } from "@/lib/types";
 import { OrderSlip, type SlipData } from "@/components/OrderSlip";
 import { KeepShopping } from "@/components/KeepShopping";
+import { GiftCartGroup, splitGiftLines } from "@/components/gift/GiftCartGroup";
+import { giftNotes } from "@/lib/gifts";
 
 const supabaseConnected = !!supabase;
 
 const SAVED = "itsmenina:customer";
 
 export default function CheckoutPage() {
-  const { settings, products, updateQty, removeFromCart, clearCart, loading } = useStore();
+  const { settings, products, allProducts, cart, gifts, updateQty, removeFromCart, clearCart, loading } = useStore();
   const bag = useCartLines();
   // "Order just this" from a product page: one item, the bag is left alone.
   const [quick, setQuick] = useState<CartItem | null>(null);
@@ -146,8 +148,12 @@ export default function CheckoutPage() {
     if (emailOn && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) return setErr("Please enter your email so we can send your order confirmation.");
     if (payBlock) return setErr(payBlock === "paused" ? "Online ordering is paused right now." : `${payBlock}.`);
     setBusy(true);
+    // Gift boxes: what goes in each box, the wrapping and the card message, for the team packing it
+    const giftNote = quick ? "" : giftNotes(cart, gifts, allProducts);
+    const notes = [form.notes.trim(), giftNote].filter(Boolean).join("\n\n");
     const { data, error } = await placeOrder({
       ...form,
+      notes,
       email: emailOn ? form.email.trim() : null,
       items: lines,
       coupons: coupons.map((c) => c.code),
@@ -166,7 +172,7 @@ export default function CheckoutPage() {
     const realDiscount = supabaseConnected ? data.discount : discount;
     const text = orderWhatsappText(
       settings,
-      { order_no: data.order_no, ...form },
+      { order_no: data.order_no, ...form, notes },
       lines.map((l) => ({ name: l.product.name, qty: l.qty, price: l.product.price, size: l.size, color: l.color, sku: l.product.sku })),
       subtotal,
       supabaseConnected ? data.delivery_fee : fee,
@@ -298,7 +304,8 @@ export default function CheckoutPage() {
             <h2 className="font-serif text-2xl text-bark">{quick ? "Quick order" : "Your cart"}</h2>
             {quick && <p className="mt-1 text-xs text-moss/60">Just this item. Anything in your cart stays there for later.</p>}
             <div className="mt-4 space-y-4">
-              {lines.map((l) => (
+              {splitGiftLines(lines).boxes.map((b) => <GiftCartGroup key={b.id} id={b.id} lines={b.lines} cur={cur} />)}
+              {splitGiftLines(lines).loose.map((l) => (
                 <div key={l.key} className="flex gap-3">
                   <div className="h-20 w-16 shrink-0 overflow-hidden rounded-xl"><ProductImage src={imageFor(l.product, l.color)} alt="" seed={l.product.id} /></div>
                   <div className="min-w-0 flex-1">
