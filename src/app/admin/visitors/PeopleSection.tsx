@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { Btn, Card, Modal, inputCls, timeAgo } from "../ui";
 import type { AdminData } from "../page";
 import type { FoundVisitor, Report, Step, VisitorDetail } from "./types";
-import { Empty, SectionTitle, Thumb, cash, categoryName, deviceLabel, fmt, pageLabel, productById, productBySlug, sourceWithIcon } from "./shared";
+import { Empty, SectionTitle, Thumb, When, cash, categoryName, deviceLabel, fmt, pageLabel, productById, productBySlug, slDateTime, slTime, sourceWithIcon } from "./shared";
 
 /** A visitor code you can click to open that visitor's history. */
 export function Code({ code, onOpen }: { code: string | null; onOpen: (c: string) => void }) {
@@ -53,7 +53,7 @@ export function PeopleSection({ r, data, onOpen }: { r: Report; data: AdminData;
                       <span className="font-semibold text-bark">{v.name ?? "Not linked to a customer"}</span>
                     </span>
                     <span className="text-xs text-moss/60">
-                      {fmt(v.visits)} visits · first came from {sourceWithIcon(v.first_source)} · last seen {timeAgo(v.last_seen)}
+                      {fmt(v.visits)} visits · first came from {sourceWithIcon(v.first_source)} · last seen {slDateTime(v.last_seen)}
                     </span>
                   </button>
                 </li>
@@ -91,12 +91,12 @@ export function PeopleSection({ r, data, onOpen }: { r: Report; data: AdminData;
                     <td className="whitespace-nowrap py-2 pr-3 text-moss">{sourceWithIcon(v.source)} <span className="text-moss/50">{deviceLabel(v.device).split(" ")[0]}</span></td>
                     <td className="whitespace-nowrap py-2 pr-3">
                       <span className="flex gap-1">
-                        <Tag tone={v.is_new ? "sky" : "mint"}>{v.is_new ? "new" : "returning"}</Tag>
+                        <Tag tone={v.is_new && v.visits === 1 ? "sky" : "mint"}>{!v.is_new ? "returning" : v.visits > 1 ? "new, came back" : "new"}</Tag>
                         {v.carted && <Tag tone="lemon">bag</Tag>}
                         {v.orders > 0 && <Tag tone="mint">ordered</Tag>}
                       </span>
                     </td>
-                    <td className="whitespace-nowrap py-2 text-moss/60">{timeAgo(v.last_at)}</td>
+                    <td className="py-2"><When iso={v.last_at} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -135,7 +135,7 @@ export function PeopleSection({ r, data, onOpen }: { r: Report; data: AdminData;
                   <Code code={v.code} onOpen={onOpen} />
                   <span className="truncate text-moss">{pageLabel(v.path, data)}</span>
                 </span>
-                <span className="shrink-0 text-xs text-moss/60">{timeAgo(v.created_at)}</span>
+                <span className="shrink-0 text-right text-xs"><When iso={v.created_at} /></span>
               </li>
             ))}
           </ul>
@@ -183,7 +183,7 @@ export function VisitorModal({ code, data, onClose }: { code: string | null; dat
           </div>
           <div className="rounded-2xl bg-white p-4 ring-1 ring-linen">
             <p className="text-moss">
-              First visit <b className="text-bark">{new Date(v.first_seen).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</b> from {sourceWithIcon(v.first_source)} · last seen {timeAgo(v.last_seen)} ·{" "}
+              First visit <b className="text-bark">{slDateTime(v.first_seen)}</b> from {sourceWithIcon(v.first_source)} · last seen <b className="text-bark">{slDateTime(v.last_seen)}</b> ({timeAgo(v.last_seen)}) ·{" "}
               {(v.totals.devices ?? []).map(deviceLabel).join(", ")}
             </p>
             {v.account ? (
@@ -204,7 +204,7 @@ export function VisitorModal({ code, data, onClose }: { code: string | null; dat
                 {v.orders.map((o) => (
                   <li key={o.order_no} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                     <span><b className="text-bark">{o.order_no}</b> · {o.customer_name}</span>
-                    <span className="text-xs text-moss/60">{cash(o.total, data)} · {o.status} · {new Date(o.created_at).toLocaleDateString()}</span>
+                    <span className="text-xs text-moss/60">{cash(o.total, data)} · {o.status} · {slDateTime(o.created_at)}</span>
                   </li>
                 ))}
               </ul>
@@ -254,7 +254,7 @@ export function VisitorModal({ code, data, onClose }: { code: string | null; dat
                 return (
                   <li key={s.session_id} className="rounded-2xl bg-white ring-1 ring-linen">
                     <button onClick={() => setOpen(isOpen ? -1 : i)} className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left" aria-expanded={isOpen}>
-                      <span className="font-semibold text-bark">{new Date(s.started).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
+                      <span className="font-semibold text-bark">{slDateTime(s.started)}</span>
                       <span className="text-xs text-moss/60">
                         {sourceWithIcon(s.source)}{s.campaign ? ` · ${s.campaign}` : ""} · {deviceLabel(s.device)} · {s.steps.filter((x) => x.kind === "view").length} pages{mins > 0 ? ` · ${mins} min` : ""} {isOpen ? "▴" : "▾"}
                       </span>
@@ -263,7 +263,7 @@ export function VisitorModal({ code, data, onClose }: { code: string | null; dat
                       <ol className="space-y-1 border-t border-linen px-4 py-3">
                         {s.steps.map((st, k) => (
                           <li key={k} className="flex gap-3">
-                            <span className="w-14 shrink-0 text-xs tabular-nums text-moss/50">{new Date(st.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>
+                            <span className="w-16 shrink-0 text-xs tabular-nums text-moss/50">{slTime(st.at)}</span>
                             <span className="min-w-0 text-moss"><StepText st={st} data={data} /></span>
                           </li>
                         ))}

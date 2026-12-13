@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import type { AdminData } from "./page";
 import { Btn, Card, timeAgo } from "./ui";
 import type { Report } from "./visitors/types";
-import { Bars, fmt, pageLabel, sourceIcon, sourceLabel } from "./visitors/shared";
+import { Bars, When, fmt, pageLabel, sourceIcon, sourceLabel } from "./visitors/shared";
 import { Highlights, type Section } from "./visitors/Highlights";
 import { WhenSection } from "./visitors/WhenSection";
 import { SearchSection } from "./visitors/SearchSection";
@@ -406,7 +406,7 @@ function RecentVisits({ s, data }: { s: Summary; data: AdminData }) {
           <tbody className="divide-y divide-linen">
             {s.recent.map((r, i) => (
               <tr key={i}>
-                <td className="whitespace-nowrap py-2 pr-3 text-moss/60">{timeAgo(r.created_at)}</td>
+                <td className="py-2 pr-3"><When iso={r.created_at} /></td>
                 <td className="max-w-[260px] truncate py-2 pr-3 text-moss">{pageLabel(r.path, data)}</td>
                 <td className="whitespace-nowrap py-2 pr-3 text-moss">{sourceIcon(r.source)} {sourceLabel(r.source)}</td>
                 <td className="whitespace-nowrap py-2 pr-3 text-moss">{r.device === "mobile" ? "📱 Phone" : r.device === "tablet" ? "📲 Tablet" : "💻 Computer"}</td>

@@ -1,6 +1,7 @@
 "use client";
 
 import { money } from "@/lib/format";
+import { timeAgo } from "../ui";
 import type { AdminData } from "../page";
 
 export const fmt = (n: number) => Math.round(n).toLocaleString();
@@ -127,5 +128,31 @@ export function Stat({ label, value, note }: { label: string; value: React.React
       <p className="mt-1 font-serif text-4xl text-bark">{value}</p>
       {note && <p className="text-xs text-moss/55">{note}</p>}
     </div>
+  );
+}
+
+/* ---------- Dates and times, always in Sri Lanka time ---------- */
+const TZ = "Asia/Colombo";
+/** "Sun 13 Dec, 8:42 pm" (the year is added when it isn't this year). */
+export function slDateTime(iso: string) {
+  const d = new Date(iso);
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleString("en-GB", {
+    timeZone: TZ, weekday: "short", day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }),
+    hour: "numeric", minute: "2-digit", hour12: true,
+  }).replace(/ (am|pm)$/i, (m) => m.toLowerCase());
+}
+/** "8:42 pm" */
+export const slTime = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true });
+/** "13 Dec 2026" */
+export const slDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" });
+
+/** Exact date and time (Sri Lanka), with "16 min ago" underneath. */
+export function When({ iso }: { iso: string }) {
+  return (
+    <span className="whitespace-nowrap">
+      <span className="text-bark">{slDateTime(iso)}</span>
+      <span className="block text-[11px] text-moss/50">{timeAgo(iso)}</span>
+    </span>
   );
 }

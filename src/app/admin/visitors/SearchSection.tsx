@@ -1,9 +1,9 @@
 "use client";
 
-import { Btn, Card, downloadCsv, timeAgo } from "../ui";
+import { Btn, Card, downloadCsv } from "../ui";
 import type { AdminData } from "../page";
 import type { Report } from "./types";
-import { Bars, Empty, SectionTitle, Stat, Thumb, categoryName, fmt, productById, rate } from "./shared";
+import { Bars, Empty, SectionTitle, Stat, Thumb, categoryName, fmt, productById, rate, slDateTime } from "./shared";
 
 export function SearchSection({ r, data }: { r: Report; data: AdminData }) {
   const s = r.searches;
@@ -67,7 +67,7 @@ export function SearchSection({ r, data }: { r: Report; data: AdminData }) {
                   <li key={z.term} className="flex items-center justify-between gap-3 py-2">
                     <span className="min-w-0 truncate font-semibold text-bark">“{z.term}”</span>
                     <span className="shrink-0 text-xs text-moss/60">
-                      <b className="text-bark">{fmt(z.searches)}×</b> · {fmt(z.people)} {z.people === 1 ? "person" : "people"} · {timeAgo(z.last_at)}
+                      <b className="text-bark">{fmt(z.searches)}×</b> · {fmt(z.people)} {z.people === 1 ? "person" : "people"} · last {slDateTime(z.last_at)}
                     </span>
                   </li>
                 ))}
