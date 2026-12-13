@@ -5,6 +5,7 @@ import { DEPARTMENTS, aboutText, categoryFamily, inDepartment, useStore } from "
 import { PhotoCategoryTile } from "@/components/CategoryTile";
 import { NewArrivalsGrid } from "@/components/NewArrivalsGrid";
 import { MembersClub } from "@/components/MembersClub";
+import { OfferStrip } from "@/components/OfferStrip";
 import { tiktokLink } from "@/lib/format";
 import { TikTokIcon } from "@/components/Icons";
 import { SectionTitle } from "@/components/SectionTitle";
@@ -48,6 +49,9 @@ export default function Home() {
   return (
     <>
       <HeroSlider />
+
+      {/* 10% off offer: a visible strip, not a popup */}
+      <OfferStrip />
 
       {/* Products straight after the banner, so they show in the first screen */}
       <NewArrivalsGrid products={newIn.length ? newIn : products} />

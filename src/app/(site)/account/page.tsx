@@ -70,6 +70,7 @@ function SignedOut({ next }: { next: string | null }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [updates, setUpdates] = useState(false);
+  const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [sent, setSent] = useState("");
@@ -211,7 +212,13 @@ function SignedOut({ next }: { next: string | null }) {
               )}
               {mode === "signup" && (
                 <label className="flex items-start gap-2.5 pt-1 text-sm text-moss/80">
-                  <input type="checkbox" checked={updates} onChange={(e) => setUpdates(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#1e2a44]" />
+                  <input type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#1e2a44]" />
+                  <span>I have read and agree to the <Link href="/info/privacy" target="_blank" className="font-semibold text-gold underline underline-offset-2">Privacy policy</Link> and <Link href="/info/terms" target="_blank" className="underline underline-offset-2">terms</Link> <span className="block text-xs text-moss/55">Needed to create an account. We use your details only to run your account and orders.</span></span>
+                </label>
+              )}
+              {mode === "signup" && (
+                <label className="flex items-start gap-2.5 pt-1 text-sm text-moss/80">
+                  <input type="checkbox" checked={updates} onChange={(e) => setUpdates(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#1e2a44]" />
                   <span>Yes, send me news about new stock and offers <span className="block text-xs text-moss/55">Optional. You can stop any time in My account.</span></span>
                 </label>
               )}
@@ -223,7 +230,7 @@ function SignedOut({ next }: { next: string | null }) {
             </form>
             {mode !== "forgot" && (
               <p className="mt-4 text-center text-xs text-moss/55">
-                By {mode === "signup" ? "creating an account" : "signing in"} you agree to our <Link href="/info/terms" className="underline">terms</Link> and <Link href="/info/privacy" className="underline">privacy policy</Link>.
+                By {mode === "signup" ? (settings.auth_google ? "continuing with Google or creating an account" : "creating an account") : "signing in"} you agree to our <Link href="/info/terms" className="underline">terms</Link> and <Link href="/info/privacy" className="underline">privacy policy</Link>.
               </p>
             )}
             <p className="mt-4 text-center text-xs text-moss/55"><Link href="/shop" className="font-semibold text-gold">Continue as a guest →</Link></p>
@@ -305,6 +312,10 @@ function SignedIn({ next }: { next: string | null }) {
         <p className="mt-6 rounded-xl bg-[#fff7ed] p-4 text-sm text-[#9a3412]">Accounts are still being set up. You&apos;re signed in, but saving details and seeing orders will work once the store finishes its update.</p>
       )}
 
+      {accountsReady && profile && settings.privacy_version && profile.policy_version !== settings.privacy_version && (
+        <PolicyUpdate version={settings.privacy_version} profileId={profile.id} onDone={refreshProfile} />
+      )}
+
       {settings.discount_code && (
         <section className="mt-8 grid items-center gap-6 rounded-2xl bg-lemon p-6 ring-1 ring-honey/40 sm:grid-cols-[1fr_auto] sm:p-8">
           <div>
@@ -350,6 +361,28 @@ function SignedIn({ next }: { next: string | null }) {
   );
 }
 
+/** Shown only in My account when the privacy policy changed since this customer agreed. */
+function PolicyUpdate({ version, profileId, onDone }: { version: string; profileId: string; onDone: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const agree = async () => {
+    setBusy(true);
+    await supabase!.from("profiles").update({ policy_version: version }).eq("id", profileId);
+    await onDone();
+    setBusy(false);
+  };
+  return (
+    <section className="mt-8 flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-honey/60 sm:flex-row sm:items-center sm:p-6">
+      <div className="min-w-0 flex-1">
+        <p className="font-serif text-lg text-bark">We updated our privacy policy</p>
+        <p className="mt-1 text-sm text-moss/75">
+          Please read the new <Link href="/info/privacy" className="font-semibold text-gold underline underline-offset-2">Privacy policy</Link> (version {version}) and let us know you agree.
+        </p>
+      </div>
+      <button onClick={agree} disabled={busy} className="btn-nav h-11 shrink-0 rounded-xl px-6 text-sm font-bold transition disabled:opacity-60">{busy ? "Saving…" : "I agree"}</button>
+    </section>
+  );
+}
+
 function Details({ profile, onSaved, disabled }: { profile: Profile | null; onSaved: () => Promise<void>; disabled: boolean }) {
   const [f, setF] = useState({
     full_name: profile?.full_name ?? "",
@@ -382,7 +415,7 @@ function Details({ profile, onSaved, disabled }: { profile: Profile | null; onSa
       <textarea className={`${input} min-h-20`} placeholder="Delivery address" autoComplete="street-address" value={f.address} onChange={(e) => set("address", e.target.value)} />
       <input className={input} placeholder="City" autoComplete="address-level2" value={f.city} onChange={(e) => set("city", e.target.value)} />
       <label className="flex items-start gap-2.5 pt-1 text-sm text-moss/80">
-        <input type="checkbox" checked={f.wants_updates} onChange={(e) => set("wants_updates", e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#1e2a44]" />
+        <input type="checkbox" checked={f.wants_updates} onChange={(e) => set("wants_updates", e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#1e2a44]" />
         Tell me about new stock and offers
       </label>
       <div className="flex items-center justify-end gap-3 pt-1">
