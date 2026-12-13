@@ -41,6 +41,7 @@ export const demoCategories: Category[] = [
   c("c7", "Cute Gifts", "cute-gifts", "everyone", 7, null, "Soft toys, keepsakes and little surprises"),
   c("c8", "Gift boxes", "gift-boxes", "everyone", 98, null, "Boxes for the gift box builder (hidden from the shop)"),
   c("c9", "Gift wrapping", "gift-wrapping", "everyone", 99, null, "Wrapping for the gift box builder (hidden from the shop)"),
+  c("c10", "Gift packing", "gift-packing", "everyone", 100, null, "The gift packing charge for the gift box builder (hidden from the shop)"),
   c("c11", "Necklaces", "necklaces", "girls", 1, "c1"),
   c("c12", "Earrings", "earrings", "girls", 2, "c1"),
   c("c13", "Bracelets", "bracelets", "girls", 3, "c1"),
@@ -99,6 +100,7 @@ export const demoProducts: Product[] = [
   p("g2", "Kraft Classic Box", "c8", 450, { description: "Natural kraft box with tissue paper." }),
   p("g3", "Satin Ribbon Bow", "c9", 250, { description: "A big berry satin bow on top." }),
   p("g4", "Gold Ribbon & Dried Flower", "c9", 350, { description: "Golden ribbon with a little dried flower." }),
+  p("g5", "Gift packing & message card", "c10", 200, { description: "Packed by hand with tissue paper, and your message written on a card." }),
 ];
 
 export const demoBanners: Banner[] = [

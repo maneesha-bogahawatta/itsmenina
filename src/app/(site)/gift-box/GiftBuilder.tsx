@@ -35,7 +35,7 @@ const MOODS = [
 ];
 
 export function GiftBuilder() {
-  const { products, categories, giftBoxes, giftWraps, settings, loading, addGiftBox, setCartOpen, cart, allProducts } = useStore();
+  const { products, categories, giftBoxes, giftWraps, giftFee, settings, loading, addGiftBox, setCartOpen, cart, allProducts } = useStore();
   const cur = settings.currency ?? "Rs.";
 
   const [step, setStep] = useState(0);
@@ -97,7 +97,9 @@ export function GiftBuilder() {
   const lines = picks.map((p) => ({ ...p, product: products.find((x) => x.id === p.product_id)! })).filter((l) => l.product);
   const itemCount = lines.reduce((s, l) => s + l.qty, 0);
   const itemsTotal = lines.reduce((s, l) => s + l.product.price * l.qty, 0);
-  const total = itemsTotal + box.price + wrap.price;
+  const feePrice = giftFee?.price ?? 0;
+  const feeName = giftFee?.name ?? "Gift packing & message card";
+  const total = itemsTotal + box.price + wrap.price + feePrice;
   const mood = [...MOODS].reverse().find((m) => itemCount >= m.at)!;
   const artItems = lines.flatMap((l) => Array.from({ length: l.qty }, (_, i) => ({ key: `${l.product_id}-${l.size}-${l.color}-${i}`, image: l.product.images[0], emoji: giftEmoji(categories, l.product), label: l.product.name })));
 
@@ -144,11 +146,13 @@ export function GiftBuilder() {
         wrapName: wrap.name,
         boxId: box.real ? box.id : null,
         wrapId: wrap.real ? wrap.id : null,
+        feeId: giftFee?.id ?? null,
       },
       [
         ...picks.map((p) => ({ product_id: p.product_id, qty: p.qty, size: p.size, color: p.color })),
         ...(box.real ? [{ product_id: box.id, qty: 1 }] : []),
         ...(wrap.real ? [{ product_id: wrap.id, qty: 1 }] : []),
+        ...(giftFee ? [{ product_id: giftFee.id, qty: 1 }] : []),
       ],
     );
     setAdded(true);
@@ -317,6 +321,7 @@ export function GiftBuilder() {
                     </PackCard>
                   ))}
                 </div>
+                <PackingNote name={feeName} price={feePrice} text={giftFee?.description} cur={cur} />
                 <NextButton onClick={() => go(3)}>Write the card</NextButton>
               </section>
             )}
@@ -366,7 +371,8 @@ export function GiftBuilder() {
                     </div>
                   </div>
                 </div>
-                <button type="button" onClick={finish} className="gift-shine btn-buy mt-8 flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-extrabold transition active:scale-[0.98] sm:w-auto sm:px-10">
+                <Breakdown items={itemsTotal} pack={box.price + wrap.price} fee={feePrice} feeName={feeName} total={total} cur={cur} />
+                <button type="button" onClick={finish} className="gift-shine btn-buy mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-extrabold transition active:scale-[0.98] sm:w-auto sm:px-10">
                   🎁 Add gift box to cart · {money(total, cur)}
                 </button>
                 <p className="mt-2 text-xs text-moss/60">You can add their delivery address at checkout. Cash on delivery is fine.</p>
@@ -380,7 +386,7 @@ export function GiftBuilder() {
               <div className="mx-auto w-52"><GiftBoxArt colour={box.colour} ribbon={wrap.colour} items={artItems} /></div>
               <p className="mt-1 text-center text-sm font-bold text-bark">{mood.text}</p>
               <div className="mx-auto mt-2 max-w-[240px]"><Meter n={itemCount} /></div>
-              <Summary lines={lines} box={box} wrap={wrap} cur={cur} total={total} onChange={change} keyOf={keyOf} />
+              <Summary lines={lines} box={box} wrap={wrap} fee={{ name: feeName, price: feePrice }} cur={cur} total={total} onChange={change} keyOf={keyOf} />
               {freeLeft > 0 && itemCount > 0 && (
                 <p className="mt-3 rounded-xl bg-lemon px-3 py-2 text-xs text-moss">Add <b>{money(freeLeft, cur)}</b> more for <b>free delivery</b> 🌼</p>
               )}
@@ -530,11 +536,13 @@ function Summary({
   lines,
   box,
   wrap,
+  fee,
   cur,
   total,
   onChange,
   keyOf,
 }: {
+  fee: { name: string; price: number };
   lines: (Pick & { product: Product })[];
   box: PackOption;
   wrap: PackOption;
@@ -565,9 +573,37 @@ function Summary({
       <div className="mt-3 space-y-1 text-moss/75">
         <p className="flex justify-between"><span>{box.name}</span><span>{box.price ? money(box.price, cur) : "Included"}</span></p>
         <p className="flex justify-between"><span>{wrap.name}</span><span>{wrap.price ? money(wrap.price, cur) : "Included"}</span></p>
-        <p className="flex justify-between"><span>Message card</span><span>Included</span></p>
+        <p className="flex justify-between"><span>{fee.price ? fee.name : "Packing & message card"}</span><span>{fee.price ? money(fee.price, cur) : "On us 💛"}</span></p>
       </div>
       <p className="mt-3 flex justify-between border-t border-linen pt-3 font-serif text-xl text-bark"><span>Total</span><span>{money(total, cur)}</span></p>
+    </div>
+  );
+}
+
+/** The gift packing charge, said kindly: what they get for it, not just a fee. */
+function PackingNote({ name, price, text, cur }: { name: string; price: number; text?: string | null; cur: string }) {
+  return (
+    <div className="mt-8 flex items-start gap-3 rounded-2xl bg-[#fff3f6] p-4 ring-1 ring-[#f6c1cf]">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-2xl shadow-sm">💝</span>
+      <div className="min-w-0 flex-1">
+        <p className="font-bold text-bark">
+          {price ? name : "Packed with love, on us"}
+          {price > 0 && <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-xs font-extrabold text-[#b8325a] ring-1 ring-[#f6c1cf]">{money(price, cur)}</span>}
+        </p>
+        <p className="mt-0.5 text-sm text-moss/75">{text || "We pack every box by hand with tissue paper and a ribbon, and write your message on a card, so it's ready to give the moment it arrives."}</p>
+      </div>
+    </div>
+  );
+}
+
+function Breakdown({ items, pack, fee, feeName, total, cur }: { items: number; pack: number; fee: number; feeName: string; total: number; cur: string }) {
+  const row = "flex justify-between gap-3";
+  return (
+    <div className="mt-8 max-w-md space-y-1.5 rounded-2xl bg-white p-4 text-sm text-moss ring-1 ring-linen">
+      <p className={row}><span>Your treats</span><span>{money(items, cur)}</span></p>
+      <p className={row}><span>Box & wrapping</span><span>{pack ? money(pack, cur) : "Included"}</span></p>
+      <p className={row}><span>{fee ? feeName : "Packing & message card"}</span><span>{fee ? money(fee, cur) : "On us 💛"}</span></p>
+      <p className={`${row} border-t border-linen pt-2 font-serif text-lg text-bark`}><span>Gift box total</span><span>{money(total, cur)}</span></p>
     </div>
   );
 }

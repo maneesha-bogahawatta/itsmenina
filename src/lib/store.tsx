@@ -5,7 +5,7 @@ import { supabase } from "./supabase";
 import { trackEvent } from "./analytics";
 import { defaultSettings, demoOnlySettings, demoBanners, demoCategories, demoPages, demoProducts } from "./demo";
 import type { Banner, CartItem, Category, InfoPage, Product, Settings } from "./types";
-import { GIFTS_KEY, GIFT_BOX_SLUG, GIFT_WRAP_SLUG, isPackagingCategory, type GiftMeta } from "./gifts";
+import { GIFTS_KEY, GIFT_BOX_SLUG, GIFT_FEE_SLUG, GIFT_WRAP_SLUG, isPackagingCategory, type GiftMeta } from "./gifts";
 
 export const DEPARTMENTS = [
   { key: "girls", label: "Women" },
@@ -35,6 +35,8 @@ type Store = {
   /** Gift box builder: the admin's box and wrapping products. */
   giftBoxes: Product[];
   giftWraps: Product[];
+  /** The gift packing charge added to each gift box (null = none). */
+  giftFee: Product | null;
   gifts: Record<string, GiftMeta>;
   addGiftBox: (meta: GiftMeta, items: Omit<CartItem, "key" | "gift">[]) => void;
   removeGift: (id: string) => void;
@@ -68,13 +70,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [allProducts, setProducts] = useState<Product[]>(supabase ? [] : demoProducts);
   const [gifts, setGifts] = useState<Record<string, GiftMeta>>({});
   // Gift box & wrapping products live in hidden categories: never shown in the shop, menus or search.
-  const { categories, products, giftBoxes, giftWraps } = useMemo(() => {
+  const { categories, products, giftBoxes, giftWraps, giftFee } = useMemo(() => {
     const pack = new Map(allCategories.filter(isPackagingCategory).map((c) => [c.id, c.slug]));
     return {
       categories: allCategories.filter((c) => !pack.has(c.id) && !(c.parent_id && pack.has(c.parent_id))),
       products: allProducts.filter((p) => !p.category_id || !pack.has(p.category_id)),
       giftBoxes: allProducts.filter((p) => p.category_id && pack.get(p.category_id) === GIFT_BOX_SLUG && p.in_stock),
       giftWraps: allProducts.filter((p) => p.category_id && pack.get(p.category_id) === GIFT_WRAP_SLUG && p.in_stock),
+      giftFee: allProducts.find((p) => p.category_id && pack.get(p.category_id) === GIFT_FEE_SLUG && p.in_stock && p.price > 0) ?? null,
     };
   }, [allCategories, allProducts]);
   const [banners, setBanners] = useState<Banner[]>(supabase ? [] : demoBanners);
@@ -137,6 +140,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       allProducts,
       giftBoxes,
       giftWraps,
+      giftFee,
       gifts,
       addGiftBox: (meta, items) => {
         const lines: CartItem[] = items.map((i) => ({ ...i, gift: meta.id, key: [i.product_id, i.size ?? "", i.color ?? "", meta.id].join("|") }));
@@ -169,7 +173,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         persistGifts({});
       },
     }),
-    [settings, categories, products, allProducts, giftBoxes, giftWraps, gifts, banners, pages, loading, reload, cart, cartOpen, lastAdded],
+    [settings, categories, products, allProducts, giftBoxes, giftWraps, giftFee, gifts, banners, pages, loading, reload, cart, cartOpen, lastAdded],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

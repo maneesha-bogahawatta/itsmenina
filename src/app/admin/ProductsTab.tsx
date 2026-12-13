@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { supabase, IMAGE_BUCKET } from "@/lib/supabase";
 import { money, slugify } from "@/lib/format";
+import { isPackagingCategory } from "@/lib/gifts";
 import { chartImage } from "@/lib/sizeCharts";
 import { cleanColorImages } from "@/lib/colorImages";
 import { ProductImage } from "@/components/ProductImage";
@@ -57,8 +58,10 @@ export function ProductsTab({ data, reload }: { data: AdminData; reload: () => P
   const [q, setQ] = useState("");
   const currency = data.settings?.currency ?? "Rs.";
 
+  // Gift box options (boxes, wrapping, packing charge) are managed in the Gift boxes tab
+  const giftCats = new Set(data.categories.filter(isPackagingCategory).map((c) => c.id));
   const list = data.products.filter(
-    (p) => (!filter || p.category_id === filter) && (!q || p.name.toLowerCase().includes(q.toLowerCase())),
+    (p) => !(p.category_id && giftCats.has(p.category_id)) && (!filter || p.category_id === filter) && (!q || p.name.toLowerCase().includes(q.toLowerCase())),
   );
 
   const open = (p?: Product) =>

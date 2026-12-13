@@ -19,7 +19,7 @@ export function GiftCartGroup({ id, lines, cur }: { id: string; lines: Line[]; c
   const { gifts, removeGift, categories } = useStore();
   const g = gifts[id];
   const occ = OCCASIONS.find((o) => o.key === g?.occasion);
-  const isPack = (l: Line) => l.product_id === g?.boxId || l.product_id === g?.wrapId;
+  const isPack = (l: Line) => !!g && [g.boxId, g.wrapId, g.feeId].includes(l.product_id);
   const inside = lines.filter((l) => !isPack(l));
   const total = lines.reduce((s, l) => s + l.product.price * l.qty, 0);
   return (

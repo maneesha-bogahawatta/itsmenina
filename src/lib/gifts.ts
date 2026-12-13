@@ -9,7 +9,9 @@ import type { CartItem, Category, Product } from "./types";
  */
 export const GIFT_BOX_SLUG = "gift-boxes";
 export const GIFT_WRAP_SLUG = "gift-wrapping";
-export const PACKAGING_SLUGS = [GIFT_BOX_SLUG, GIFT_WRAP_SLUG];
+/** One product here = the gift packing charge added to every gift box (its price is set in Admin → Gift boxes). */
+export const GIFT_FEE_SLUG = "gift-packing";
+export const PACKAGING_SLUGS = [GIFT_BOX_SLUG, GIFT_WRAP_SLUG, GIFT_FEE_SLUG];
 
 export type GiftFor = "her" | "him" | "kid" | "anyone";
 export type Occasion = "birthday" | "anniversary" | "thanks" | "congrats" | "just-because";
@@ -68,6 +70,8 @@ export type GiftMeta = {
   /** Product ids of the box and wrap, if they are real products (charged at checkout). */
   boxId: string | null;
   wrapId: string | null;
+  /** The gift packing charge's product id, if the shop charges one. */
+  feeId?: string | null;
 };
 
 /** A box or wrap the shopper can choose. Real products, or the built-in ones until the admin adds their own. */
@@ -175,7 +179,7 @@ export function giftNotes(cart: CartItem[], gifts: Record<string, GiftMeta>, pro
       const g = gifts[id];
       if (!g) return "";
       const items = cart
-        .filter((c) => c.gift === id && c.product_id !== g.boxId && c.product_id !== g.wrapId)
+        .filter((c) => c.gift === id && ![g.boxId, g.wrapId, g.feeId].includes(c.product_id))
         .map((c) => {
           const p = products.find((x) => x.id === c.product_id);
           return `${c.qty} x ${p?.name ?? "item"}${[c.size, c.color].filter(Boolean).length ? ` (${[c.size, c.color].filter(Boolean).join(", ")})` : ""}`;
