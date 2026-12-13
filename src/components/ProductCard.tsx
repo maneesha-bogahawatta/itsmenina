@@ -1,13 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { money } from "@/lib/format";
 import { useFavourites, useStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
 import { ProductImage } from "./ProductImage";
-import { BagIcon } from "./Icons";
-import { QuickAdd } from "./QuickAdd";
 
 export function Heart({ filled, className = "h-5 w-5" }: { filled?: boolean; className?: string }) {
   return (
@@ -30,83 +27,76 @@ export function Badges({ product }: { product: Product }) {
   );
 }
 
+/**
+ * Browse-first product card. The whole card is one link to the product page
+ * (photo, name, price, everything), so shoppers explore the full details,
+ * photos and related pieces instead of being pushed into a buy pop-up.
+ * Only the wishlist heart sits on top as its own button.
+ */
 export function ProductCard({ product }: { product: Product }) {
-  const { settings, categories, addToCart } = useStore();
+  const { settings, categories } = useStore();
   const { has, toggle } = useFavourites();
-  const [quick, setQuick] = useState(false);
   const cat = categories.find((c) => c.id === product.category_id);
   const fav = has(product.id);
   const onSale = product.compare_at_price && product.compare_at_price > product.price;
-  const needsOptions = product.sizes.length > 0 || product.colors.length > 0;
   const cur = settings.currency ?? "Rs.";
-
-  const quickAdd = () => {
-    if (!product.in_stock) return;
-    if (needsOptions) setQuick(true);
-    else addToCart({ product_id: product.id, qty: 1 });
-  };
+  const href = `/product/${product.slug}`;
 
   const lowStock = product.in_stock && product.stock_qty != null && product.stock_qty > 0 && product.stock_qty <= 5;
+  const optionHint =
+    product.colors.length > 1
+        ? `${product.colors.length} colours`
+        : product.sizes.length > 1
+          ? `${product.sizes.length} sizes`
+          : "";
 
   return (
-    <div className="group flex h-full flex-col overflow-hidden rounded-xl border border-linen bg-white shadow-[0_1px_2px_rgba(17,21,34,0.04)] transition-[box-shadow,border-color] duration-300 hover:border-[#dcd6c8] hover:shadow-[0_22px_34px_-20px_rgba(17,21,34,0.42)]">
-      <div className="relative">
-        <Link href={`/product/${product.slug}`} className="block" tabIndex={-1} aria-hidden="true">
-          <div className="relative aspect-[3/4] overflow-hidden bg-paper">
-            <ProductImage src={product.images[0]} alt={product.name} seed={product.id} />
-            {product.images[1] && (
-              // Second photo fades in on hover (no zoom, no movement).
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={product.images[1]} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-            )}
-            {lowStock && (
-              <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#b45309] shadow-sm">Only {product.stock_qty} left</span>
-            )}
-          </div>
-        </Link>
+    <div className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-linen bg-white shadow-[0_1px_2px_rgba(17,21,34,0.04)] transition-[box-shadow,border-color,transform] duration-300 hover:border-[#dcd6c8] hover:shadow-[0_22px_34px_-20px_rgba(17,21,34,0.42)] active:scale-[0.99] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-bark">
+      <div className="relative aspect-[3/4] overflow-hidden bg-paper">
+        <ProductImage src={product.images[0]} alt="" seed={product.id} />
+        {product.images[1] && (
+          // Second photo fades in on hover (no zoom, no movement).
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={product.images[1]} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+        )}
+        {lowStock && (
+          <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#b45309] shadow-sm">Only {product.stock_qty} left</span>
+        )}
         <Badges product={product} />
-        <button
-          onClick={() => toggle(product.id)}
-          aria-label={fav ? "Remove from wishlist" : "Add to wishlist"}
-          className={`absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-white shadow-md transition-colors hover:bg-paper ${fav ? "text-sale" : "text-moss"}`}
-        >
-          <Heart filled={fav} className="h-5 w-5" />
-        </button>
       </div>
       <div className="flex flex-1 flex-col p-3.5 sm:p-4">
-        <Link href={`/product/${product.slug}`} className="block rounded-md no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bark">
-          {/* Fixed-height rows so name, price, options and button line up across the row */}
-          <p className="h-4 truncate text-[11px] font-medium uppercase leading-4 tracking-[0.1em] text-moss/50">{cat?.name ?? ""}</p>
-          <h3 className="mt-1 line-clamp-2 h-[2.6em] text-[15px] font-medium leading-[1.3] text-bark sm:text-base">{product.name}</h3>
-          <p className={`mt-2 flex h-7 items-baseline gap-x-2 overflow-hidden font-serif text-lg leading-7 ${onSale ? "text-sale" : "text-bark"}`}>
-            {money(product.price, cur)}
-            {onSale && <span className="truncate font-sans text-xs font-normal tracking-normal text-moss/45 line-through">{money(product.compare_at_price, cur)}</span>}
-          </p>
-        </Link>
-        <div className="mt-1.5 flex h-6 items-center gap-1 overflow-hidden">
-          {product.sizes.length > 0 ? (
-            <>
-              {product.sizes.slice(0, 5).map((s) => (
-                <span key={s} className="min-w-7 rounded border border-linen px-1.5 py-0.5 text-center text-[11px] leading-4 text-moss/70">{s}</span>
-              ))}
-              {product.sizes.length > 5 && <span className="text-[11px] text-moss/50">+{product.sizes.length - 5}</span>}
-            </>
-          ) : product.colors.length > 1 ? (
-            <span className="text-xs text-moss/60">{product.colors.length} colours</span>
-          ) : null}
-        </div>
+        {/* Fixed-height rows so name, price and options line up across the row */}
+        <p className="h-4 truncate text-[11px] font-medium uppercase leading-4 tracking-[0.1em] text-moss/50">{cat?.name ?? ""}</p>
+        <h3 className="mt-1 line-clamp-2 h-[2.6em] text-[15px] font-medium leading-[1.3] text-bark sm:text-base">
+          {/* The ::after overlay stretches this link over the whole card. */}
+          <Link href={href} className="no-underline outline-none after:absolute after:inset-0 after:z-[1] after:content-['']">
+            {product.name}
+          </Link>
+        </h3>
+        <p className={`mt-2 flex h-7 items-baseline gap-x-2 overflow-hidden font-serif text-lg leading-7 ${onSale ? "text-sale" : "text-bark"}`}>
+          {money(product.price, cur)}
+          {onSale && <span className="truncate font-sans text-xs font-normal tracking-normal text-moss/45 line-through">{money(product.compare_at_price, cur)}</span>}
+        </p>
         <div className="mt-auto pt-3">
-          <button
-            onClick={quickAdd}
-            disabled={!product.in_stock}
-            className="btn-buy-outline flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-bold transition-colors"
-          >
-            <BagIcon className="h-[18px] w-[18px]" />
-            {!product.in_stock ? "Sold out" : needsOptions ? "Select options" : "Add to cart"}
-          </button>
+          <div className="flex items-center justify-between gap-2 border-t border-linen/80 pt-3">
+          <span className="truncate text-xs text-moss/60">{!product.in_stock ? "Sold out" : optionHint}</span>
+          <span className="flex shrink-0 items-center gap-1 text-[13px] font-semibold text-bark">
+            <span>View<span className="hidden sm:inline"> details</span></span>
+            <svg viewBox="0 0 20 20" className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M4 10h11M11 5.5 15.5 10 11 14.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          </div>
         </div>
       </div>
-      {needsOptions && quick && <QuickAdd product={product} open onClose={() => setQuick(false)} />}
+      <button
+        onClick={() => toggle(product.id)}
+        aria-label={fav ? "Remove from wishlist" : "Add to wishlist"}
+        aria-pressed={fav}
+        className={`absolute right-3 top-3 z-[2] grid h-10 w-10 place-items-center rounded-full bg-white shadow-md transition-colors hover:bg-paper ${fav ? "text-sale" : "text-moss"}`}
+      >
+        <Heart filled={fav} className="h-5 w-5" />
+      </button>
     </div>
   );
 }

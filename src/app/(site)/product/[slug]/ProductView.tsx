@@ -324,7 +324,14 @@ export function ProductView() {
 
       {related.length > 0 && (
         <section className="mt-20">
-          <SectionTitle eyebrow="Picked for you" title="You may also like" />
+          <div className="flex items-end justify-between gap-4">
+            <SectionTitle eyebrow="Picked for you" title="You may also like" />
+            {cat && (
+              <Link href={`/shop?category=${(parent ?? cat).slug}`} className="mb-1 shrink-0 text-sm font-semibold text-bark underline-offset-4 hover:underline">
+                See all {(parent ?? cat).name.toLowerCase()} →
+              </Link>
+            )}
+          </div>
           <div className="mt-8"><ProductRow products={related} /></div>
         </section>
       )}
