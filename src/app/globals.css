@@ -331,3 +331,6 @@ select::-ms-expand { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .gift-pop, .gift-lid, .gift-twinkle, .gift-shine::after { animation: none !important; }
 }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.fade-in { animation: fadeIn 0.35s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .fade-in { animation: none !important; } }

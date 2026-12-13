@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import { OCCASIONS, giftEmoji } from "@/lib/gifts";
 import type { CartItem, Product } from "@/lib/types";
 import { ProductImage } from "../ProductImage";
+import { imageFor } from "@/lib/colorImages";
 
 type Line = CartItem & { product: Product };
 
@@ -34,8 +35,8 @@ export function GiftCartGroup({ id, lines, cur }: { id: string; lines: Line[]; c
       <div className="mt-2.5 flex -space-x-2">
         {inside.slice(0, 6).map((l) => (
           <div key={l.key} className="h-11 w-11 overflow-hidden rounded-xl ring-2 ring-white">
-            {l.product.images[0] ? (
-              <ProductImage src={l.product.images[0]} alt="" seed={l.product.id} />
+            {imageFor(l.product, l.color) ? (
+              <ProductImage src={imageFor(l.product, l.color)} alt="" seed={l.product.id} />
             ) : (
               <span className="grid h-full w-full place-items-center bg-white text-xl">{giftEmoji(categories, l.product)}</span>
             )}

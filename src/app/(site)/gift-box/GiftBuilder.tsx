@@ -19,6 +19,7 @@ import {
 } from "@/lib/gifts";
 import { GiftBoxArt, Bow } from "@/components/gift/GiftBoxArt";
 import { ProductImage } from "@/components/ProductImage";
+import { colorThumbs, imageFor } from "@/lib/colorImages";
 
 const MAX_ITEMS = 8;
 const MSG_MAX = 180;
@@ -101,7 +102,7 @@ export function GiftBuilder() {
   const feeName = giftFee?.name ?? "Gift packing & message card";
   const total = itemsTotal + box.price + wrap.price + feePrice;
   const mood = [...MOODS].reverse().find((m) => itemCount >= m.at)!;
-  const artItems = lines.flatMap((l) => Array.from({ length: l.qty }, (_, i) => ({ key: `${l.product_id}-${l.size}-${l.color}-${i}`, image: l.product.images[0], emoji: giftEmoji(categories, l.product), label: l.product.name })));
+  const artItems = lines.flatMap((l) => Array.from({ length: l.qty }, (_, i) => ({ key: `${l.product_id}-${l.size}-${l.color}-${i}`, image: imageFor(l.product, l.color), emoji: giftEmoji(categories, l.product), label: l.product.name })));
 
   // Free delivery nudge, counting what is already in the cart
   const cartTotal = cart.reduce((s, c) => s + (allProducts.find((p) => p.id === c.product_id)?.price ?? 0) * c.qty, 0);
@@ -451,6 +452,9 @@ function PickCard({ product, cur, inBox, onAdd, emoji }: { product: Product; cur
   const [size, setSize] = useState("");
   const [color, setColor] = useState(product.colors[0] ?? "");
   const [pop, setPop] = useState(0);
+  // The photo follows the chosen colour (the colour photos the admin linked on the product)
+  const photo = imageFor(product, color);
+  const thumbs = colorThumbs(product);
   const put = () => {
     onAdd({ product_id: product.id, qty: 1, size: size || undefined, color: color || undefined });
     setPop((n) => n + 1);
@@ -459,8 +463,9 @@ function PickCard({ product, cur, inBox, onAdd, emoji }: { product: Product; cur
   return (
     <div className={`relative flex flex-col overflow-hidden rounded-2xl bg-white transition ${inBox ? "ring-2 ring-[#b8325a]" : "ring-1 ring-linen"}`}>
       <div className="relative aspect-square">
-        {product.images[0] ? (
-          <ProductImage src={product.images[0]} alt={product.name} seed={product.id} />
+        {photo ? (
+          // key: the photo fades in again when the colour changes
+          <ProductImage key={photo} src={photo} alt={color ? `${product.name}, ${color}` : product.name} seed={product.id} className="fade-in" />
         ) : (
           <div className="grid h-full w-full place-items-center bg-gradient-to-br from-[#fff7f9] to-[#fde8ee] text-6xl">{emoji}</div>
         )}
@@ -473,19 +478,31 @@ function PickCard({ product, cur, inBox, onAdd, emoji }: { product: Product; cur
       <div className="flex flex-1 flex-col p-3">
         <p className="line-clamp-2 text-[13px] font-bold leading-snug text-bark sm:text-sm">{product.name}</p>
         <p className="mt-0.5 text-sm font-extrabold text-moss">{money(product.price, cur)}</p>
+        {product.colors.length > 1 && (
+          <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label="Colour">
+            {product.colors.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setColor(c)}
+                aria-pressed={color === c}
+                className={`flex items-center gap-1 rounded-full text-xs font-bold transition active:scale-95 ${thumbs?.[c] ? "py-0.5 pl-0.5 pr-2.5" : "px-2.5 py-1"} ${color === c ? "bg-bark text-white" : "bg-paper text-moss hover:ring-1 hover:ring-bark"}`}
+              >
+                {thumbs?.[c] && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={thumbs[c]} alt="" className="h-5 w-5 rounded-full object-cover" />
+                )}
+                {c}
+              </button>
+            ))}
+          </div>
+        )}
         {open && (
           <div className="mt-2 space-y-2">
             {product.sizes.length > 0 && (
               <div className="flex flex-wrap gap-1">
                 {product.sizes.map((s) => (
                   <button key={s} type="button" onClick={() => setSize(s)} className={`rounded-full px-2.5 py-1 text-xs font-bold ${size === s ? "bg-bark text-white" : "bg-paper text-moss"}`}>{s}</button>
-                ))}
-              </div>
-            )}
-            {product.colors.length > 1 && (
-              <div className="flex flex-wrap gap-1">
-                {product.colors.map((c) => (
-                  <button key={c} type="button" onClick={() => setColor(c)} className={`rounded-full px-2.5 py-1 text-xs font-bold ${color === c ? "bg-bark text-white" : "bg-paper text-moss"}`}>{c}</button>
                 ))}
               </div>
             )}
