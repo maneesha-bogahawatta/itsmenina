@@ -19,6 +19,7 @@ import {
 } from "@/lib/gifts";
 import { GiftBoxArt, Bow } from "@/components/gift/GiftBoxArt";
 import { ProductImage } from "@/components/ProductImage";
+import { colorThumbs, galleryFor, imageFor } from "@/lib/colorImages";
 
 const MAX_ITEMS = 8;
 const MSG_MAX = 180;
@@ -49,6 +50,38 @@ export function GiftBuilder() {
   const [message, setMessage] = useState("");
   const [hidePrices, setHidePrices] = useState(true);
   const [shelf, setShelf] = useState("picks");
+  // A product opened inside the builder (big photos and details), like going into the product page
+  const [viewing, setViewing] = useState<string | null>(null);
+  const shelfY = useRef(0);
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      const id = (e.state as { giftItem?: string } | null)?.giftItem ?? null;
+      setViewing(id);
+      // Back on the shelf where they left it
+      if (!id) requestAnimationFrame(() => window.scrollTo({ top: shelfY.current }));
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  const openItem = (id: string) => {
+    shelfY.current = window.scrollY;
+    window.history.pushState({ ...(window.history.state ?? {}), giftItem: id }, "");
+    setViewing(id);
+    // Bring the product's photo into view, just under the sticky header
+    setTimeout(() => {
+      const el = document.getElementById("gift-item");
+      if (!el) return;
+      const header = document.querySelector("header")?.getBoundingClientRect().height ?? 0;
+      window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - header - 12 });
+    }, 30);
+  };
+  const closeItem = () => {
+    if ((window.history.state as { giftItem?: string } | null)?.giftItem) window.history.back();
+    else {
+      setViewing(null);
+      requestAnimationFrame(() => window.scrollTo({ top: shelfY.current }));
+    }
+  };
   const [added, setAdded] = useState(false);
   const [nudge, setNudge] = useState("");
   const top = useRef<HTMLDivElement>(null);
@@ -92,6 +125,7 @@ export function GiftBuilder() {
     { key: "all", label: "Everything", emoji: "🛍️" },
   ];
   const visible = shelfItems(shelf);
+  const viewingProduct = viewing ? products.find((p) => p.id === viewing) : undefined;
 
   // Picked items with their product
   const lines = picks.map((p) => ({ ...p, product: products.find((x) => x.id === p.product_id)! })).filter((l) => l.product);
@@ -101,7 +135,7 @@ export function GiftBuilder() {
   const feeName = giftFee?.name ?? "Gift packing & message card";
   const total = itemsTotal + box.price + wrap.price + feePrice;
   const mood = [...MOODS].reverse().find((m) => itemCount >= m.at)!;
-  const artItems = lines.flatMap((l) => Array.from({ length: l.qty }, (_, i) => ({ key: `${l.product_id}-${l.size}-${l.color}-${i}`, image: l.product.images[0], emoji: giftEmoji(categories, l.product), label: l.product.name })));
+  const artItems = lines.flatMap((l) => Array.from({ length: l.qty }, (_, i) => ({ key: `${l.product_id}-${l.size}-${l.color}-${i}`, image: imageFor(l.product, l.color), emoji: giftEmoji(categories, l.product), label: l.product.name })));
 
   // Free delivery nudge, counting what is already in the cart
   const cartTotal = cart.reduce((s, c) => s + (allProducts.find((p) => p.id === c.product_id)?.price ?? 0) * c.qty, 0);
@@ -127,6 +161,7 @@ export function GiftBuilder() {
       return flash("Add at least one treat to your box first");
     }
     setStep(n);
+    setViewing(null);
     top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -271,6 +306,22 @@ export function GiftBuilder() {
                     {who.emoji} {who.label} · {occ.emoji} {occ.label} <span className="underline">change</span>
                   </button>
                 </div>
+                {viewingProduct ? (
+                  <ItemView
+                    key={viewingProduct.id}
+                    product={viewingProduct}
+                    cur={cur}
+                    emoji={giftEmoji(categories, viewingProduct)}
+                    inBox={picks.filter((x) => x.product_id === viewingProduct.id).reduce((s, x) => s + x.qty, 0)}
+                    onAdd={(pk) => {
+                      add(pk);
+                      flash(`Added to the box 🎁`);
+                      closeItem();
+                    }}
+                    onBack={closeItem}
+                  />
+                ) : (
+                <>
                 <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
                   {tabs.map((t) => (
                     <button
@@ -278,7 +329,7 @@ export function GiftBuilder() {
                       type="button"
                       onClick={() => setShelf(t.key)}
                       aria-pressed={shelf === t.key}
-                      className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold transition ${shelf === t.key ? "bg-bark text-white" : "bg-white text-bark ring-1 ring-linen hover:ring-bark"}`}
+                      className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold transition ${shelf === t.key ? "bg-[#fff0f3] text-[#b8325a] ring-2 ring-[#b8325a]" : "bg-white text-bark ring-1 ring-linen hover:ring-[#f6c1cf]"}`}
                     >
                       {t.emoji} {t.label}
                     </button>
@@ -293,9 +344,11 @@ export function GiftBuilder() {
                 ) : (
                   <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
                     {visible.map((p) => (
-                      <PickCard key={p.id} product={p} cur={cur} inBox={picks.filter((x) => x.product_id === p.id).reduce((s, x) => s + x.qty, 0)} onAdd={add} emoji={giftEmoji(categories, p)} />
+                      <PickCard key={p.id} product={p} cur={cur} inBox={picks.filter((x) => x.product_id === p.id).reduce((s, x) => s + x.qty, 0)} onAdd={add} onOpen={() => openItem(p.id)} emoji={giftEmoji(categories, p)} />
                     ))}
                   </div>
+                )}
+                </>
                 )}
                 <NextButton onClick={() => go(2)} disabled={!itemCount}>{itemCount ? "Choose the box & wrapping" : "Add a treat to continue"}</NextButton>
               </section>
@@ -445,61 +498,165 @@ function NextButton({ onClick, disabled, children }: { onClick: () => void; disa
   );
 }
 
-function PickCard({ product, cur, inBox, onAdd, emoji }: { product: Product; cur: string; inBox: number; onAdd: (p: Pick) => void; emoji: string }) {
-  const needs = product.sizes.length > 0;
-  const [open, setOpen] = useState(false);
-  const [size, setSize] = useState("");
-  const [color, setColor] = useState(product.colors[0] ?? "");
+/** A product on the shelf. The whole card opens it (big photos, details); quick add only when there is nothing to choose. */
+function PickCard({ product, cur, inBox, onAdd, onOpen, emoji }: { product: Product; cur: string; inBox: number; onAdd: (p: Pick) => void; onOpen: () => void; emoji: string }) {
+  const choose = product.sizes.length > 0 || product.colors.length > 1;
+  const thumbs = colorThumbs(product);
   const [pop, setPop] = useState(0);
-  const put = () => {
-    onAdd({ product_id: product.id, qty: 1, size: size || undefined, color: color || undefined });
-    setPop((n) => n + 1);
-    setOpen(false);
-  };
   return (
-    <div className={`relative flex flex-col overflow-hidden rounded-2xl bg-white transition ${inBox ? "ring-2 ring-[#b8325a]" : "ring-1 ring-linen"}`}>
-      <div className="relative aspect-square">
-        {product.images[0] ? (
-          <ProductImage src={product.images[0]} alt={product.name} seed={product.id} />
-        ) : (
-          <div className="grid h-full w-full place-items-center bg-gradient-to-br from-[#fff7f9] to-[#fde8ee] text-6xl">{emoji}</div>
-        )}
-        {inBox > 0 && (
-          <span key={pop} className="gift-pop absolute right-2 top-2 grid h-8 min-w-8 place-items-center rounded-full bg-[#b8325a] px-2 text-xs font-extrabold text-white shadow">
-            {inBox} in box
+    <div className={`group relative flex flex-col overflow-hidden rounded-2xl bg-white transition hover:shadow-md ${inBox ? "ring-2 ring-[#b8325a]" : "ring-1 ring-linen"}`}>
+      <button type="button" onClick={onOpen} className="text-left" aria-label={`See ${product.name}`}>
+        <div className="relative aspect-[4/5] overflow-hidden">
+          {product.images[0] ? (
+            <ProductImage src={product.images[0]} alt={product.name} seed={product.id} className="transition duration-500 group-hover:scale-[1.04]" />
+          ) : (
+            <div className="grid h-full w-full place-items-center bg-gradient-to-br from-[#fff7f9] to-[#fde8ee] text-6xl">{emoji}</div>
+          )}
+          {inBox > 0 && (
+            <span key={pop} className="gift-pop absolute right-2 top-2 grid h-8 min-w-8 place-items-center rounded-full bg-[#b8325a] px-2 text-xs font-extrabold text-white shadow">
+              {inBox} in box
+            </span>
+          )}
+          <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-bark shadow-sm opacity-0 transition group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+            🔍 See details
           </span>
-        )}
-      </div>
-      <div className="flex flex-1 flex-col p-3">
-        <p className="line-clamp-2 text-[13px] font-bold leading-snug text-bark sm:text-sm">{product.name}</p>
-        <p className="mt-0.5 text-sm font-extrabold text-moss">{money(product.price, cur)}</p>
-        {open && (
-          <div className="mt-2 space-y-2">
-            {product.sizes.length > 0 && (
-              <div className="flex flex-wrap gap-1">
-                {product.sizes.map((s) => (
-                  <button key={s} type="button" onClick={() => setSize(s)} className={`rounded-full px-2.5 py-1 text-xs font-bold ${size === s ? "bg-bark text-white" : "bg-paper text-moss"}`}>{s}</button>
-                ))}
-              </div>
-            )}
-            {product.colors.length > 1 && (
-              <div className="flex flex-wrap gap-1">
-                {product.colors.map((c) => (
-                  <button key={c} type="button" onClick={() => setColor(c)} className={`rounded-full px-2.5 py-1 text-xs font-bold ${color === c ? "bg-bark text-white" : "bg-paper text-moss"}`}>{c}</button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        </div>
+        <div className="px-3 pt-3">
+          <p className="line-clamp-2 text-[13px] font-bold leading-snug text-bark sm:text-sm">{product.name}</p>
+          <p className="mt-0.5 text-sm font-extrabold text-moss">{money(product.price, cur)}</p>
+          {product.colors.length > 1 && (
+            <div className="mt-1.5 flex items-center gap-1" aria-label={`${product.colors.length} colours`}>
+              {product.colors.slice(0, 4).map((c) =>
+                thumbs?.[c] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={c} src={thumbs[c]} alt="" title={c} className="h-5 w-5 rounded-full object-cover ring-1 ring-linen" />
+                ) : (
+                  <span key={c} title={c} className="h-5 w-5 rounded-full bg-paper ring-1 ring-linen" />
+                ),
+              )}
+              <span className="ml-0.5 text-[11px] font-semibold text-moss/60">{product.colors.length} colours</span>
+            </div>
+          )}
+        </div>
+      </button>
+      <div className="mt-auto p-3 pt-2.5">
         <button
           type="button"
-          onClick={() => (needs && !open ? setOpen(true) : put())}
-          disabled={open && product.sizes.length > 0 && !size}
-          className={`mt-auto flex h-10 w-full items-center justify-center gap-1 rounded-full pt-0 text-[13px] font-extrabold transition active:scale-95 disabled:opacity-40 ${inBox ? "bg-[#fff0f3] text-[#b8325a]" : "bg-bark text-white hover:bg-[#b8325a]"}`}
-          style={{ marginTop: 10 }}
+          onClick={() => {
+            if (choose) return onOpen();
+            onAdd({ product_id: product.id, qty: 1, color: product.colors[0] || undefined });
+            setPop((n) => n + 1);
+          }}
+          className={`flex h-10 w-full items-center justify-center gap-1 rounded-full text-[13px] font-extrabold transition active:scale-95 ${inBox ? "bg-[#fff0f3] text-[#b8325a]" : "bg-white text-[#b8325a] ring-2 ring-[#f3b6c6] hover:bg-[#b8325a] hover:text-white hover:ring-[#b8325a]"}`}
         >
-          {open ? (product.sizes.length && !size ? "Pick a size" : "Put it in") : inBox ? "+ Add another" : "+ Add to box"}
+          {choose ? (inBox ? "+ Add another" : "Choose & add") : inBox ? "+ Add another" : "+ Add to box"}
         </button>
+      </div>
+    </div>
+  );
+}
+
+/** "Going inside" a product without leaving the builder: big photos, colours, sizes and details. */
+function ItemView({ product, cur, emoji, inBox, onAdd, onBack }: { product: Product; cur: string; emoji: string; inBox: number; onAdd: (p: Pick) => void; onBack: () => void }) {
+  const [color, setColor] = useState(product.colors[0] ?? "");
+  const [size, setSize] = useState(product.sizes.length === 1 ? product.sizes[0] : "");
+  const [shot, setShot] = useState(0);
+  const [needSize, setNeedSize] = useState(false);
+  const gallery = galleryFor(product, color);
+  const photo = gallery[Math.min(shot, gallery.length - 1)];
+  const thumbs = colorThumbs(product);
+  const details = (product.details ?? "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => {
+      const i = l.indexOf(":");
+      return i > 0 ? [l.slice(0, i).trim(), l.slice(i + 1).trim()] : ["", l];
+    });
+  const put = () => {
+    if (product.sizes.length && !size) return setNeedSize(true);
+    onAdd({ product_id: product.id, qty: 1, size: size || undefined, color: color || undefined });
+  };
+  const chip = (on: boolean) => `flex items-center gap-1.5 rounded-full text-sm font-semibold transition active:scale-95 ${on ? "bg-[#fff0f3] text-[#b8325a] ring-2 ring-[#b8325a]" : "bg-white text-moss ring-1 ring-linen hover:ring-[#f3b6c6]"}`;
+
+  return (
+    <div id="gift-item" className="fade-up mt-4">
+      <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-bold text-bark ring-1 ring-linen hover:ring-[#f3b6c6]">
+        ← Back to all treats
+      </button>
+      <div className="mt-4 grid gap-5 md:grid-cols-[1.05fr_1fr] md:gap-8">
+        <div>
+          <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-white ring-1 ring-linen">
+            {photo ? (
+              <ProductImage key={photo} src={photo} alt={color ? `${product.name}, ${color}` : product.name} seed={product.id} className="fade-in" />
+            ) : (
+              <div className="grid h-full w-full place-items-center bg-gradient-to-br from-[#fff7f9] to-[#fde8ee] text-8xl">{emoji}</div>
+            )}
+            {inBox > 0 && <span className="absolute right-3 top-3 rounded-full bg-[#b8325a] px-3 py-1.5 text-xs font-extrabold text-white shadow">{inBox} already in the box</span>}
+          </div>
+          {gallery.length > 1 && (
+            <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+              {gallery.map((u, i) => (
+                <button key={u} type="button" onClick={() => setShot(i)} className={`h-20 w-16 shrink-0 overflow-hidden rounded-xl transition ${i === shot ? "ring-2 ring-[#b8325a]" : "opacity-70 ring-1 ring-linen hover:opacity-100"}`} aria-label={`Photo ${i + 1}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={u} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div>
+          <h3 className="font-serif text-2xl leading-tight text-bark sm:text-3xl">{product.name}</h3>
+          <p className="mt-2 text-xl font-extrabold text-bark">{money(product.price, cur)}</p>
+
+          {product.colors.length > 0 && (
+            <div className="mt-5">
+              <p className="text-sm font-semibold text-moss">Colour: <span className="font-normal text-moss/70">{color}</span></p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {product.colors.map((c) => (
+                  <button key={c} type="button" onClick={() => { setColor(c); setShot(0); }} aria-pressed={color === c} className={`${chip(color === c)} ${thumbs?.[c] ? "py-1 pl-1 pr-3.5" : "px-4 py-2"}`}>
+                    {thumbs?.[c] && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={thumbs[c]} alt="" className="h-8 w-8 rounded-full object-cover" />
+                    )}
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {product.sizes.length > 0 && (
+            <div className="mt-5">
+              <p className={`text-sm font-semibold ${needSize && !size ? "text-sale" : "text-moss"}`}>{needSize && !size ? "Please pick a size" : "Size"}{size && <span className="font-normal text-moss/70">: {size}</span>}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {product.sizes.map((s) => (
+                  <button key={s} type="button" onClick={() => setSize(s)} aria-pressed={size === s} className={`${chip(size === s)} min-w-12 justify-center px-4 py-2`}>{s}</button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <button type="button" onClick={put} className="mt-6 flex h-13 w-full items-center justify-center gap-2 rounded-full bg-[#b8325a] py-4 text-[15px] font-extrabold text-white shadow-[0_10px_22px_-12px_rgba(184,50,90,.8)] transition hover:bg-[#9e2549] active:scale-[0.98]">
+            🎁 {inBox ? "Add another to the box" : "Put it in the box"}
+          </button>
+          <a href={`/product/${product.slug}`} target="_blank" rel="noopener" className="mt-3 block text-center text-xs font-semibold text-moss/60 underline underline-offset-4 hover:text-[#b8325a]">
+            Open the full product page ↗
+          </a>
+
+          {product.description && <p className="mt-6 whitespace-pre-line text-sm leading-relaxed text-moss/80">{product.description}</p>}
+          {details.length > 0 && (
+            <dl className="mt-4 divide-y divide-linen rounded-2xl bg-white text-sm ring-1 ring-linen">
+              {details.map(([k, v], i) => (
+                <div key={i} className="flex gap-3 px-4 py-2.5">
+                  {k && <dt className="w-28 shrink-0 font-semibold text-bark">{k}</dt>}
+                  <dd className="text-moss/80">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
       </div>
     </div>
   );
