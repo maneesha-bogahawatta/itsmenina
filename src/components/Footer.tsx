@@ -60,7 +60,7 @@ export function Footer() {
           <Col title="Shop">
             {tops.map((c) => <FLink key={c.id} href={`/shop?category=${c.slug}`}>{c.name}{!loading && familyCount(categories, products, c.id) === 0 && <span className="ml-1.5 text-[11px] font-bold uppercase tracking-wide text-honey">soon</span>}</FLink>)}
             <FLink href="/new-arrivals">New arrivals</FLink>
-            <FLink href="/offers">Offers</FLink>
+            {products.some((p) => p.compare_at_price && p.compare_at_price > p.price) && <FLink href="/offers">Offers</FLink>}
             <FLink href="/collabs">Brand collabs</FLink>
           </Col>
           <Col title="Help">
