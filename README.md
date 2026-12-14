@@ -138,11 +138,11 @@ Run [`supabase/updates/14_first_order_and_combine.sql`](supabase/updates/14_firs
   give the same person another use. Total uses are checked with the code locked, so two orders at the same second
   can't both take the last one. Minimum order and maximum discount still apply to each code.
 
-### Pausing all discounts
-Run [`supabase/updates/18_pause_discounts.sql`](supabase/updates/18_pause_discounts.sql) to switch every discount off at once:
-it clears the "Old price" on all products (choose at the top whether products go back to their full price or keep
-today's price), switches every coupon off, and hides the 10% first-order strip and code. Nothing is deleted and
-the admin tools stay, so you can add discounts again any time. The bottom of the file has an undo.
+### Removing the 10% first-order offer
+Run [`supabase/updates/18_remove_first_order_offer.sql`](supabase/updates/18_remove_first_order_offer.sql) to take the
+10% first-order offer off the site: it hides the homepage strip, removes the code from the members box, My account and
+checkout, and switches that one coupon off. Sale prices and other coupons are not touched. Bring it back any time
+in Admin (Coupons → Active, Settings → Homepage offer) or with the undo at the bottom of the file.
 
 The code in **Settings → Homepage offer → First-order code** is shown to everyone on the homepage strip and as a
 one-tap "First order?" button at checkout. When you run the update, that code is switched to *First order only* +
