@@ -21,10 +21,11 @@ export const defaultSettings: Settings = {
   opening_hours: "Every day · 9.00 AM to 8.00 PM (WhatsApp)",
   delivery_fee: 400,
   free_delivery_over: 7500,
-  popup_enabled: true,
-  popup_title: "New here? Get 10% off",
-  popup_text: "Use the code at checkout on your first order. No account needed.",
-  discount_code: "WISH10",
+  // Off until the database says otherwise, so no offer flashes up while the page loads.
+  popup_enabled: false,
+  popup_title: null,
+  popup_text: null,
+  discount_code: null,
 };
 
 const c = (id: string, name: string, slug: string, audience: Category["audience"], sort: number, parent: string | null = null, description: string | null = null): Category => ({
@@ -130,4 +131,8 @@ export const demoOnlySettings: Partial<Settings> = {
   bank_branch: "Malabe",
   bank_account_name: "S. Peiris",
   bank_account_no: "8000 1234 5678",
+  popup_enabled: true,
+  popup_title: "New here? Get 10% off",
+  popup_text: "Use the code at checkout on your first order. No account needed.",
+  discount_code: "WISH10",
 };
