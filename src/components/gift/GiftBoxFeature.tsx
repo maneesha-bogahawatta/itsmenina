@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
-import { GIFT_FOR, OCCASIONS, giftEmoji, giftShelves } from "@/lib/gifts";
+import { useRouter } from "next/navigation";
+import { GIFT_FOR, OCCASIONS, giftEmoji, giftShelves, type GiftFor, type Occasion } from "@/lib/gifts";
 import { GiftBoxArt, type ArtItem } from "./GiftBoxArt";
 
 /**
  * Homepage feature for the gift box builder. A bright, moving box that fills itself,
- * with one-tap starts ("For her", "Birthday"), so the first step feels already done.
+ * with two quick picks (who it's for, and the occasion) so the first step is already done.
  * No popup: it sits in the page like any other section.
  */
 export function GiftBoxFeature() {
@@ -43,6 +44,23 @@ export function GiftBoxFeature() {
   const count = Math.min(3, step);
   const closed = step === 4;
 
+  // Two picks (who it's for, and the occasion), then Start takes them into the builder with both chosen
+  const router = useRouter();
+  const [forWho, setForWho] = useState<GiftFor | null>(null);
+  const [occasion, setOccasion] = useState<Occasion | null>(null);
+  // How many times Start was pressed too early: shows what's missing, and replays the wiggle each time
+  const [missing, setMissing] = useState(0);
+  const ready = !!forWho && !!occasion;
+  const start = () => {
+    if (!ready) {
+      setMissing((n) => n + 1);
+      // Bring the missing pick into view (the box drawing sits above them on phones)
+      document.getElementById(forWho ? "gift-occasion-label" : "gift-for-label")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    router.push(`/gift-box?for=${forWho}&occasion=${occasion}`);
+  };
+
   return (
     <section aria-labelledby="gift-feature" className="mx-auto max-w-[1320px] px-4 pt-12 sm:px-6 sm:pt-20">
       <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#fff3f6] via-[#ffe6ee] to-[#fbd3df] ring-1 ring-[#f6c1cf]">
@@ -60,32 +78,71 @@ export function GiftBoxFeature() {
               Chocolates, jewellery and cute little surprises. You choose what goes in, the box, the wrapping and the message. We pack it by hand and deliver it island-wide.
             </p>
 
-            <p className="mt-6 text-xs font-bold uppercase tracking-wider text-moss/60">Who&apos;s it for?</p>
-            <div className="mt-2 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
-              {GIFT_FOR.filter((f) => f.key !== "anyone").map((f) => (
-                <Link
-                  key={f.key}
-                  href={`/gift-box?for=${f.key}`}
-                  className="flex flex-col items-center gap-1 rounded-2xl bg-white px-3 py-3 text-center text-[13px] font-bold text-bark shadow-sm ring-1 ring-[#f6c1cf] transition hover:-translate-y-0.5 hover:ring-2 hover:ring-[#b8325a] active:scale-95 sm:flex-row sm:gap-2 sm:rounded-full sm:px-5 sm:py-2.5 sm:text-sm"
-                >
-                  <span className="text-xl leading-none sm:text-base">{f.emoji}</span> {f.key === "kid" ? "For kids" : f.label}
-                </Link>
-              ))}
+            <p id="gift-for-label" className={`mt-6 text-xs font-bold uppercase tracking-wider transition ${missing && !forWho ? "text-[#b8325a]" : "text-moss/60"}`}>
+              1. Who&apos;s it for?{missing && !forWho ? " · pick one" : ""}
+            </p>
+            <div key={`for-${missing}`} role="radiogroup" aria-labelledby="gift-for-label" className={`mt-2 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap ${missing && !forWho ? "gift-wiggle" : ""}`}>
+              {GIFT_FOR.filter((f) => f.key !== "anyone").map((f) => {
+                const on = forWho === f.key;
+                return (
+                  <button
+                    key={f.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setForWho(f.key)}
+                    className={`flex flex-col items-center gap-1 rounded-2xl px-3 py-3 text-center text-[13px] font-bold shadow-sm transition hover:-translate-y-0.5 active:scale-95 sm:flex-row sm:gap-2 sm:rounded-full sm:px-5 sm:py-2.5 sm:text-sm ${
+                      on ? "bg-[#b8325a] text-white ring-2 ring-[#b8325a]" : "bg-white text-bark ring-1 ring-[#f6c1cf] hover:ring-2 hover:ring-[#b8325a]"
+                    }`}
+                  >
+                    <span className="text-xl leading-none sm:text-base">{f.emoji}</span> {f.key === "kid" ? "For kids" : f.label}
+                    {on && <span aria-hidden="true" className="hidden sm:inline">✓</span>}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {OCCASIONS.slice(0, 4).map((o) => (
-                <Link key={o.key} href={`/gift-box?occasion=${o.key}`} className="rounded-full bg-white/60 px-3 py-1.5 text-xs font-semibold text-moss ring-1 ring-[#f6c1cf] transition hover:bg-white hover:text-[#b8325a]">
-                  {o.emoji} {o.label}
-                </Link>
-              ))}
+            <p id="gift-occasion-label" className={`mt-4 text-xs font-bold uppercase tracking-wider transition ${missing && !occasion ? "text-[#b8325a]" : "text-moss/60"}`}>
+              2. What&apos;s the occasion?{missing && !occasion ? " · pick one" : ""}
+            </p>
+            <div key={`occ-${missing}`} role="radiogroup" aria-labelledby="gift-occasion-label" className={`mt-2 flex flex-wrap gap-1.5 ${missing && !occasion ? "gift-wiggle" : ""}`}>
+              {OCCASIONS.slice(0, 4).map((o) => {
+                const on = occasion === o.key;
+                return (
+                  <button
+                    key={o.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setOccasion(o.key)}
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                      on ? "bg-[#b8325a] text-white ring-1 ring-[#b8325a]" : "bg-white/60 text-moss ring-1 ring-[#f6c1cf] hover:bg-white hover:text-[#b8325a]"
+                    }`}
+                  >
+                    {o.emoji} {o.label}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link href="/gift-box" className="gift-shine inline-flex h-14 items-center justify-center gap-2 rounded-full bg-[#b8325a] px-8 text-[15px] font-extrabold text-white shadow-[0_12px_24px_-10px_rgba(184,50,90,.7)] transition hover:bg-[#9e2549] active:scale-[0.98]">
+              <button
+                type="button"
+                onClick={start}
+                aria-disabled={!ready}
+                className={`inline-flex h-14 items-center justify-center gap-2 rounded-full px-8 text-[15px] font-extrabold text-white transition active:scale-[0.98] ${
+                  ready ? "gift-shine bg-[#b8325a] shadow-[0_12px_24px_-10px_rgba(184,50,90,.7)] hover:bg-[#9e2549]" : "bg-[#b8325a]/45"
+                }`}
+              >
                 🎁 Start my gift box <span aria-hidden="true">→</span>
-              </Link>
-              <span className="text-center text-xs font-semibold text-moss/60 sm:text-left">Takes about 2 minutes · you see the price as you go</span>
+              </button>
+              <span aria-live="polite" className={`text-center text-xs font-semibold sm:text-left ${missing && !ready ? "text-[#b8325a]" : "text-moss/60"}`}>
+                {ready
+                  ? "Takes about 2 minutes · you see the price as you go"
+                  : missing
+                    ? `Pick ${!forWho && !occasion ? "who it's for and the occasion" : !forWho ? "who it's for" : "the occasion"} to start`
+                    : "Pick who it's for and the occasion to start"}
+              </span>
             </div>
 
             <ul className="mt-6 grid grid-cols-3 gap-2 text-[11.5px] font-semibold text-moss/75 sm:max-w-md sm:text-xs">
@@ -102,7 +159,7 @@ export function GiftBoxFeature() {
             </ul>
           </div>
 
-          <Link href="/gift-box" aria-label="Start building a gift box" className="order-1 mx-auto w-[min(62vw,250px)] md:order-2 md:w-full md:max-w-[440px]">
+          <button type="button" onClick={start} aria-label="Start building a gift box" className="order-1 block mx-auto w-[min(62vw,250px)] md:order-2 md:w-full md:max-w-[440px]">
             <div className="relative">
               <span className="gift-twinkle absolute left-[6%] top-[18%] text-2xl">✦</span>
               <span className="gift-twinkle absolute right-[8%] top-[30%] text-xl text-honey [animation-delay:.8s]">✦</span>
@@ -110,7 +167,7 @@ export function GiftBoxFeature() {
               <GiftBoxArt items={sample.slice(0, count)} closed={closed} />
               <span className="absolute bottom-[3%] right-[4%] rotate-[-6deg] rounded-full bg-white px-3 py-1.5 font-hand text-lg text-[#b8325a] shadow ring-1 ring-[#f6c1cf] sm:text-xl">tap to start ✍️</span>
             </div>
-          </Link>
+          </button>
         </div>
       </div>
 

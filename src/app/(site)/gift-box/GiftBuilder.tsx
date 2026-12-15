@@ -94,7 +94,8 @@ export function GiftBuilder() {
     /* eslint-disable react-hooks/set-state-in-effect */
     if (f && GIFT_FOR.some((x) => x.key === f)) setForWho(f);
     if (o && OCCASIONS.some((x) => x.key === o)) setOccasion(o);
-    if (f || o) setStep(1);
+    // Both chosen on the homepage: the first step is done, go straight to filling the box
+    if (f && o && GIFT_FOR.some((x) => x.key === f) && OCCASIONS.some((x) => x.key === o)) setStep(1);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
