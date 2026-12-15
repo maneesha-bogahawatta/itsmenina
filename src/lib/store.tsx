@@ -6,6 +6,7 @@ import { trackEvent } from "./analytics";
 import { defaultSettings, demoOnlySettings, demoBanners, demoCategories, demoPages, demoProducts } from "./demo";
 import type { Banner, CartItem, Category, InfoPage, Product, Settings } from "./types";
 import { GIFTS_KEY, GIFT_BOX_SLUG, GIFT_FEE_SLUG, GIFT_WRAP_SLUG, isPackagingCategory, type GiftMeta } from "./gifts";
+import type { GiftDelivery } from "./giftDelivery";
 
 export const DEPARTMENTS = [
   { key: "girls", label: "Women" },
@@ -352,6 +353,17 @@ export async function placeOrder(input: {
     data: { order_no: row.order_no, total: Number(row.total), delivery_fee: Number(row.delivery_fee), discount: Number(row.discount ?? 0) },
     error: null,
   };
+}
+
+/**
+ * Saves the gift delivery details on a just-placed order (20 SQL). The same details are already in
+ * the order note, so if the update isn't installed yet nothing is lost.
+ */
+export async function saveGiftDelivery(order_no: string, phone: string, details: GiftDelivery) {
+  if (!supabase) return;
+  try {
+    await supabase.rpc("save_gift_delivery", { p_order_no: order_no, p_phone: phone, p_details: details });
+  } catch { /* not installed yet */ }
 }
 
 /** Emails the admins (and the customer) about a new order. Fire and forget. */

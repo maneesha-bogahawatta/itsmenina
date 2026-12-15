@@ -206,6 +206,18 @@ Then every product in **Admin → Products** has:
 Search now understands people and gifts: "gift for men", "something for my wife" or "birthday gift for kids" show the right pieces from every section (men's clothing, chocolates, cute gifts…), best match first, with a shortcut into the gift box builder. Words are matched whole, so "men" no longer finds women's items.
 The shop has gift collections you can link from menus, banners or TikTok: `/shop?gift=him`, `/shop?gift=her&occasion=anniversary`. "You may also like" on product pages also uses shared tags and who a gift is for.
 
+## Gift delivery details
+
+Every order with a gift box (and any order where the customer ticks **This order is a gift**) asks at checkout:
+
+- **Who receives it:** straight to them (their name and phone for the rider) or to the buyer.
+- **When it should arrive:** as soon as it's ready, or a chosen day (the earliest day is set in Admin → Gift boxes), plus morning / afternoon / evening.
+- **Keep it a surprise:** the rider calls the buyer, not the receiver.
+- **Directions** for the rider, and **something special** (flowers, a cake, a name, an exact time…). Special requests are agreed on WhatsApp: after ordering the customer gets a "Send my request on WhatsApp" button with the order number filled in.
+
+This works straight away: the details are written into the order note, the emails and the WhatsApp message.
+Run [`supabase/updates/20_gift_delivery.sql`](supabase/updates/20_gift_delivery.sql) once to also get a **🎁 Gift deliveries** list in Admin → Orders (soonest day first, with "Today" / "Tomorrow" badges), a gift box on each order, the delivery day in the order email subject, and the "days to pack" setting in Admin → Gift boxes.
+
 ## Customer accounts (email, Google, Facebook)
 
 Browsing and ordering never need an account, and neither does the first-order code. Other coupon codes need the customer to be signed in. Customers can also see their orders, save their details and choose to hear about new stock.

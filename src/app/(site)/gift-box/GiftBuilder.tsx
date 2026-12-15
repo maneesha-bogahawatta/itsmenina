@@ -20,6 +20,8 @@ import {
 } from "@/lib/gifts";
 import { GiftBoxArt, Bow } from "@/components/gift/GiftBoxArt";
 import { ProductImage } from "@/components/ProductImage";
+import { WhatsAppIcon } from "@/components/Icons";
+import { specialRequestLink } from "@/lib/giftDelivery";
 import { colorThumbs, galleryFor, imageFor } from "@/lib/colorImages";
 
 const MAX_ITEMS = 8;
@@ -216,7 +218,7 @@ export function GiftBuilder() {
         <p className="mt-2 text-xs font-extrabold uppercase tracking-[0.2em] text-[#b8325a]">All wrapped up</p>
         <h1 className="mt-2 font-serif text-4xl text-bark">Your gift box is in the cart 🎉</h1>
         <p className="mt-3 text-moss/75">
-          {occ.emoji} {occ.label} box{to ? ` for ${to}` : ""} with {itemCount} treat{itemCount > 1 ? "s" : ""}. Add their address at checkout and we&apos;ll send it straight to them.
+          {occ.emoji} {occ.label} box{to ? ` for ${to}` : ""} with {itemCount} treat{itemCount > 1 ? "s" : ""}. At checkout, pick the day it should arrive and add their address. We&apos;ll send it straight to them.
         </p>
         <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <Link href="/checkout" className="btn-buy inline-flex h-13 items-center justify-center rounded-full px-8 py-4 text-sm font-extrabold">Checkout · {money(total, cur)}</Link>
@@ -429,7 +431,21 @@ export function GiftBuilder() {
                 <button type="button" onClick={finish} className="gift-shine btn-buy mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-extrabold transition active:scale-[0.98] sm:w-auto sm:px-10">
                   🎁 Add gift box to cart · {money(total, cur)}
                 </button>
-                <p className="mt-2 text-xs text-moss/60">You can add their delivery address at checkout. Cash on delivery is fine.</p>
+                <p className="mt-2 text-xs text-moss/60">At checkout you pick the day it should arrive and add their address. Cash on delivery is fine.</p>
+                {settings.whatsapp_number && (
+                  <a
+                    href={specialRequestLink(settings, null)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-4 flex items-center gap-3 rounded-2xl bg-white p-3.5 ring-1 ring-[#f6c1cf] transition hover:ring-[#1d9b50]"
+                  >
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#25d366] text-white"><WhatsAppIcon /></span>
+                    <span className="min-w-0 text-sm">
+                      <b className="text-bark">Want something special?</b>
+                      <span className="block text-xs text-moss/65">Flowers, a cake, a name on it, a midnight surprise… chat with us on WhatsApp and we&apos;ll make it happen.</span>
+                    </span>
+                  </a>
+                )}
               </section>
             )}
           </div>

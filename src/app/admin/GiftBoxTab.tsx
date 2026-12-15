@@ -108,6 +108,8 @@ export function GiftBoxTab({ data, reload }: { data: AdminData; reload: () => Pr
         </p>
       </div>
 
+      <LeadDays data={data} reload={reload} />
+
       {(["box", "wrap", "fee"] as Kind[]).map((k) => (
         <section key={k}>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
@@ -189,5 +191,45 @@ export function GiftBoxTab({ data, reload }: { data: AdminData; reload: () => Pr
         )}
       </Modal>
     </div>
+  );
+}
+
+/** How many days the team needs before a gift can be delivered. Checkout won't offer an earlier day. */
+function LeadDays({ data, reload }: { data: AdminData; reload: () => Promise<void> }) {
+  const installed = data.settings?.gift_lead_days !== undefined;
+  const [days, setDays] = useState(String(data.settings?.gift_lead_days ?? 2));
+  const [state, setState] = useState<"" | "saving" | "saved" | "error">("");
+  if (!installed)
+    return (
+      <div className="rounded-2xl bg-lemon p-4 text-sm text-moss ring-1 ring-honey/50">
+        <p className="font-semibold text-bark">🚚 Gift delivery days</p>
+        <p className="mt-1">
+          Gift orders already ask for the receiver, the delivery day and special requests (they are in the order note). Run <code>supabase/updates/20_gift_delivery.sql</code> to
+          also get the &ldquo;Gift deliveries&rdquo; list in Orders sorted by day, and to set how many days you need here. Until then the earliest day is 2 days after the order.
+        </p>
+      </div>
+    );
+  const save = async () => {
+    const n = Math.round(Number(days));
+    if (!Number.isFinite(n) || n < 0 || n > 30) return setState("error");
+    setState("saving");
+    const { error } = await supabase!.from("settings").update({ gift_lead_days: n }).eq("id", 1);
+    setState(error ? "error" : "saved");
+    if (!error) reload();
+  };
+  return (
+    <section className="rounded-2xl bg-white p-4 ring-1 ring-linen">
+      <h2 className="font-serif text-xl text-bark">🚚 Gift delivery days</h2>
+      <p className="text-xs text-moss/60">
+        At checkout, gift orders pick the day it should arrive. The earliest day they can pick is this many days after the order. Faster requests come to you on WhatsApp.
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <input className={`${inputCls} w-24`} inputMode="numeric" value={days} onChange={(e) => { setDays(e.target.value.replace(/[^\d]/g, "").slice(0, 2)); setState(""); }} />
+        <span className="text-sm text-moss">days to pack and send</span>
+        <Btn onClick={save} disabled={state === "saving"}>{state === "saving" ? "Saving…" : "Save"}</Btn>
+        {state === "saved" && <span className="text-sm text-mint">Saved ✓</span>}
+        {state === "error" && <span className="text-sm text-sale">Use a number from 0 to 30</span>}
+      </div>
+    </section>
   );
 }

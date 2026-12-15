@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { linkOrderVisit } from "@/lib/analytics";
-import { EXPRESS_KEY, checkCoupons, notifyOrder, placeOrder, useStore, type CouponPreview } from "@/lib/store";
+import { EXPRESS_KEY, checkCoupons, notifyOrder, placeOrder, saveGiftDelivery, useStore, type CouponPreview } from "@/lib/store";
 import type { CartItem } from "@/lib/types";
 import { cleanPhone, deliveryFor, money, orderWhatsappText } from "@/lib/format";
 import { FreeDeliveryBar, QtyStepper, useCartLines } from "@/components/CartDrawer";
@@ -19,6 +19,8 @@ import { OrderSlip, type SlipData } from "@/components/OrderSlip";
 import { KeepShopping } from "@/components/KeepShopping";
 import { GiftCartGroup, splitGiftLines } from "@/components/gift/GiftCartGroup";
 import { giftNotes } from "@/lib/gifts";
+import { GiftDeliveryForm } from "@/components/gift/GiftDeliveryForm";
+import { checkGiftDelivery, cleanGiftDelivery, emptyGiftDelivery, giftDeliveryNote, specialRequestLink, whenLabel, type GiftDelivery } from "@/lib/giftDelivery";
 
 const supabaseConnected = !!supabase;
 
@@ -52,7 +54,18 @@ export default function CheckoutPage() {
   const [busy, setBusy] = useState(false);
   const [remember, setRemember] = useState(false);
   const [err, setErr] = useState("");
-  const [done, setDone] = useState<{ order_no: string; link: string; email: string; method: PaymentMethod | null; total: number; slip: SlipData; bought: string[] } | null>(null);
+  const [done, setDone] = useState<{ order_no: string; link: string; email: string; method: PaymentMethod | null; total: number; slip: SlipData; bought: string[]; gift: GiftDelivery | null } | null>(null);
+  // Gift orders: who receives it, the day it should arrive, anything special (agreed on WhatsApp).
+  const hasGiftBox = !quick && lines.some((l) => l.gift);
+  const [giftTicked, setGiftTicked] = useState(false);
+  const isGift = hasGiftBox || giftTicked;
+  const [giftDel, setGiftDel] = useState<GiftDelivery>(emptyGiftDelivery);
+  // The name on the gift card is usually the receiver.
+  const cardTo = hasGiftBox ? Object.values(gifts).find((g) => lines.some((l) => l.gift === g.id) && g.to)?.to ?? "" : "";
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (cardTo) setGiftDel((g) => (g.receiver_name ? g : { ...g, receiver_name: cardTo }));
+  }, [cardTo]);
   const [code, setCode] = useState("");
   const [coupons, setCoupons] = useState<CouponPreview[]>([]);
   const [couponErr, setCouponErr] = useState("");
@@ -146,11 +159,16 @@ export default function CheckoutPage() {
     setErr("");
     if (cleanPhone(form.phone).length < 9) return setErr("Please enter a phone number we can reach you on.");
     if (emailOn && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) return setErr("Please enter your email so we can send your order confirmation.");
+    const gift = isGift ? cleanGiftDelivery(giftDel) : null;
+    if (gift) {
+      const problem = checkGiftDelivery(gift, settings);
+      if (problem) return setErr(problem);
+    }
     if (payBlock) return setErr(payBlock === "paused" ? "Online ordering is paused right now." : `${payBlock}.`);
     setBusy(true);
     // Gift boxes: what goes in each box, the wrapping and the card message, for the team packing it
     const giftNote = quick ? "" : giftNotes(cart, gifts, allProducts);
-    const notes = [form.notes.trim(), giftNote].filter(Boolean).join("\n\n");
+    const notes = [form.notes.trim(), gift ? giftDeliveryNote(gift) : "", giftNote].filter(Boolean).join("\n\n");
     const { data, error } = await placeOrder({
       ...form,
       notes,
@@ -195,6 +213,8 @@ export default function CheckoutPage() {
     localStorage.setItem("itsmenina:last-order", JSON.stringify({ order_no: data.order_no, phone: form.phone }));
     if (quick) sessionStorage.removeItem(EXPRESS_KEY);
     else clearCart();
+    // Gift details first, so the admin email and the order list have them.
+    if (gift) await saveGiftDelivery(data.order_no, form.phone, gift);
     // Email the admins the full order (and the customer a confirmation). WhatsApp is optional now.
     notifyOrder(data.order_no, form.phone);
     linkOrderVisit(data.order_no, form.phone);
@@ -216,7 +236,7 @@ export default function CheckoutPage() {
       payment_method: paymentsOn ? method : null,
       payment_status: paymentsOn && method === "bank" ? "checking" : "unpaid",
     };
-    setDone({ order_no: data.order_no, link, email: emailOn ? form.email.trim() : "", method: paymentsOn ? method : null, total: finalTotal, slip: orderSlip, bought: lines.map((l) => l.product.id) });
+    setDone({ order_no: data.order_no, link, email: emailOn ? form.email.trim() : "", method: paymentsOn ? method : null, total: finalTotal, slip: orderSlip, bought: lines.map((l) => l.product.id), gift });
     window.scrollTo({ top: 0 });
   };
 
@@ -231,6 +251,25 @@ export default function CheckoutPage() {
           Your order is placed. We&apos;ll contact you soon to confirm it
           {done.method === "bank" ? " once we check your payment slip" : done.method === "cod" ? `. You pay ${money(done.total, cur)} when your parcel arrives` : ""}.
         </p>
+        {done.gift && (
+          <div className="mt-6 rounded-2xl bg-[#fff3f6] p-5 text-left ring-1 ring-[#f6c1cf]">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#b8325a]">🎁 Gift delivery</p>
+            <p className="mt-1 text-sm text-bark">
+              <b>{whenLabel(done.gift, true)}</b>
+              {done.gift.to_receiver ? <> to <b>{done.gift.receiver_name}</b>{done.gift.surprise ? ". We'll keep it a surprise and call you if the rider needs help." : "."}</> : " to you."}
+            </p>
+            {done.gift.special && settings.whatsapp_number && (
+              <div className="mt-4 rounded-xl bg-white p-4 ring-2 ring-[#25d366]/60">
+                <p className="text-sm font-extrabold text-bark">One more step for your special request</p>
+                <p className="mt-1 text-xs text-moss/70">“{done.gift.special}”</p>
+                <p className="mt-1 text-xs text-moss/70">Send it to us on WhatsApp. We&apos;ll tell you if we can do it and any extra cost before we pack your gift.</p>
+                <a href={specialRequestLink(settings, done.gift, done.order_no)} target="_blank" rel="noreferrer" className="btn-wa mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold sm:w-auto">
+                  <WhatsAppIcon /> Send my request on WhatsApp
+                </a>
+              </div>
+            )}
+          </div>
+        )}
         {done.email && <p className="mt-2 text-sm text-moss/65">We&apos;re emailing a confirmation to <b className="text-bark">{done.email}</b>. If you don&apos;t see it in a few minutes, check your Spam or Promotions folder.</p>}
         <div className="mt-6 rounded-2xl bg-white/80 p-5 ring-1 ring-linen">
           <p className="text-sm font-semibold text-bark">Keep a copy of your order</p>
@@ -284,12 +323,22 @@ export default function CheckoutPage() {
               {emailOn && <input className={input} required type="email" autoComplete="email" inputMode="email" placeholder="Email (for your order confirmation)" value={form.email} onChange={set("email")} onBlur={contactDone} />}
             </div>
           </section>
+          {!hasGiftBox && !quick && (
+            <label className={`flex cursor-pointer items-center gap-3 rounded-xl p-4 ring-1 transition ${giftTicked ? "bg-[#fff3f6] ring-[#b8325a]" : "bg-white/70 ring-linen hover:ring-[#f6c1cf]"}`}>
+              <input type="checkbox" checked={giftTicked} onChange={(e) => setGiftTicked(e.target.checked)} className="h-5 w-5 accent-[#b8325a]" />
+              <span className="text-sm">
+                <b className="text-bark">🎁 This order is a gift</b>
+                <span className="block text-xs text-moss/60">Send it to someone on a special day, keep it a surprise, or ask for something special.</span>
+              </span>
+            </label>
+          )}
+          {isGift && <GiftDeliveryForm value={giftDel} onChange={setGiftDel} settings={settings} />}
           <section className="rounded-xl bg-white/70 p-5 ring-1 ring-linen sm:p-7">
-            <h2 className="font-serif text-2xl text-bark">Delivery address</h2>
+            <h2 className="font-serif text-2xl text-bark">{isGift && giftDel.to_receiver ? `${giftDel.receiver_name.trim() ? `${giftDel.receiver_name.trim().split(" ")[0]}'s` : "Their"} delivery address` : "Delivery address"}</h2>
             <div className="mt-4 grid gap-3">
               <textarea className={`${input} min-h-24`} required autoComplete="street-address" placeholder="House number, street, area" value={form.address} onChange={set("address")} />
               <input className={input} required autoComplete="address-level2" placeholder="City / town" value={form.city} onChange={set("city")} />
-              <textarea className={`${input} min-h-20`} placeholder="Anything we should know? (optional, e.g. gift note)" value={form.notes} onChange={set("notes")} />
+              <textarea className={`${input} min-h-20`} placeholder={isGift ? "Anything else we should know? (optional)" : "Anything we should know? (optional, e.g. gift note)"} value={form.notes} onChange={set("notes")} />
               <label className="flex items-start gap-2.5 pt-1 text-sm text-moss/80">
                 <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#1e2a44]" />
                 <span>Remember my details on this device <span className="block text-xs text-moss/55">Don&apos;t tick this on a shared phone or computer.</span></span>
