@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import nodemailer from "nodemailer";
 import type { Order, Settings } from "@/lib/types";
 import { statusMessage, type UpdateStatus } from "@/lib/orderMessages";
+import { noteWithoutDelivery, prettyDate, whenLabel } from "@/lib/giftDelivery";
 
 /**
  * Server-only helpers for order emails.
@@ -179,6 +180,37 @@ function itemsText(o: Order, cur: string) {
   ].join("\n");
 }
 
+/** The gift delivery box in order emails (20 SQL). */
+function giftHtml(o: Order, forAdmin: boolean) {
+  const g = o.gift_delivery;
+  if (!g) return "";
+  const rows = [
+    `<b>Arrive:</b> ${esc(whenLabel(g, true))}`,
+    g.to_receiver ? `<b>To:</b> ${esc(g.receiver_name)}${forAdmin ? ` · <a href="tel:${esc(g.receiver_phone)}">${esc(g.receiver_phone)}</a>` : ""}` : `<b>To:</b> ${forAdmin ? "the buyer" : "you"}`,
+    g.surprise ? (forAdmin ? `<b style="color:#b8325a">SURPRISE:</b> call the buyer, not the receiver` : `We'll keep it a surprise and call you if the rider needs help.`) : "",
+    g.directions ? `<b>Directions:</b> ${esc(g.directions)}` : "",
+    g.special ? `<b>Special request:</b> “${esc(g.special)}”<br><span style="color:#92400e;font-size:13px">${forAdmin ? "Agree it with the customer on WhatsApp (if possible, extra cost)." : "If you haven't yet, send it to us on WhatsApp so we can confirm it and any extra cost."}</span>` : "",
+  ].filter(Boolean);
+  return `<div style="margin:16px 0 0;padding:12px 14px;background:#fff3f6;border:1px solid #f6c1cf;border-radius:12px;font-size:14px;line-height:1.6">
+<div style="font-size:11px;font-weight:bold;letter-spacing:.12em;text-transform:uppercase;color:#b8325a">🎁 Gift delivery</div>
+${rows.join("<br>")}
+</div>`;
+}
+
+function giftText(o: Order) {
+  const g = o.gift_delivery;
+  if (!g) return [];
+  return [
+    `GIFT DELIVERY`,
+    `Arrive: ${whenLabel(g, true)}`,
+    g.to_receiver ? `To: ${g.receiver_name} (${g.receiver_phone})` : `To: the buyer`,
+    ...(g.surprise ? [`Surprise: call the buyer, not the receiver`] : []),
+    ...(g.directions ? [`Directions: ${g.directions}`] : []),
+    ...(g.special ? [`Special request: ${g.special}`] : []),
+    ``,
+  ];
+}
+
 /** The email admins get for each new order. */
 export function adminOrderEmail(o: Order, s: Partial<Settings>, site: string) {
   const cur = s.currency ?? "Rs.";
@@ -186,10 +218,13 @@ export function adminOrderEmail(o: Order, s: Partial<Settings>, site: string) {
   const wa = `https://wa.me/${waNumber(o.phone)}?text=${encodeURIComponent(`Hi ${o.customer_name}! This is ${s.store_name ?? "itsmenina"} about your order ${o.order_no}.`)}`;
   const btn = (href: string, label: string, bg: string) =>
     `<a href="${esc(href)}" style="display:inline-block;margin:4px 6px 4px 0;padding:10px 16px;border-radius:999px;background:${bg};color:#fff;text-decoration:none;font-weight:bold;font-size:14px">${label}</a>`;
-  const subject = `🛍️ New order ${o.order_no} · ${money(o.total, cur)} · ${o.customer_name}`;
+  const g = o.gift_delivery;
+  const subject = `${g ? `🎁 Gift · ${g.date ? `deliver ${prettyDate(g.date)}` : "ASAP"}${g.special ? " · special request" : ""}` : "🛍️ New order"} ${o.order_no} · ${money(o.total, cur)} · ${o.customer_name}`;
+  const notes = g ? noteWithoutDelivery(o.notes) : o.notes;
   const html = wrap(
     `New order ${esc(o.order_no)}`,
     `<p style="margin:0;color:#6b6656">${esc(new Date(o.created_at).toLocaleString("en-GB", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" }))} · ${count} item${count === 1 ? "" : "s"} · <b>${esc(payLabel(o))}</b></p>
+${giftHtml(o, true)}
 ${itemsTable(o, cur)}
 <h2 style="font-size:16px;margin:22px 0 6px;color:#1e2a44">Customer</h2>
 <p style="margin:0;line-height:1.6;font-size:14px">
@@ -198,7 +233,7 @@ ${itemsTable(o, cur)}
 ${o.email ? `✉️ <a href="mailto:${esc(o.email)}">${esc(o.email)}</a><br>` : ""}
 📍 ${esc(addr(o))}
 </p>
-${o.notes ? `<p style="margin:12px 0 0;padding:10px 12px;background:#fbf7ee;border-radius:10px;font-size:14px">Note from customer: “${esc(o.notes)}”</p>` : ""}
+${notes ? `<p style="margin:12px 0 0;padding:10px 12px;background:#fbf7ee;border-radius:10px;font-size:14px;white-space:pre-line">Note from customer: “${esc(notes)}”</p>` : ""}
 <h2 style="font-size:16px;margin:22px 0 6px;color:#1e2a44">Payment</h2>
 <p style="margin:0;font-size:14px">${esc(payLabel(o))}${o.payment_method === "bank" ? " · check the slip in the admin dashboard and that the money reached the account before confirming." : ` · collect ${esc(money(o.total, cur))} on delivery.`}</p>
 <div style="margin-top:20px">
@@ -212,6 +247,7 @@ ${o.email ? btn(`mailto:${o.email}?subject=${encodeURIComponent(`Your order ${o.
     `New order ${o.order_no}`,
     `${count} item(s) · ${payLabel(o)}`,
     ``,
+    ...giftText(o),
     itemsText(o, cur),
     ``,
     `CUSTOMER`,
@@ -219,7 +255,7 @@ ${o.email ? btn(`mailto:${o.email}?subject=${encodeURIComponent(`Your order ${o.
     `Phone: ${o.phone}`,
     ...(o.email ? [`Email: ${o.email}`] : []),
     `Address: ${addr(o)}`,
-    ...(o.notes ? [`Note: ${o.notes}`] : []),
+    ...(notes ? [`Note: ${notes}`] : []),
     ``,
     `Admin: ${site}/admin`,
     `WhatsApp customer: ${wa}`,
@@ -243,6 +279,7 @@ export function customerOrderEmail(o: Order, s: Partial<Settings>, site: string)
 ${itemsTable(o, cur)}
 <p style="font-size:14px;margin:18px 0 0">${pay}</p>
 <p style="font-size:14px;margin:12px 0 0"><b>Delivering to:</b> ${esc(addr(o))}</p>
+${giftHtml(o, false)}
 <p style="font-size:14px;margin:18px 0 0">Track your order anytime: <a href="${esc(site)}/track-order">${esc(site.replace(/^https?:\/\//, ""))}/track-order</a> (order number + your phone number).</p>
 ${wa ? `<p style="font-size:14px;margin:12px 0 0">Questions? Just reply to this email${wa ? `, or <a href="${esc(wa)}">chat with us on WhatsApp</a>` : ""}.</p>` : ""}`,
     `${esc(store)} · You get this email because you placed an order on our website.`,
@@ -255,6 +292,7 @@ ${wa ? `<p style="font-size:14px;margin:12px 0 0">Questions? Just reply to this 
     ``,
     o.payment_method === "bank" ? `Paid by bank deposit. We'll check your slip.` : `Cash on delivery: ${money(o.total, cur)}`,
     `Delivering to: ${addr(o)}`,
+    ...(o.gift_delivery ? [``, ...giftText(o).slice(0, -1)] : []),
     ``,
     `Track your order: ${site}/track-order`,
     ...(wa ? [`WhatsApp us: ${wa}`] : []),

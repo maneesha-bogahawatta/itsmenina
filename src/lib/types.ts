@@ -1,3 +1,5 @@
+import type { GiftDelivery } from "./giftDelivery";
+
 export type Audience = "girls" | "boys" | "kids" | "everyone";
 
 export type Settings = {
@@ -38,6 +40,8 @@ export type Settings = {
   order_alerts?: boolean;
   /** Email customers when an admin changes the order status (16 SQL). */
   status_emails?: boolean;
+  /** Days needed to pack a gift before it can be delivered (20 SQL). */
+  gift_lead_days?: number | null;
 };
 
 export type Banner = {
@@ -100,6 +104,8 @@ export type Order = {
   /** The customer's confirmation email: when it went out, or why it failed (16 SQL). */
   customer_emailed_at?: string | null;
   customer_email_error?: string | null;
+  /** Gift delivery details: receiver, day, special request (20 SQL). */
+  gift_delivery?: GiftDelivery | null;
   created_at: string;
   updated_at: string;
 };

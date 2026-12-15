@@ -10,6 +10,58 @@ import type { Order, OrderStatus, PaymentStatus } from "@/lib/types";
 import { SLIP_BUCKET } from "@/lib/store";
 import type { AdminData } from "./page";
 import { Btn, Card, downloadCsv, inputCls, timeAgo } from "./ui";
+import { areaLabel, daysUntil, noteWithoutDelivery, prettyDate, whenLabel, type GiftDelivery } from "@/lib/giftDelivery";
+import { cleanPhone } from "@/lib/format";
+
+/** "Today", "Tomorrow", "in 3 days", "2 days late". */
+function dueText(d: string | null) {
+  const n = daysUntil(d);
+  if (n == null) return "As soon as ready";
+  if (n === 0) return "Today";
+  if (n === 1) return "Tomorrow";
+  return n > 0 ? `in ${n} days` : `${-n} day${n === -1 ? "" : "s"} ago`;
+}
+
+function GiftBadge({ g, status }: { g: GiftDelivery; status: OrderStatus }) {
+  const n = daysUntil(g.date);
+  const open = status !== "delivered" && status !== "cancelled";
+  const urgent = open && n != null && n <= 1;
+  return (
+    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${urgent ? "bg-[#b8325a] text-white" : "bg-[#fff3f6] text-[#b8325a] ring-1 ring-[#f6c1cf]"}`}>
+      🎁 {g.date ? `Deliver ${prettyDate(g.date)}${open ? ` · ${dueText(g.date)}` : ""}` : g.area === "outside" ? "Gift · courier" : "Gift · ASAP"}
+      {g.special ? " · ✨ Special" : ""}
+    </span>
+  );
+}
+
+function GiftDetails({ o, g, store }: { o: Order; g: GiftDelivery; store: string }) {
+  const d = cleanPhone(o.phone);
+  const num = d.length === 10 && d.startsWith("0") ? `94${d.slice(1)}` : d.length === 9 ? `94${d}` : d;
+  const waBuyer = `https://wa.me/${num}?text=${encodeURIComponent(`Hi ${o.customer_name}! This is ${store} about the special request on your gift order ${o.order_no}.`)}`;
+  return (
+    <div className="rounded-xl bg-[#fff3f6] p-3 ring-1 ring-[#f6c1cf]">
+      <p className="text-xs font-extrabold uppercase tracking-wider text-[#b8325a]">🎁 Gift delivery</p>
+      <p className="mt-1 font-semibold text-bark">{whenLabel(g, true)} <span className="font-normal text-moss/60">({dueText(g.date)})</span></p>
+      {g.area && <p className="text-xs font-semibold text-moss/70">📍 {areaLabel(g.area)}</p>}
+      {g.to_receiver ? (
+        <p className="mt-1 text-moss">
+          To <b className="text-bark">{g.receiver_name}</b> · <a className="underline" href={`tel:${g.receiver_phone}`}>{g.receiver_phone}</a>
+        </p>
+      ) : (
+        <p className="mt-1 text-moss">Deliver to the buyer (they give it themselves)</p>
+      )}
+      {g.surprise && <p className="mt-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-[#b8325a]">🤫 Surprise: rider calls the buyer ({o.phone}), not the receiver</p>}
+      {g.directions && <p className="mt-1.5 text-xs text-moss/80">📍 {g.directions}</p>}
+      {g.special && (
+        <div className="mt-2 rounded-lg bg-white p-2.5 ring-1 ring-[#fcd34d]">
+          <p className="text-xs font-bold text-[#92400e]">✨ Special request: agree it on WhatsApp</p>
+          <p className="mt-0.5 text-sm text-bark">“{g.special}”</p>
+          <a href={waBuyer} target="_blank" rel="noreferrer" className="mt-1.5 inline-block text-xs font-bold text-[#1d9b50] underline">WhatsApp the buyer about it ↗</a>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export const STATUSES: { key: OrderStatus; label: string; cls: string }[] = [
   { key: "new", label: "New", cls: "bg-[#f1e3bd] text-[#7a5d1d]" },
@@ -75,6 +127,8 @@ export function OrdersTab({
   const [open, setOpen] = useState<string | null>(null);
   const [view, setView] = useState<"orders" | "taps">("orders");
   const [slipsOnly, setSlipsOnly] = useState(false);
+  const [giftsOnly, setGiftsOnly] = useState(false);
+  const openGifts = data.orders.filter((o) => o.gift_delivery && o.status !== "delivered" && o.status !== "cancelled");
   // Status emails to customers, per order, for the step just set.
   const [mail, setMail] = useState<Record<string, EmailState>>({});
   const setMailFor = (id: string, st: EmailState) => setMail((m) => ({ ...m, [id]: st }));
@@ -85,8 +139,11 @@ export function OrdersTab({
     (o) =>
       (!filter || o.status === filter) &&
       (!slipsOnly || o.payment_status === "checking") &&
-      (!q || [o.order_no, o.customer_name, o.phone, o.city].join(" ").toLowerCase().includes(q.toLowerCase())),
+      (!giftsOnly || (!!o.gift_delivery && (filter ? true : o.status !== "delivered" && o.status !== "cancelled"))) &&
+      (!q || [o.order_no, o.customer_name, o.phone, o.city, o.gift_delivery?.receiver_name ?? ""].join(" ").toLowerCase().includes(q.toLowerCase())),
   );
+  // Gift deliveries: the soonest day first ("as soon as ready" ones go first, they are due now).
+  if (giftsOnly) list.sort((a, b) => (a.gift_delivery?.date ?? "0").localeCompare(b.gift_delivery?.date ?? "0"));
 
   const seq = useRef(0);
   const flash = (text: string, error = false, ms = 1300) => {
@@ -154,6 +211,12 @@ export function OrdersTab({
         total: o.total,
         payment: o.payment_method === "bank" ? "Bank deposit" : o.payment_method === "cod" ? "Cash on delivery" : "",
         payment_status: o.payment_status ? PAY_STATUS[o.payment_status].label : "",
+        gift_area: areaLabel(o.gift_delivery?.area),
+        gift_deliver_on: o.gift_delivery ? (o.gift_delivery.date ?? "ASAP") : "",
+        gift_time: o.gift_delivery?.time && o.gift_delivery.time !== "any" ? o.gift_delivery.time : "",
+        gift_receiver: o.gift_delivery?.to_receiver ? `${o.gift_delivery.receiver_name} ${o.gift_delivery.receiver_phone}` : "",
+        gift_surprise: o.gift_delivery?.surprise ? "yes" : "",
+        gift_special: o.gift_delivery?.special ?? "",
         notes: o.notes,
       })),
     );
@@ -174,6 +237,11 @@ export function OrdersTab({
               {toCheck > 0 || slipsOnly ? (
                 <button onClick={() => setSlipsOnly(!slipsOnly)} className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold ${slipsOnly ? "bg-[#92400e] text-white" : "bg-[#fef3c7] text-[#92400e] ring-1 ring-[#fcd34d]"}`}>
                   🏦 Slips to check ({toCheck})
+                </button>
+              ) : null}
+              {openGifts.length > 0 || giftsOnly ? (
+                <button onClick={() => setGiftsOnly(!giftsOnly)} className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold ${giftsOnly ? "bg-[#b8325a] text-white" : "bg-[#fff3f6] text-[#b8325a] ring-1 ring-[#f6c1cf]"}`}>
+                  🎁 Gift deliveries ({openGifts.length})
                 </button>
               ) : null}
               <Chip active={!filter} onClick={() => setFilter("")}>All</Chip>
@@ -212,6 +280,7 @@ export function OrdersTab({
                             {o.payment_method === "bank" ? `🏦 Bank · ${PAY_STATUS[o.payment_status ?? "checking"].label}` : `💵 COD${o.payment_status === "paid" ? " · Paid" : ""}`}
                           </span>
                         )}
+                        {o.gift_delivery && <GiftBadge g={o.gift_delivery} status={o.status} />}
                         <span className="text-xs text-moss/50">{timeAgo(o.created_at)}</span>
                       </div>
                       <p className="truncate text-sm text-moss/80">{o.customer_name} · {o.city} · {o.items.reduce((s, i) => s + i.qty, 0)} items</p>
@@ -247,7 +316,10 @@ export function OrdersTab({
                             {o.email && <a className="ml-3 underline" href={`mailto:${o.email}`}>{o.email}</a>}
                           </p>
                           <p className="whitespace-pre-line text-moss/80">{[o.address, o.city].filter(Boolean).join(", ")}</p>
-                          {o.notes && <p className="rounded-xl bg-cream p-2.5 text-moss">“{o.notes}”</p>}
+                          {o.gift_delivery && <GiftDetails o={o} g={o.gift_delivery} store={data.settings?.store_name ?? "itsmenina"} />}
+                          {(o.gift_delivery ? noteWithoutDelivery(o.notes) : o.notes) && (
+                            <p className="whitespace-pre-line rounded-xl bg-cream p-2.5 text-moss">“{o.gift_delivery ? noteWithoutDelivery(o.notes) : o.notes}”</p>
+                          )}
                           <OrderContact order={o} settings={data.settings} onEmail={(email) => patchOrder(o.id, { email })} />
                           <ConfirmationStatus order={o} onChange={(p) => patchOrder(o.id, p)} />
                           {o.payment_method && (
