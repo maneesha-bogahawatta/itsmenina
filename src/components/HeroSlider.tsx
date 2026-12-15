@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { money } from "@/lib/format";
-import { useStore } from "@/lib/store";
-import type { Product } from "@/lib/types";
+import { mixSections, useStore } from "@/lib/store";
 import { ProductImage } from "./ProductImage";
 
 const THEMES = [
@@ -14,9 +13,11 @@ const THEMES = [
   { bg: "bg-[#eef3ee]", blob1: "bg-white/70", blob2: "bg-mint/15", sticker: "bg-gold text-white", accent: "text-olive" },
 ];
 const STICKERS = ["New season", "Just arrived", "On offer", "Best sellers"];
+/** How often the three products in the banner change (ms). */
+const PICKS_EVERY = 4500;
 
 export function HeroSlider() {
-  const { banners, settings, products } = useStore();
+  const { banners, settings, products, categories } = useStore();
   const slides = banners.length
     ? banners
     : [{ id: "hero", title: settings.hero_title, subtitle: settings.hero_subtitle, image_url: settings.hero_image_url, link_url: "/shop", button_text: "Shop now", sort_order: 0, active: true }];
@@ -25,6 +26,20 @@ export function HeroSlider() {
   const touch = useRef<number | null>(null);
   const n = slides.length;
   const idx = n ? i % n : 0;
+  // The three products in the banner: a mix of every section, changing every few seconds
+  const [step, setStep] = useState(0);
+  const [lead, setLead] = useState(0);
+  useEffect(() => {
+    // a different section leads on each visit (set after load so the server and browser render the same first frame)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLead(Math.floor(Math.random() * 1000));
+  }, []);
+  const mixed = useMemo(() => {
+    const inStock = products.filter((p) => p.in_stock !== false);
+    const withPhoto = inStock.filter((p) => p.images[0]);
+    return mixSections(categories, withPhoto.length >= 3 ? withPhoto : inStock.length >= 3 ? inStock : products, lead);
+  }, [products, categories, lead]);
+  const canCycle = mixed.length > 3;
 
   useEffect(() => {
     if (n < 2 || paused) return;
@@ -32,15 +47,16 @@ export function HeroSlider() {
     return () => clearInterval(t);
   }, [n, paused]);
 
-  const pools: Product[][] = [
-    products.filter((p) => p.featured || p.best_seller),
-    products.filter((p) => p.is_new),
-    products.filter((p) => p.compare_at_price && p.compare_at_price > p.price),
-  ].map((l) => (l.length >= 3 ? l : products));
+  useEffect(() => {
+    if (!canCycle || paused) return;
+    const t = setInterval(() => setStep((x) => x + 1), PICKS_EVERY);
+    return () => clearInterval(t);
+  }, [canCycle, paused]);
 
   const s = slides[idx];
-  const theme = THEMES[idx % THEMES.length];
-  const collage = pools[idx % pools.length].slice(0, 3);
+  // with one banner, the background colour changes along with the products so the banner feels alive
+  const theme = THEMES[(n > 1 ? idx : step) % THEMES.length];
+  const collage = mixed.length ? [0, 1, 2].map((k) => mixed[(step * 3 + k) % mixed.length]).filter((p, k, a) => a.indexOf(p) === k) : [];
   const cur = settings.currency ?? "Rs.";
 
   return (
@@ -87,7 +103,8 @@ export function HeroSlider() {
               <img src={s.image_url} alt="" className="h-full w-full object-cover" />
             </div>
           ) : (
-            collage.map((p, k) => {
+            <div key={step} className="fade-up absolute inset-0">
+            {collage.map((p, k) => {
               const pos = [
                 "left-0 top-5 w-[31%] z-10 [--r:-4deg]",
                 "left-1/2 top-0 w-[34%] -translate-x-1/2 z-30 [--r:0deg]",
@@ -103,7 +120,8 @@ export function HeroSlider() {
                   </span>
                 </Link>
               );
-            })
+            })}
+            </div>
           )}
         </div>
       </div>

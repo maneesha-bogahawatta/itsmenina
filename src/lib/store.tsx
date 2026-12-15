@@ -198,6 +198,38 @@ export function inDepartment(categories: Category[], product: Product, dept: str
   return !!cat && (cat.audience === dept || cat.audience === "everyone");
 }
 
+/** The top-level category (section) a product belongs to, e.g. Clothing, Jewellery, Chocolates. */
+export function topSectionId(categories: Category[], product: Product): string {
+  let cat = categories.find((c) => c.id === product.category_id);
+  for (let guard = 0; cat?.parent_id && guard < 10; guard++) {
+    const parent = categories.find((c) => c.id === cat!.parent_id);
+    if (!parent) break;
+    cat = parent;
+  }
+  return cat?.id ?? "other";
+}
+
+/**
+ * A mix of every section: takes one item from each top-level category in turn (round robin), so a row never fills up
+ * with a single section. Items keep their own order inside each section. `start` rotates which section leads.
+ */
+export function mixSections(categories: Category[], products: Product[], start = 0): Product[] {
+  const groups = new Map<string, Product[]>();
+  for (const p of products) {
+    const key = topSectionId(categories, p);
+    const list = groups.get(key);
+    if (list) list.push(p);
+    else groups.set(key, [p]);
+  }
+  const lists = [...groups.values()];
+  if (lists.length < 2) return products;
+  const shift = ((start % lists.length) + lists.length) % lists.length;
+  const ordered = [...lists.slice(shift), ...lists.slice(0, shift)];
+  const out: Product[] = [];
+  for (let row = 0; out.length < products.length; row++) for (const l of ordered) if (row < l.length) out.push(l[row]);
+  return out;
+}
+
 /* ---------- Favourites & recently viewed (saved in the visitor's browser) ---------- */
 function useLocalList(key: string, event: string) {
   const [list, setList] = useState<string[]>([]);

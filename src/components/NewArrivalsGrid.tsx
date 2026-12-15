@@ -1,21 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { DEPARTMENTS, inDepartment, useStore } from "@/lib/store";
+import { useEffect, useMemo, useState } from "react";
+import { DEPARTMENTS, inDepartment, mixSections, useStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
 import { ProductGrid, ProductGridSkeleton } from "./ProductCard";
 
 /**
  * Home page product grid that sits straight under the banner, so shoppers see real items in the first screen.
- * Opens on Women (our main range); Men / Kids tabs appear only when those departments have new items.
+ * Opens on "All": a mix of every section (one item from each section in turn), so it never fills up with one kind of item.
+ * Women / Men / Kids tabs appear only when there is more than one department with new items; they are mixed the same way.
  */
 export function NewArrivalsGrid({ products, limit = 8 }: { products: Product[]; limit?: number }) {
   const { categories, loading } = useStore();
-  const tabs = DEPARTMENTS.filter((d) => products.some((p) => inDepartment(categories, p, d.key)));
-  const [picked, setPicked] = useState<string | null>(null);
-  const tab = picked ?? tabs[0]?.key ?? "";
-  const list = tab ? products.filter((p) => inDepartment(categories, p, tab)) : products;
+  const depts = DEPARTMENTS.filter((d) => products.some((p) => inDepartment(categories, p, d.key)));
+  const tabs = depts.length > 1 ? [{ key: "", label: "All" }, ...depts] : [];
+  const [picked, setPicked] = useState("");
+  const tab = tabs.some((t) => t.key === picked) ? picked : "";
+  // a different section leads on each visit (set after load so the server and browser render the same first frame)
+  const [lead, setLead] = useState(0);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLead(Math.floor(Math.random() * 1000));
+  }, []);
+  const list = useMemo(
+    () => mixSections(categories, tab ? products.filter((p) => inDepartment(categories, p, tab)) : products, lead),
+    [categories, products, tab, lead],
+  );
   const viewAll = tab ? `/new-arrivals?for=${tab}` : "/new-arrivals";
 
   return (
