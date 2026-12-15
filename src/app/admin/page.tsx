@@ -55,6 +55,8 @@ export type AdminData = {
   couponsReady: boolean;
   sizeGuideReady: boolean;
   colorImagesReady: boolean;
+  /** Gift labels and tags on products (19 SQL). */
+  labelsReady: boolean;
   customers: Profile[];
   customersReady: boolean;
   admins: AdminRow[];
@@ -105,12 +107,12 @@ export default function AdminPage() {
 
 function Dashboard({ email }: { email: string }) {
   const [tab, setTab] = useState<TabKey>("home");
-  const [data, setData] = useState<AdminData>({ products: [], categories: [], leads: [], clicks: [], orders: [], banners: [], pages: [], coupons: [], couponsReady: true, sizeGuideReady: true, colorImagesReady: true, customers: [], customersReady: true, admins: [], adminsManageReady: true, settings: null, suggestions: [], suggestionsReady: true });
+  const [data, setData] = useState<AdminData>({ products: [], categories: [], leads: [], clicks: [], orders: [], banners: [], pages: [], coupons: [], couponsReady: true, sizeGuideReady: true, colorImagesReady: true, labelsReady: true, customers: [], customersReady: true, admins: [], adminsManageReady: true, settings: null, suggestions: [], suggestionsReady: true });
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     const sb = supabase!;
-    const [p, c, l, o, s, ord, b, pg, cp, sg, ci, cu, ad, sugg] = await Promise.all([
+    const [p, c, l, o, s, ord, b, pg, cp, sg, ci, cu, ad, sugg, lb] = await Promise.all([
       sb.from("products").select("*").order("sort_order").order("created_at", { ascending: false }),
       sb.from("categories").select("*").order("sort_order"),
       sb.from("leads").select("*").order("created_at", { ascending: false }).limit(1000),
@@ -125,6 +127,7 @@ function Dashboard({ email }: { email: string }) {
       sb.from("profiles").select("*").order("created_at", { ascending: false }).limit(5000),
       sb.from("admins").select("*"),
       sb.from("suggestions").select("*").order("created_at", { ascending: false }).limit(500),
+      sb.from("products").select("tags").limit(1),
     ]);
     setData({
       products: ((p.data ?? []) as Product[]).map(normaliseProduct),
@@ -145,6 +148,7 @@ function Dashboard({ email }: { email: string }) {
       couponsReady: !cp.error,
       sizeGuideReady: !sg.error,
       colorImagesReady: !ci.error,
+      labelsReady: !lb.error,
       customers: (cu.data ?? []) as Profile[],
       customersReady: !cu.error,
       admins: ((ad.data ?? []) as AdminRow[]).sort((x, y) => (x.added_at ?? "").localeCompare(y.added_at ?? "")),

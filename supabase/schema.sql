@@ -1502,3 +1502,22 @@ update public.settings set popup_text = 'Create a free account and get 10% off y
 where id = 1 and popup_text = 'Sign up and get 10% off your first order.';
 
 notify pgrst, 'reload schema';
+
+-- ---------- Gift labels and tags (19_gift_labels_and_tags.sql) ----------
+alter table public.products add column if not exists gift_for  text[] not null default '{}';
+alter table public.products add column if not exists occasions text[] not null default '{}';
+alter table public.products add column if not exists tags      text[] not null default '{}';
+
+alter table public.products drop constraint if exists products_gift_for_check;
+alter table public.products add constraint products_gift_for_check
+  check (gift_for <@ array['her','him','kid','anyone']::text[]);
+
+alter table public.products drop constraint if exists products_occasions_check;
+alter table public.products add constraint products_occasions_check
+  check (occasions <@ array['birthday','anniversary','thanks','congrats','just-because']::text[]);
+
+alter table public.products drop constraint if exists products_tags_check;
+alter table public.products add constraint products_tags_check
+  check (cardinality(tags) <= 30);
+
+notify pgrst, 'reload schema';

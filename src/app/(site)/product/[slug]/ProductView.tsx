@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { logOrderClick, useFavourites, useRecentlyViewed, useStore } from "@/lib/store";
 import { money, whatsappLink } from "@/lib/format";
+import { relatedScore } from "@/lib/labels";
 import { ProductImage } from "@/components/ProductImage";
 import { Badges, Heart } from "@/components/ProductCard";
 import { BagIcon, CashIcon, ChatIcon, SwapIcon, TruckIcon, WhatsAppIcon } from "@/components/Icons";
@@ -45,13 +46,15 @@ export function ProductView() {
     if (product.colors.length === 1) setColor(product.colors[0]);
   }, [product, settings.store_name, push]);
 
+  // "You may also like": same category first, then pieces sharing tags or made for the same person
   const related = useMemo(() => {
     if (!product) return [];
-    const cat = categories.find((c) => c.id === product.category_id);
-    const siblings = new Set(categories.filter((c) => c.id === product.category_id || (cat?.parent_id && c.parent_id === cat.parent_id) || c.id === cat?.parent_id).map((c) => c.id));
-    const same = products.filter((p) => p.id !== product.id && p.category_id && siblings.has(p.category_id));
-    const more = products.filter((p) => p.id !== product.id && !same.includes(p) && categories.find((c) => c.id === p.category_id)?.audience === cat?.audience);
-    return [...same, ...more].slice(0, 10);
+    return products
+      .map((p, i) => ({ p, i, s: relatedScore(categories, product, p) }))
+      .filter((x) => x.s > 0)
+      .sort((a, b) => b.s - a.s || a.i - b.i)
+      .slice(0, 10)
+      .map((x) => x.p);
   }, [product, products, categories]);
 
   if (loading) return <div className="mx-auto grid max-w-[1320px] animate-pulse gap-8 px-4 py-10 md:grid-cols-2"><div className="aspect-[4/5] rounded-2xl bg-linen" /><div className="space-y-4"><div className="h-10 w-2/3 rounded bg-linen" /><div className="h-6 w-1/4 rounded bg-linen" /></div></div>;

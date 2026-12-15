@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { supabase, IMAGE_BUCKET } from "@/lib/supabase";
 import { money, slugify } from "@/lib/format";
-import { isPackagingCategory } from "@/lib/gifts";
+import { GIFT_FOR, OCCASIONS, isPackagingCategory } from "@/lib/gifts";
+import { autoGiftFor, autoOccasions, cleanTags } from "@/lib/labels";
 import { chartImage } from "@/lib/sizeCharts";
 import { cleanColorImages } from "@/lib/colorImages";
 import { ProductImage } from "@/components/ProductImage";
@@ -50,6 +51,9 @@ const empty = (categoryId: string | null): Draft => ({
   sort_order: 0,
   size_guide: null,
   color_images: {},
+  gift_for: [],
+  occasions: [],
+  tags: [],
 });
 
 export function ProductsTab({ data, reload }: { data: AdminData; reload: () => Promise<void> }) {
@@ -61,7 +65,7 @@ export function ProductsTab({ data, reload }: { data: AdminData; reload: () => P
   // Gift box options (boxes, wrapping, packing charge) are managed in the Gift boxes tab
   const giftCats = new Set(data.categories.filter(isPackagingCategory).map((c) => c.id));
   const list = data.products.filter(
-    (p) => !(p.category_id && giftCats.has(p.category_id)) && (!filter || p.category_id === filter) && (!q || p.name.toLowerCase().includes(q.toLowerCase())),
+    (p) => !(p.category_id && giftCats.has(p.category_id)) && (!filter || p.category_id === filter) && (!q || p.name.toLowerCase().includes(q.toLowerCase()) || (p.tags ?? []).some((t) => t.includes(q.toLowerCase().replace(/#/g, "")))),
   );
 
   const open = (p?: Product) =>
@@ -80,6 +84,9 @@ export function ProductsTab({ data, reload }: { data: AdminData; reload: () => P
             stock_qty: p.stock_qty == null ? "" : String(p.stock_qty),
             size_guide: p.size_guide ?? null,
             color_images: p.color_images ?? {},
+            gift_for: p.gift_for ?? [],
+            occasions: p.occasions ?? [],
+            tags: p.tags ?? [],
           }
         : empty(filter || null),
     );
@@ -122,6 +129,7 @@ export function ProductsTab({ data, reload }: { data: AdminData; reload: () => P
                 {p.best_seller && <span className="rounded-full bg-[#f1e3bd] px-2 py-0.5">★ Best seller</span>}
                 {p.stock_qty != null && <span className="rounded-full bg-paper px-2 py-0.5">{p.stock_qty} left</span>}
                 {p.collab_brand && <span className="rounded-full bg-[#e4e4cf] px-2 py-0.5">× {p.collab_brand}</span>}
+                {(p.tags ?? []).slice(0, 4).map((t) => <span key={t} className="rounded-full bg-[#fdecef] px-2 py-0.5 text-[#b8325a]">#{t}</span>)}
               </div>
             </button>
             <div className="hidden flex-col gap-2 sm:flex">
@@ -214,6 +222,7 @@ function ProductForm({ draft, data, onClose, onSaved }: { draft: Draft; data: Ad
       updated_at: new Date().toISOString(),
       ...(data.sizeGuideReady ? { size_guide: d.size_guide || null } : {}),
       ...(data.colorImagesReady ? { color_images: cleanColorImages(d.color_images, split(d.colorsText), d.images) } : {}),
+      ...(data.labelsReady ? { gift_for: d.gift_for ?? [], occasions: d.occasions ?? [], tags: cleanTags(d.tags ?? []) } : {}),
     };
     const res = d.id
       ? await supabase!.from("products").update(row).eq("id", d.id)
@@ -292,6 +301,8 @@ function ProductForm({ draft, data, onClose, onSaved }: { draft: Draft; data: Ad
           onUpload={upload}
           uploading={uploading > 0}
         />
+
+        <GiftLabels data={data} draft={d} onChange={(patch) => setD((x) => ({ ...x, ...patch }))} />
 
         <SizeGuidePicker data={data} value={d.size_guide ?? null} onChange={(v) => set("size_guide", v)} />
 
@@ -413,6 +424,108 @@ function ColorPhotos({ ready, colors, images, value, onChange, onUpload, uploadi
           })}
         </>
       )}
+    </div>
+  );
+}
+
+/** "Good gift for", occasions and tags: what lets one product show up in many searches and gift collections. */
+function GiftLabels({ data, draft, onChange }: { data: AdminData; draft: Draft; onChange: (patch: Partial<Draft>) => void }) {
+  const [tagText, setTagText] = useState("");
+  if (!data.labelsReady)
+    return (
+      <p className="rounded-2xl bg-white p-4 text-xs text-moss/70 ring-1 ring-linen">
+        <b className="text-moss">Gift labels and tags:</b> run <code>supabase/updates/19_gift_labels_and_tags.sql</code> in Supabase → SQL Editor to turn this on. Until then, search works out who a product suits from its category.
+      </p>
+    );
+  const ref = { category_id: draft.category_id, name: draft.name };
+  const autoFor = autoGiftFor(data.categories, ref);
+  const autoOcc = autoOccasions(data.categories, ref);
+  const ownFor = draft.gift_for ?? [];
+  const ownOcc = draft.occasions ?? [];
+  const forNow: string[] = ownFor.length ? ownFor : autoFor;
+  const occNow: string[] = ownOcc.length ? ownOcc : autoOcc;
+  const tags = draft.tags ?? [];
+  const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const used = [...new Set(data.products.flatMap((p) => p.tags ?? []))].filter((t) => !tags.includes(t)).sort();
+  const addTags = (text: string) => {
+    const next = cleanTags([...tags, ...text.split(",")]);
+    onChange({ tags: next });
+    setTagText("");
+  };
+  const chip = (on: boolean, auto: boolean) =>
+    `rounded-full px-3 py-1.5 text-sm transition active:scale-95 ${on ? (auto ? "bg-[#f6c1cf]/60 text-bark ring-1 ring-[#f6c1cf]" : "bg-[#b8325a] text-white") : "bg-white text-moss ring-1 ring-linen hover:ring-[#f6c1cf]"}`;
+
+  return (
+    <div className="space-y-4 rounded-2xl bg-white p-4 ring-1 ring-linen">
+      <div>
+        <p className="text-sm font-semibold text-moss">
+          Good gift for{" "}
+          {ownFor.length ? (
+            <button type="button" onClick={() => onChange({ gift_for: [] })} className="ml-1 text-xs font-normal text-gold underline">use automatic</button>
+          ) : (
+            <span className="font-normal text-moss/50">automatic from the category, tap to change</span>
+          )}
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {GIFT_FOR.map((f) => (
+            <button key={f.key} type="button" aria-pressed={forNow.includes(f.key)} onClick={() => onChange({ gift_for: toggle(forNow, f.key) })} className={chip(forNow.includes(f.key), !ownFor.length)}>
+              {f.emoji} {f.label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1.5 text-xs text-moss/60">Shows up when people search things like “gift for men”, “for my wife” or “kids”. “For anyone” items (like chocolates) show for her, him and kids too.</p>
+      </div>
+      <div>
+        <p className="text-sm font-semibold text-moss">
+          Occasions{" "}
+          {ownOcc.length ? (
+            <button type="button" onClick={() => onChange({ occasions: [] })} className="ml-1 text-xs font-normal text-gold underline">use automatic</button>
+          ) : (
+            <span className="font-normal text-moss/50">{autoOcc.length ? "automatic: a gift-type category" : "none yet, tap to add"}</span>
+          )}
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {OCCASIONS.map((o) => (
+            <button key={o.key} type="button" aria-pressed={occNow.includes(o.key)} onClick={() => onChange({ occasions: toggle(occNow, o.key) })} className={chip(occNow.includes(o.key), !ownOcc.length)}>
+              {o.emoji} {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <p className="text-sm font-semibold text-moss">Tags <span className="font-normal text-moss/50">extra words people might search for</span></p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {tags.map((t) => (
+            <span key={t} className="inline-flex items-center gap-1 rounded-full bg-[#fdecef] py-1 pl-3 pr-1 text-sm text-[#b8325a]">
+              #{t}
+              <button type="button" onClick={() => onChange({ tags: tags.filter((x) => x !== t) })} className="grid h-5 w-5 place-items-center rounded-full hover:bg-white" aria-label={`Remove ${t}`}>✕</button>
+            </span>
+          ))}
+          <input
+            className={`${inputCls} min-w-40 flex-1 py-1.5`}
+            value={tagText}
+            list="product-tag-list"
+            placeholder={tags.length ? "Add another…" : "e.g. sweet, office, chocolate lover"}
+            onChange={(e) => (e.target.value.includes(",") ? addTags(e.target.value) : setTagText(e.target.value))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                if (tagText.trim()) addTags(tagText);
+              } else if (e.key === "Backspace" && !tagText && tags.length) onChange({ tags: tags.slice(0, -1) });
+            }}
+            onBlur={() => tagText.trim() && addTags(tagText)}
+          />
+          <datalist id="product-tag-list">{used.map((t) => <option key={t} value={t} />)}</datalist>
+        </div>
+        {used.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <span className="text-xs text-moss/50">Used before:</span>
+            {used.slice(0, 12).map((t) => (
+              <button key={t} type="button" onClick={() => addTags(t)} className="rounded-full bg-paper px-2 py-0.5 text-xs text-moss hover:bg-[#fdecef]">+ {t}</button>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

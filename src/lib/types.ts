@@ -140,6 +140,10 @@ export type Product = {
   size_guide?: string | null;
   /** Photos linked to each colour. undefined = column not added yet. */
   color_images?: Record<string, string[]> | null;
+  /** Gift labels and tags (19 SQL). Empty = worked out from the category. undefined = columns not added yet. */
+  gift_for?: string[] | null;
+  occasions?: string[] | null;
+  tags?: string[] | null;
   created_at?: string;
 };
 
