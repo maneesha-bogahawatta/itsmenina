@@ -211,7 +211,8 @@ The shop has gift collections you can link from menus, banners or TikTok: `/shop
 Every order with a gift box (and any order where the customer ticks **This order is a gift**) asks at checkout:
 
 - **Who receives it:** straight to them (their name and phone for the rider) or to the buyer.
-- **When it should arrive:** as soon as it's ready, or a chosen day (the earliest day is set in Admin → Gift boxes), plus morning / afternoon / evening.
+- **Where it is going:** Colombo area or outside Colombo.
+- **When it should arrive:** in the Colombo area, as soon as it's ready or on a chosen day (the earliest day is set in Admin → Gift boxes), plus morning / afternoon / evening. Outside Colombo it goes by courier as soon as it's ready, with no day or time to pick (customers can ask on WhatsApp). The list of Colombo areas shown to customers is `COLOMBO_AREAS` in `src/lib/giftDelivery.ts`.
 - **Keep it a surprise:** the rider calls the buyer, not the receiver.
 - **Directions** for the rider, and **something special** (flowers, a cake, a name, an exact time…). Special requests are agreed on WhatsApp: after ordering the customer gets a "Send my request on WhatsApp" button with the order number filled in.
 

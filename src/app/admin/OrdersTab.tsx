@@ -10,7 +10,7 @@ import type { Order, OrderStatus, PaymentStatus } from "@/lib/types";
 import { SLIP_BUCKET } from "@/lib/store";
 import type { AdminData } from "./page";
 import { Btn, Card, downloadCsv, inputCls, timeAgo } from "./ui";
-import { daysUntil, noteWithoutDelivery, prettyDate, whenLabel, type GiftDelivery } from "@/lib/giftDelivery";
+import { areaLabel, daysUntil, noteWithoutDelivery, prettyDate, whenLabel, type GiftDelivery } from "@/lib/giftDelivery";
 import { cleanPhone } from "@/lib/format";
 
 /** "Today", "Tomorrow", "in 3 days", "2 days late". */
@@ -28,7 +28,7 @@ function GiftBadge({ g, status }: { g: GiftDelivery; status: OrderStatus }) {
   const urgent = open && n != null && n <= 1;
   return (
     <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${urgent ? "bg-[#b8325a] text-white" : "bg-[#fff3f6] text-[#b8325a] ring-1 ring-[#f6c1cf]"}`}>
-      🎁 {g.date ? `Deliver ${prettyDate(g.date)}${open ? ` · ${dueText(g.date)}` : ""}` : "Gift · ASAP"}
+      🎁 {g.date ? `Deliver ${prettyDate(g.date)}${open ? ` · ${dueText(g.date)}` : ""}` : g.area === "outside" ? "Gift · courier" : "Gift · ASAP"}
       {g.special ? " · ✨ Special" : ""}
     </span>
   );
@@ -42,6 +42,7 @@ function GiftDetails({ o, g, store }: { o: Order; g: GiftDelivery; store: string
     <div className="rounded-xl bg-[#fff3f6] p-3 ring-1 ring-[#f6c1cf]">
       <p className="text-xs font-extrabold uppercase tracking-wider text-[#b8325a]">🎁 Gift delivery</p>
       <p className="mt-1 font-semibold text-bark">{whenLabel(g, true)} <span className="font-normal text-moss/60">({dueText(g.date)})</span></p>
+      {g.area && <p className="text-xs font-semibold text-moss/70">📍 {areaLabel(g.area)}</p>}
       {g.to_receiver ? (
         <p className="mt-1 text-moss">
           To <b className="text-bark">{g.receiver_name}</b> · <a className="underline" href={`tel:${g.receiver_phone}`}>{g.receiver_phone}</a>
@@ -210,6 +211,7 @@ export function OrdersTab({
         total: o.total,
         payment: o.payment_method === "bank" ? "Bank deposit" : o.payment_method === "cod" ? "Cash on delivery" : "",
         payment_status: o.payment_status ? PAY_STATUS[o.payment_status].label : "",
+        gift_area: areaLabel(o.gift_delivery?.area),
         gift_deliver_on: o.gift_delivery ? (o.gift_delivery.date ?? "ASAP") : "",
         gift_time: o.gift_delivery?.time && o.gift_delivery.time !== "any" ? o.gift_delivery.time : "",
         gift_receiver: o.gift_delivery?.to_receiver ? `${o.gift_delivery.receiver_name} ${o.gift_delivery.receiver_phone}` : "",

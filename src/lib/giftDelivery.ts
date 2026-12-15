@@ -10,7 +10,14 @@ import { cleanPhone } from "./format";
  */
 export type GiftTime = "any" | "morning" | "afternoon" | "evening";
 
+/** A chosen day and time are only offered in Colombo and its suburbs (our own riders). Elsewhere it goes by courier. */
+export type GiftArea = "colombo" | "outside";
+
+export const COLOMBO_AREAS = "Colombo 1-15, Dehiwala, Mount Lavinia, Nugegoda, Kotte, Battaramulla, Rajagiriya, Maharagama, Wattala and nearby";
+
 export type GiftDelivery = {
+  /** null until the customer picks. Old orders (before this existed) have no area. */
+  area?: GiftArea | null;
   /** true = deliver to the receiver (the address at checkout is theirs). false = deliver to the buyer. */
   to_receiver: boolean;
   receiver_name: string;
@@ -47,7 +54,7 @@ export const SPECIAL_IDEAS = [
 export const SPECIAL_MAX = 400;
 
 export function emptyGiftDelivery(): GiftDelivery {
-  return { to_receiver: true, receiver_name: "", receiver_phone: "", date: null, time: "any", surprise: true, directions: "", special: "" };
+  return { area: null, to_receiver: true, receiver_name: "", receiver_phone: "", date: null, time: "any", surprise: true, directions: "", special: "" };
 }
 
 /** Days the shop needs to pack a gift (Admin → Gift boxes). 2 until the 20 SQL update is installed. */
@@ -76,7 +83,8 @@ export function timeLabel(t: GiftTime | string | undefined) {
 }
 
 /** When it should arrive, in words: "Fri 19 Dec, Morning (9am to 12pm)" or "As soon as it's ready". */
-export function whenLabel(g: Pick<GiftDelivery, "date" | "time">, long = false) {
+export function whenLabel(g: Pick<GiftDelivery, "date" | "time" | "area">, long = false) {
+  if (g.area === "outside") return "By courier, as soon as it's ready";
   const t = timeLabel(g.time);
   return g.date ? [prettyDate(g.date, long), t].filter(Boolean).join(", ") : `As soon as it's ready${t ? `, ${t.toLowerCase()}` : ""}`;
 }
@@ -89,6 +97,7 @@ export function daysUntil(d: string | null | undefined) {
 
 /** What is wrong with the details, or "" when they are fine. */
 export function checkGiftDelivery(g: GiftDelivery, settings: Partial<Settings>) {
+  if (!g.area) return "Please tell us if the gift is going to the Colombo area or outside Colombo.";
   if (g.to_receiver) {
     if (!g.receiver_name.trim()) return "Please tell us who will receive the gift.";
     if (cleanPhone(g.receiver_phone).length < 9) return "Please add the receiver's phone number, so the rider can find them.";
@@ -103,12 +112,15 @@ export function checkGiftDelivery(g: GiftDelivery, settings: Partial<Settings>) 
 
 /** Trimmed copy, ready to save. */
 export function cleanGiftDelivery(g: GiftDelivery): GiftDelivery {
+  const colombo = g.area === "colombo";
   return {
+    area: g.area === "colombo" || g.area === "outside" ? g.area : null,
     to_receiver: g.to_receiver,
     receiver_name: g.to_receiver ? g.receiver_name.trim().slice(0, 60) : "",
     receiver_phone: g.to_receiver ? g.receiver_phone.trim().slice(0, 20) : "",
-    date: g.date && /^\d{4}-\d{2}-\d{2}$/.test(g.date) ? g.date : null,
-    time: GIFT_TIMES.some((t) => t.key === g.time) ? g.time : "any",
+    // A day and time only in the Colombo area.
+    date: colombo && g.date && /^\d{4}-\d{2}-\d{2}$/.test(g.date) ? g.date : null,
+    time: colombo && GIFT_TIMES.some((t) => t.key === g.time) ? g.time : "any",
     surprise: g.to_receiver ? g.surprise : false,
     directions: g.directions.trim().slice(0, 200),
     special: g.special.trim().slice(0, SPECIAL_MAX),
@@ -121,6 +133,7 @@ export const DELIVERY_NOTE_START = "GIFT DELIVERY";
 export function giftDeliveryNote(g: GiftDelivery) {
   return [
     `${DELIVERY_NOTE_START}`,
+    g.area ? `Area: ${areaLabel(g.area)}` : "",
     `Arrive: ${whenLabel(g)}`,
     g.to_receiver ? `Deliver to: ${g.receiver_name} (${g.receiver_phone})` : "Deliver to: the buyer",
     g.surprise ? "SURPRISE: call the buyer, not the receiver, before delivery" : "",
@@ -148,7 +161,8 @@ export function specialRequestText(settings: Partial<Settings>, g: Partial<GiftD
     `Hi ${store}! I have a special request for my gift${orderNo ? ` order *${orderNo}*` : ""}.`,
     ``,
     g?.special ? `Request: ${g.special}` : `Request: `,
-    ...(g?.date !== undefined && g ? [`Arrive: ${whenLabel({ date: g.date ?? null, time: g.time ?? "any" })}`] : []),
+    ...(g?.area ? [`Area: ${areaLabel(g.area)}`] : []),
+    ...(g?.date !== undefined && g ? [`Arrive: ${whenLabel({ date: g.date ?? null, time: g.time ?? "any", area: g.area })}`] : []),
     ...(g?.to_receiver && g.receiver_name ? [`For: ${g.receiver_name}`] : []),
     ``,
     `Can you do it, and how much extra would it be?`,
@@ -157,4 +171,8 @@ export function specialRequestText(settings: Partial<Settings>, g: Partial<GiftD
 
 export function specialRequestLink(settings: Partial<Settings>, g: Partial<GiftDelivery> | null, orderNo?: string) {
   return `https://wa.me/${cleanPhone(settings.whatsapp_number)}?text=${encodeURIComponent(specialRequestText(settings, g, orderNo))}`;
+}
+
+export function areaLabel(a: GiftArea | null | undefined) {
+  return a === "colombo" ? "Colombo area" : a === "outside" ? "Outside Colombo (courier)" : "";
 }

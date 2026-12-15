@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Settings } from "@/lib/types";
 import { WhatsAppIcon } from "@/components/Icons";
 import {
+  COLOMBO_AREAS,
   GIFT_TIMES,
   SPECIAL_IDEAS,
   SPECIAL_MAX,
@@ -77,57 +78,89 @@ export function GiftDeliveryForm({ value, onChange, settings }: { value: GiftDel
         </div>
       )}
 
-      {/* When */}
-      <p className="mt-6 text-sm font-bold text-bark">When should it arrive?</p>
+      {/* Where: a day and time only in the Colombo area */}
+      <p className="mt-6 text-sm font-bold text-bark">Where is it going?</p>
       <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup">
-        <button
-          type="button"
-          role="radio"
-          aria-checked={!value.date}
-          onClick={() => set("date", null)}
-          className={`rounded-2xl px-3 py-3 text-left transition ${!value.date ? "bg-white ring-2 ring-[#b8325a]" : "bg-white/60 ring-1 ring-[#f6c1cf] hover:bg-white"}`}
-        >
-          <span className="block text-sm font-extrabold text-bark">As soon as it&apos;s ready</span>
-          <span className="block text-xs text-moss/60">Usually {lead + 1}-{lead + 3} days</span>
-        </button>
-        <button
-          type="button"
-          role="radio"
-          aria-checked={!!value.date}
-          onClick={() => !value.date && set("date", min)}
-          className={`rounded-2xl px-3 py-3 text-left transition ${value.date ? "bg-white ring-2 ring-[#b8325a]" : "bg-white/60 ring-1 ring-[#f6c1cf] hover:bg-white"}`}
-        >
-          <span className="block text-sm font-extrabold text-bark">On a special day</span>
-          <span className="block text-xs text-moss/60">Birthday, anniversary…</span>
-        </button>
-      </div>
-      {value.date && (
-        <div className="mt-3">
-          <label className="block text-xs font-semibold text-moss/70">
-            Delivery day
-            <input type="date" required className={`${input} mt-1`} min={min} max={max} value={value.date} onChange={(e) => set("date", e.target.value || min)} />
-          </label>
-          <p className="mt-1.5 text-xs text-moss/60">
-            {value.date >= min ? <>Arrives <b className="text-bark">{prettyDate(value.date, true)}</b>. </> : null}
-            Earliest is {prettyDate(min)}{lead ? ` (we need ${lead} day${lead > 1 ? "s" : ""} to pack it)` : ""}. Sooner? Ask us below.
-          </p>
-        </div>
-      )}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {GIFT_TIMES.map((t) => (
+        {[
+          { v: "colombo" as const, t: "Colombo area", s: "Pick the day and time" },
+          { v: "outside" as const, t: "Outside Colombo", s: "Island-wide by courier" },
+        ].map((o) => (
           <button
-            key={t.key}
+            key={o.v}
             type="button"
-            onClick={() => set("time", t.key)}
-            aria-pressed={value.time === t.key}
-            className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${value.time === t.key ? "bg-[#b8325a] text-white" : "bg-white text-moss ring-1 ring-[#f6c1cf] hover:ring-[#b8325a]"}`}
+            role="radio"
+            aria-checked={value.area === o.v}
+            onClick={() => onChange({ ...value, area: o.v, ...(o.v === "outside" ? { date: null, time: "any" as const } : {}) })}
+            className={`rounded-2xl px-3 py-3 text-left transition ${value.area === o.v ? "bg-white ring-2 ring-[#b8325a]" : "bg-white/60 ring-1 ring-[#f6c1cf] hover:bg-white"}`}
           >
-            {t.label}
-            {t.hint && <span className={`ml-1 font-normal ${value.time === t.key ? "text-white/80" : "text-moss/50"}`}>{t.hint}</span>}
+            <span className="block text-sm font-extrabold text-bark">{o.t}</span>
+            <span className="block text-xs text-moss/60">{o.s}</span>
           </button>
         ))}
       </div>
-      {value.time !== "any" && <p className="mt-1.5 text-[11px] text-moss/55">We do our best to arrive in this time. Couriers can&apos;t promise an exact hour.</p>}
+      <p className="mt-1.5 text-[11px] text-moss/55">Colombo area: {COLOMBO_AREAS}.</p>
+
+      {value.area === "outside" && (
+        <div className="mt-3 rounded-2xl bg-white/70 p-3 text-sm text-moss">
+          <b className="text-bark">Sent by courier as soon as it&apos;s ready</b>, usually {lead + 1}-{lead + 4} days. Couriers can&apos;t deliver on a set day or time outside Colombo.
+          Need it by a special day? Tell us under &ldquo;Want something special?&rdquo; and we&apos;ll see what we can do on WhatsApp.
+        </div>
+      )}
+
+      {value.area === "colombo" && (
+        <>
+        <p className="mt-5 text-sm font-bold text-bark">When should it arrive?</p>
+        <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={!value.date}
+            onClick={() => set("date", null)}
+            className={`rounded-2xl px-3 py-3 text-left transition ${!value.date ? "bg-white ring-2 ring-[#b8325a]" : "bg-white/60 ring-1 ring-[#f6c1cf] hover:bg-white"}`}
+          >
+            <span className="block text-sm font-extrabold text-bark">As soon as it&apos;s ready</span>
+            <span className="block text-xs text-moss/60">Usually {lead + 1}-{lead + 3} days</span>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={!!value.date}
+            onClick={() => !value.date && set("date", min)}
+            className={`rounded-2xl px-3 py-3 text-left transition ${value.date ? "bg-white ring-2 ring-[#b8325a]" : "bg-white/60 ring-1 ring-[#f6c1cf] hover:bg-white"}`}
+          >
+            <span className="block text-sm font-extrabold text-bark">On a special day</span>
+            <span className="block text-xs text-moss/60">Birthday, anniversary…</span>
+          </button>
+        </div>
+        {value.date && (
+          <div className="mt-3">
+            <label className="block text-xs font-semibold text-moss/70">
+              Delivery day
+              <input type="date" required className={`${input} mt-1`} min={min} max={max} value={value.date} onChange={(e) => set("date", e.target.value || min)} />
+            </label>
+            <p className="mt-1.5 text-xs text-moss/60">
+              {value.date >= min ? <>Arrives <b className="text-bark">{prettyDate(value.date, true)}</b>. </> : null}
+              Earliest is {prettyDate(min)}{lead ? ` (we need ${lead} day${lead > 1 ? "s" : ""} to pack it)` : ""}. Sooner? Ask us below.
+            </p>
+          </div>
+        )}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {GIFT_TIMES.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => set("time", t.key)}
+              aria-pressed={value.time === t.key}
+              className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${value.time === t.key ? "bg-[#b8325a] text-white" : "bg-white text-moss ring-1 ring-[#f6c1cf] hover:ring-[#b8325a]"}`}
+            >
+              {t.label}
+              {t.hint && <span className={`ml-1 font-normal ${value.time === t.key ? "text-white/80" : "text-moss/50"}`}>{t.hint}</span>}
+            </button>
+          ))}
+        </div>
+        {value.time !== "any" && <p className="mt-1.5 text-[11px] text-moss/55">We do our best to arrive in this time. Couriers can&apos;t promise an exact hour.</p>}
+        </>
+      )}
 
       <input
         className={`${input} mt-4`}
