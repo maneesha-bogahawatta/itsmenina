@@ -194,6 +194,18 @@ Run `supabase/updates/03_color_images.sql` once in Supabase → SQL Editor.
 
 Admin → Products → edit a product that has colours → turn on "Show different photos for each colour". For each colour, tap the photos that show it (or press "＋ Add" to upload photos just for that colour). On the shop, picking a colour switches the main photo to that colour, the colour buttons show a small picture, and the cart and checkout show the chosen colour's photo. Photos not linked to any colour show for every colour.
 
+## Gift labels, tags and smarter search
+
+Run [`supabase/updates/19_gift_labels_and_tags.sql`](supabase/updates/19_gift_labels_and_tags.sql) once in Supabase → SQL Editor.
+Then every product in **Admin → Products** has:
+
+- **Good gift for:** For her, For him, For a little one, For anyone. Until you tap one, it follows the category (Women → her, Men → him, Kids → little one, Everyone → anyone).
+- **Occasions:** Birthday, Anniversary, Thank you, Congrats, Just because. Chocolates, cute gifts and jewellery count for every occasion until you change them.
+- **Tags:** extra words people might search for (e.g. sweet, office, chocolate lover). Tags you used before are suggested so spellings stay the same.
+
+Search now understands people and gifts: "gift for men", "something for my wife" or "birthday gift for kids" show the right pieces from every section (men's clothing, chocolates, cute gifts…), best match first, with a shortcut into the gift box builder. Words are matched whole, so "men" no longer finds women's items.
+The shop has gift collections you can link from menus, banners or TikTok: `/shop?gift=him`, `/shop?gift=her&occasion=anniversary`. "You may also like" on product pages also uses shared tags and who a gift is for.
+
 ## Customer accounts (email, Google, Facebook)
 
 Browsing and ordering never need an account, and neither does the first-order code. Other coupon codes need the customer to be signed in. Customers can also see their orders, save their details and choose to hear about new stock.

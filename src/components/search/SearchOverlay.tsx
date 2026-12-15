@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { money } from "@/lib/format";
 import { useStore } from "@/lib/store";
-import { RECENT_EVENT, addRecent, clearRecent, getRecent, highlight, popularTerms, removeRecent, searchProducts } from "@/lib/search";
+import { RECENT_EVENT, addRecent, clearRecent, getRecent, highlight, popularTerms, removeRecent, searchProducts, stem, understand, understoodLabel } from "@/lib/search";
 import type { Product } from "@/lib/types";
 import { ProductImage } from "../ProductImage";
 import { ChevronIcon, SearchIcon } from "../Icons";
@@ -96,12 +96,32 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
   const typing = term.length >= 2;
   const all = useMemo(() => {
     if (!typing) return [] as Product[];
-    const t = term.toLowerCase();
-    return searchProducts(live, term).sort((a, b) => Number(b.name.toLowerCase().includes(t)) - Number(a.name.toLowerCase().includes(t)));
-  }, [live, term, typing]);
+    return searchProducts(live, term, categories);
+  }, [live, term, typing, categories]);
+  // "gift for men" → "Gifts for him", with a shortcut into the gift box builder
+  const giftHint = useMemo(() => {
+    if (!typing) return null;
+    const u = understand(term);
+    const label = understoodLabel(u);
+    if (!label) return null;
+    const p = new URLSearchParams();
+    if (u.who) p.set("for", u.who);
+    if (u.occasion) p.set("occasion", u.occasion);
+    return { label, gift: u.gift, href: `/gift-box${p.size ? `?${p}` : ""}`, who: u.who };
+  }, [term, typing]);
   const hits = all.slice(0, 8);
   const catHits = useMemo(
-    () => (typing ? categories.filter((c) => c.name.toLowerCase().includes(term.toLowerCase())).slice(0, 4) : []),
+    () => {
+      if (!typing) return [];
+      // whole words, so "men" finds "Men & Boys" and not "Women's Clothing"
+      const want = term.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(stem);
+      return categories
+        .filter((c) => {
+          const have = c.name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(stem);
+          return want.every((w) => have.some((h) => h.startsWith(w)));
+        })
+        .slice(0, 4);
+    },
     [categories, term, typing],
   );
   // word completions ("ear" → earrings, pearl) from the words the shop actually uses
@@ -112,15 +132,15 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
     const head = words.slice(0, -1).join(" ");
     const vocab = new Map<string, number>();
     for (const p of live)
-      for (const w of [p.name, p.collab_brand ?? "", ...p.colors].join(" ").toLowerCase().split(/[^a-z0-9'&-]+/))
+      for (const w of [p.name, p.collab_brand ?? "", ...p.colors, ...(p.tags ?? [])].join(" ").toLowerCase().split(/[^a-z0-9'&-]+/))
         if (w.length >= 3) vocab.set(w, (vocab.get(w) ?? 0) + 1);
     return [...vocab.entries()]
       .filter(([w]) => w.includes(last) && w !== last)
       .sort((a, b) => Number(b[0].startsWith(last)) - Number(a[0].startsWith(last)) || b[1] - a[1])
       .slice(0, 4)
       .map(([w]) => (head ? `${head} ${w}` : w))
-      .filter((t) => searchProducts(live, t).length > 0);
-  }, [live, term, typing]);
+      .filter((t) => searchProducts(live, t, categories).length > 0);
+  }, [live, term, typing, categories]);
 
   // one list for ↑ ↓ Enter
   const items: Item[] = useMemo(() => {
@@ -141,7 +161,7 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
   // What people search for (and whether we had it) is counted once they finish: on closing or picking a result.
   const flush = () => {
     const t = q.trim();
-    if (t.length >= 2) trackEvent("search", { term: t, results: searchProducts(live, t).length });
+    if (t.length >= 2) trackEvent("search", { term: t, results: searchProducts(live, t, categories).length });
   };
   const close = () => {
     flush();
@@ -416,6 +436,16 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
                 {hits.length > 0 && (
                   <section>
                     <h3 className={heading}>Products <span className="rounded-full bg-paper px-2 py-0.5 text-[11px] tracking-normal text-moss/70">{all.length}</span></h3>
+                    {giftHint && (
+                      <div className="search-pop mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#fdecef] px-4 py-2.5 ring-1 ring-[#f6c1cf]">
+                        <p className="text-[13.5px] font-semibold text-bark">🎁 Showing {giftHint.label.charAt(0).toLowerCase() + giftHint.label.slice(1)}</p>
+                        {giftHint.gift && (
+                          <Link href={giftHint.href} onClick={() => { addRecent(term); close(); }} className="inline-flex items-center gap-1 text-[13px] font-bold text-[#b8325a] hover:underline">
+                            Build a gift box{giftHint.who && giftHint.who !== "anyone" ? ` for ${giftHint.who === "kid" ? "a little one" : giftHint.who}` : ""} <ChevronIcon dir="right" className="h-4 w-4" />
+                          </Link>
+                        )}
+                      </div>
+                    )}
                     <div className="grid gap-1 sm:grid-cols-3 sm:gap-2 lg:grid-cols-4">{hits.map((p, i) => productCard(p, i, term))}</div>
                     <button onClick={() => submit(term)} className="btn-nav mt-4 flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-[14px] font-bold transition active:scale-[0.98]">
                       See all {all.length} result{all.length === 1 ? "" : "s"} for “{term}”

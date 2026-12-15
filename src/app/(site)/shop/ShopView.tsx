@@ -10,11 +10,14 @@ import type { Product } from "@/lib/types";
 import { ProductGrid, ProductGridSkeleton } from "@/components/ProductCard";
 import { Sparkle } from "@/components/Sparkle";
 import { Sheet } from "@/components/Sheet";
-import { searchProducts } from "@/lib/search";
+import { searchProducts, understand, understoodLabel } from "@/lib/search";
+import { GIFT_FOR, OCCASIONS, type GiftFor, type Occasion } from "@/lib/gifts";
+import { giftFits, occasionsOf } from "@/lib/labels";
 import { ComingSoon, SoonPill } from "@/components/ComingSoon";
 import { countsById } from "@/lib/comingSoon";
 
 const SORTS = [
+  { v: "match", label: "Best match" },
   { v: "new", label: "Newest first" },
   { v: "old", label: "Oldest first" },
   { v: "best", label: "Best sellers" },
@@ -33,7 +36,11 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
   const dept = get("for");
   const catSlug = get("category");
   const q = get("q");
-  const sort = get("sort") || "new";
+  const defaultSort = q ? "match" : "new";
+  const sort = get("sort") || defaultSort;
+  // Gift collections: /shop?gift=him&occasion=birthday
+  const giftWho = GIFT_FOR.find((f) => f.key === get("gift") && f.key !== "anyone")?.key as GiftFor | undefined;
+  const occasion = OCCASIONS.find((o) => o.key === get("occasion"))?.key as Occasion | undefined;
   const sale = preset === "sale" || get("sale") === "1";
   const stock = get("stock") === "1";
   const sizes = get("size").split(",").filter(Boolean);
@@ -66,15 +73,19 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
       const fam = new Set(categoryFamily(categories, activeCat.id));
       l = l.filter((p) => p.category_id && fam.has(p.category_id));
     } else if (dept) l = l.filter((p) => inDepartment(categories, p, dept));
-    if (q) l = searchProducts(l, q);
+    if (giftWho) l = l.filter((p) => giftFits(categories, p, giftWho) > 0).sort((a, b) => giftFits(categories, b, giftWho) - giftFits(categories, a, giftWho));
+    if (occasion) l = l.filter((p) => occasionsOf(categories, p).includes(occasion));
+    if (q) l = searchProducts(l, q, categories);
     return l;
-  }, [products, preset, sale, activeCat, dept, categories, q]);
+  }, [products, preset, sale, activeCat, dept, categories, q, giftWho, occasion]);
+  const understood = useMemo(() => (q ? understand(q) : null), [q]);
+  const understoodText = understood ? understoodLabel(understood) : null;
 
   // Real product counts per category family: empty ones get a "soon" tag, and an empty
   // category or department shows the coming-soon page until its first product is published.
   const counts = useMemo(() => countsById(categories, products), [categories, products]);
   const sectionTotal = activeCat ? counts[activeCat.id] ?? 0 : dept ? products.filter((p) => inDepartment(categories, p, dept)).length : -1;
-  const comingSoon = !loading && !preset && !q && sectionTotal === 0;
+  const comingSoon = !loading && !preset && !q && !giftWho && !occasion && sectionTotal === 0;
   const soon = (id: string) => !loading && counts[id] === 0;
 
   const allSizes = useMemo(() => uniq(scoped.flatMap((p) => p.sizes)), [scoped]);
@@ -92,9 +103,10 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
     if (sort === "low") l.sort((a, b) => a.price - b.price);
     else if (sort === "high") l.sort((a, b) => b.price - a.price);
     else if (sort === "old") l.sort((a, b) => t(a) - t(b));
+    else if (sort === "new" && q) l.sort((a, b) => t(b) - t(a));
     else if (sort === "best") l.sort((a, b) => Number(b.best_seller) - Number(a.best_seller));
     return l;
-  }, [scoped, stock, sizes, colors, min, max, sort]);
+  }, [scoped, stock, sizes, colors, min, max, sort, q]);
 
   // Count searches (with how many products they found) and category visits for the admin Visitors page.
   const found = scoped.length;
@@ -108,11 +120,19 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
     trackEvent("category", { category: activeCat.slug });
   }, [activeCat, loading]);
 
-  const activeCount = sizes.length + colors.length + (min || max ? 1 : 0) + (stock ? 1 : 0) + (sale && preset !== "sale" ? 1 : 0);
-  const clearAll = () => setParams({ size: null, color: null, min: null, max: null, stock: null, sale: null });
+  const activeCount = sizes.length + colors.length + (min || max ? 1 : 0) + (stock ? 1 : 0) + (sale && preset !== "sale" ? 1 : 0) + (giftWho ? 1 : 0) + (occasion ? 1 : 0);
+  const clearAll = () => setParams({ size: null, color: null, min: null, max: null, stock: null, sale: null, gift: null, occasion: null });
 
   const deptLabel = DEPARTMENTS.find((d) => d.key === effectiveDept)?.label;
-  const title = preset === "new" ? "New arrivals" : preset === "sale" ? "Offers" : activeCat?.name ?? deptLabel ?? (q ? `“${q}”` : "Shop everything");
+  const occLabel = OCCASIONS.find((o) => o.key === occasion)?.label;
+  const whoLabel = GIFT_FOR.find((f) => f.key === giftWho)?.label.replace(/^For /, "for ");
+  const giftTitle = giftWho || occasion ? `${occLabel ? `${occLabel} gifts` : "Gifts"}${whoLabel ? ` ${whoLabel}` : ""}` : null;
+  const title = preset === "new" ? "New arrivals" : preset === "sale" ? "Offers" : activeCat?.name ?? deptLabel ?? (q ? `“${q}”` : giftTitle ?? "Shop everything");
+  // "gift for men" → a line saying what we understood, and a shortcut into the gift box builder
+  const giftLinkWho = understood?.who ?? giftWho;
+  const giftLinkOcc = understood?.occasion ?? occasion;
+  const giftBoxHref = `/gift-box${giftLinkWho || giftLinkOcc ? `?${new URLSearchParams({ ...(giftLinkWho ? { for: giftLinkWho } : {}), ...(giftLinkOcc ? { occasion: giftLinkOcc } : {}) })}` : ""}`;
+  const showGiftBar = (understood?.gift && understoodText) || giftTitle;
   const subCats = activeCat
     ? categories.filter((c) => c.parent_id === activeCat.id)
     : categories.filter((c) => !c.parent_id && (!dept || c.audience === dept || c.audience === "everyone"));
@@ -129,6 +149,18 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
           </div>
         </FilterBlock>
       )}
+      <FilterBlock title="Gift ideas">
+        <div className="flex flex-wrap gap-2">
+          {GIFT_FOR.filter((f) => f.key !== "anyone").map((f) => (
+            <Pill key={f.key} active={giftWho === f.key} onClick={() => setParams({ gift: giftWho === f.key ? null : f.key })}>{f.label}</Pill>
+          ))}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {OCCASIONS.map((o) => (
+            <Pill key={o.key} active={occasion === o.key} onClick={() => setParams({ occasion: occasion === o.key ? null : o.key })}>{o.label}</Pill>
+          ))}
+        </div>
+      </FilterBlock>
       <FilterBlock title="Category">
         <ul className="space-y-1">
           <li><CatLink active={!catSlug} onClick={() => setParams({ category: null })}>All</CatLink></li>
@@ -200,6 +232,12 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
         <h1 className="font-serif text-5xl text-bark sm:text-6xl">{title}</h1>
         {activeCat?.description && <p className="mt-2 text-moss/70">{activeCat.description}</p>}
         {preset === "sale" && <p className="mt-2 text-moss/70">Fan favourites at sweet prices, only while stocks last</p>}
+        {showGiftBar && !loading && (
+          <div className="mx-auto mt-4 inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full bg-[#fdecef] px-5 py-2 text-sm ring-1 ring-[#f6c1cf]">
+            <span className="font-semibold text-bark">🎁 {q && understoodText ? `Showing ${understoodText.charAt(0).toLowerCase() + understoodText.slice(1)}` : "Picked as gifts"}</span>
+            <Link href={giftBoxHref} className="font-bold text-[#b8325a] hover:underline">Build a gift box →</Link>
+          </div>
+        )}
       </header>
 
       {subCats.length > 0 && (
@@ -230,12 +268,18 @@ export function ShopView({ preset }: { preset?: "new" | "sale" }) {
             <p className="hidden text-sm text-moss/60 lg:block">{loading ? "…" : `${list.length} ${list.length === 1 ? "product" : "products"}`}</p>
             <label className="flex items-center gap-2 text-sm text-moss/70">
               <span className="hidden sm:inline">Sort by</span>
-              <select value={sort} onChange={(e) => setParams({ sort: e.target.value === "new" ? null : e.target.value })} className="rounded-full bg-white px-4 py-2.5 font-semibold text-moss ring-1 ring-linen outline-none">
-                {SORTS.map((s) => <option key={s.v} value={s.v}>{s.label}</option>)}
+              <select value={sort} onChange={(e) => setParams({ sort: e.target.value === defaultSort ? null : e.target.value })} className="rounded-full bg-white px-4 py-2.5 font-semibold text-moss ring-1 ring-linen outline-none">
+                {SORTS.filter((s) => s.v !== "match" || q).map((s) => <option key={s.v} value={s.v}>{s.label}</option>)}
               </select>
             </label>
           </div>
 
+          {(giftWho || occasion) && (
+            <div className="-mt-2 mb-3 flex flex-wrap gap-2">
+              {giftWho && <button onClick={() => setParams({ gift: null })} className="rounded-full bg-gold px-3 py-1 text-xs text-cream">{GIFT_FOR.find((f) => f.key === giftWho)?.label} ✕</button>}
+              {occasion && <button onClick={() => setParams({ occasion: null })} className="rounded-full bg-gold px-3 py-1 text-xs text-cream">{occLabel} ✕</button>}
+            </div>
+          )}
           {(sizes.length > 0 || colors.length > 0) && (
             <div className="-mt-2 mb-5 flex flex-wrap gap-2">
               {[...sizes.map((s) => ["size", s] as const), ...colors.map((c) => ["color", c] as const)].map(([k, v]) => (

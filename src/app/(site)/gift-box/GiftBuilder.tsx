@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { giftFits } from "@/lib/labels";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 import { money } from "@/lib/format";
@@ -105,10 +106,9 @@ export function GiftBuilder() {
   const wrap = wraps.find((w) => w.id === wrapId) ?? wraps[0];
 
   // What can go in the box, for the person it's for
-  const audiences = GIFT_FOR.find((f) => f.key === forWho)!.audiences;
-  const catAudience = (p: Product) => categories.find((c) => c.id === p.category_id)?.audience ?? "everyone";
+  // Uses the product's "Good gift for" labels (or its category's audience until they're set)
   const giftable = useMemo(() => products.filter((p) => p.in_stock && p.price > 0), [products]);
-  const forThem = giftable.filter((p) => audiences.includes(catAudience(p)));
+  const forThem = giftable.filter((p) => giftFits(categories, p, forWho) > 0);
   const shelves = giftShelves(categories);
   const shelfItems = (key: string): Product[] => {
     if (key === "all") return forThem;
